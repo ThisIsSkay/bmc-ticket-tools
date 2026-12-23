@@ -62,3 +62,18 @@ test('pending and monthly keep their existing blocks and ask for confirmation on
 test('recipients not configured are shown as such', () => {
   assert.match(exportGuard({...daily, to: '', contracts: null}).confirm, /To: \(not configured\)/);
 });
+
+test('B33: ticking every contract by hand asks the same question as All contracts', () => {
+  for (const [contracts, scope] of [
+    [['CN-EXAMPLE-A', 'CN-EXAMPLE-B', ''], /every contract in this export is selected \(2, plus 1 ticket with no contract\)/],
+    [['CN-EXAMPLE-B', 'CN-EXAMPLE-A'], /every contract in this export is selected \(2\)/],
+  ]) {
+    const guard = exportGuard({...daily, contracts});
+    assert.equal(guard.block, null);
+    assert.match(guard.confirm ?? '', scope);
+    assert.match(guard.confirm ?? '', /Select OK only if every ticket belongs to the intended customer/);
+  }
+  assert.equal(exportGuard({...daily, contracts: ['CN-EXAMPLE-A', '']}).confirm, null, 'one customer and the tickets without a contract is a choice');
+  const single = tickets.filter((ticket) => ticket.contract === 'CN-EXAMPLE-A');
+  assert.equal(exportGuard({...daily, tickets: single, contracts: ['CN-EXAMPLE-A']}).confirm, null, 'the only contract in a file is one customer');
+});

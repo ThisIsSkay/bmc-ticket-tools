@@ -20,15 +20,14 @@ const SECTIONS = {
   whatsapp: { hash: '#/whatsapp', page: 'legacy/whatsapp/' },
 };
 
-/** hold(path) may return a promise: the file is sent only when it settles (false = 404). */
-export async function openSite({ hold } = {}) {
-  const server = createServer(async (request, response) => {
+/** To break or delay one file, use profile.context.route(...): it affects only that profile. */
+export async function openSite() {
+  const server = createServer((request, response) => {
     let url = decodeURIComponent((request.url || '/').split('?')[0]);
     if (!url.startsWith(BASE)) { response.writeHead(404); response.end(); return; }
     url = url.slice(BASE.length); if (url === '' || url.endsWith('/')) url += 'index.html';
     const file = resolve(dist, url);
     if (!file.startsWith(dist + sep)) { response.writeHead(403); response.end(); return; }
-    if (hold && await hold(url) === false) { response.writeHead(404); response.end(); return; }
     try { const body = readFileSync(file); response.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' }); response.end(body); } catch { response.writeHead(404); response.end(); }
   }).listen(0, '127.0.0.1');
   await new Promise((ok) => server.once('listening', ok));

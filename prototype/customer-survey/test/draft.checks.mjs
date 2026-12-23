@@ -127,3 +127,10 @@ test('B22: contact-list addresses with an apostrophe, quotes or a display name a
  assert.match(draftProblem({recipients:['alex@example.com'],customers:list,to:"Pat.O'Neil@example.com",subject:'S',message:'M',link:LINK}),/To line has a customer address/);
  assert.equal(draftProblem({recipients:['alex@example.com'],customers:list,to:'team@example.com',subject:'S',message:'M',link:LINK}),'','a team mailbox is still allowed');
 });
+
+test('B34: a survey link with $& or $1 is used exactly as typed',()=>{
+ const link="https://example.com/survey?a=$&b=$1&c=$$&d=$'";
+ assert.equal(messageText('Open {link} today',link),`Open ${link} today`);
+ const html=messageHtml('Open {link} today',link),shown=link.replaceAll('&',()=>'&amp;').replaceAll("'",()=>'&#39;');
+ assert.equal(html.split(shown).length-1,2,'once as the address and once as the text');assert.ok(!html.includes('{link}'));
+});
