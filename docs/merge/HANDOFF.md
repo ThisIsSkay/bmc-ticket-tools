@@ -13,7 +13,7 @@ failing tests and one with the fix, so it can be reviewed or reverted by itself.
 | 2 Email scope and dates | `bce1b4c`, `30cad27` | B05, B08, B09, B20, B24 |
 | 3 WhatsApp silent errors | `4318b02`, `32ad22f` | B03, B04, B10 to B14, B16, B24 |
 | 4 Reading the file | `b675670`, `c46ced1` | B06, B15, B17 to B19, B25, B26, B31 |
-| 5 Smaller findings | `47e8865`, `3ef6afe`, `918b971` | B27 to B30, B32 to B36 |
+| 5 Smaller findings | `47e8865`, `3ef6afe`, `918b971`, `d593d1f` | B27 to B30, B32 to B36 |
 
 The commit messages say what changed per finding. The reading rules that the three tabs now
 share are in docs/whatsapp-report.md, "How the file is read".
