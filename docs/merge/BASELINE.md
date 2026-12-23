@@ -162,6 +162,14 @@ recording the email group to a separate folder and comparing: no file added,
 every other file byte-identical, and `matrix.json` equal to the old one minus
 its `ps1` fields. Details: HANDOFF.md, "Classic Outlook .ps1 removed".
 
+**2026-12-23, intentional change (owner decision):** a reordered name counts as the
+same person only when the surname moved from one end to the other. In
+`survey/match.json` exactly two texts changed (`results[5]` and `results[10]`,
+`candidates[0].reason`): "Same name tokens in a different order" is now "Same name
+with the surname at the other end". Verified by recording the survey group to a
+separate folder and comparing: no status or candidate changed, and the other three
+survey files are byte-identical. Details: HANDOFF.md, "Bug fix batch 1".
+
 - **Survey:**
   - CSV import: UTF-8 with quotes and multi-line values, UTF-8 BOM with
     semicolons, UTF-16 LE and BE, Windows-1252 (requested and auto-detected),

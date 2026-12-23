@@ -1,5 +1,10 @@
 # Customer Survey handoff
 
+## Bug fix batch 1 — 2026-12-23 (Claude)
+
+B02 (name order), B21 (double-click), B22 (apostrophe address in To), B23 (undecided count).
+Details and tests: docs/merge/HANDOFF.md, "Bug fix batch 1".
+
 ## Classic Outlook .ps1 removed — 2026-12-17 (Claude)
 
 Owner decision after a Codex review: "Classic Outlook draft helper (.ps1)"

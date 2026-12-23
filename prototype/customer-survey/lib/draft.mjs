@@ -26,6 +26,16 @@ export function addressList(text) {
   return {valid: items.filter((x) => ADDRESS.test(x)), invalid: items.filter((x) => !ADDRESS.test(x))};
 }
 
+/**
+ * Every email address inside one contact-list cell, in lower case (B22, 2026-12-23). An apostrophe
+ * can be part of an address (pat.o'neil@…) or a quote around it ('alex@…'), so both readings count:
+ * the To guard must never miss a customer.
+ */
+export function addressesIn(value) {
+  const found = String(value ?? '').replace(/mailto:/gi, ' ').match(/[^\s<>;,"()[\]]+@[^\s<>;,"()[\]]+/g) || [];
+  return [...new Set(found.flatMap((x) => [x, x.replace(/^'+|'+$/g, '')]).filter(Boolean).map((x) => x.toLowerCase()))];
+}
+
 /** Each address once (case-insensitive), first spelling and order kept. */
 export function uniqueRecipients(emails) {
   const seen = new Set(), out = [];

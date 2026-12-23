@@ -405,7 +405,7 @@
             "id": 3,
             "name": "Tan Wei Ming"
           },
-          "reason": "Same name tokens in a different order",
+          "reason": "Same name with the surname at the other end",
           "tier": 3
         },
         {
@@ -527,7 +527,7 @@
             "id": 10,
             "name": "Example, Morgan"
           },
-          "reason": "Same name tokens in a different order",
+          "reason": "Same name with the surname at the other end",
           "tier": 3
         }
       ],

@@ -1,7 +1,7 @@
 import {decodeCsv,csvRows,tableFromRows} from './lib/import.mjs';
 import {directory,requestsFromRows,matchBatch,exact} from './lib/match.mjs';
 import {isEucGroup,prepareScope,groupCounts,scopedIndexes,scopeProblem,groupLabel} from './lib/scope.mjs';
-import {uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename} from './lib/draft.mjs';
+import {addressesIn,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename} from './lib/draft.mjs';
 import {loadSettings,saveSettings,forgetSettings} from './lib/settings.mjs';
 const $=id=>document.getElementById(id),escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fields={ticket:{name:['Customer Name','Requester','Requester Name'],ticket:['Ticket ID','Incident ID'],status:['Status'],resolved:['Resolved Date','Resolved Date/Time','Last Resolved Date','Resolved'],group:['Assigned Group','Support Group','Assigned Support Group']},directory:{name:['Name','Display Name','Full Name'],first:['First Name','Given Name','Firstname','First'],middle:['Middle Name','Middlename','Middle'],last:['Last Name','Surname','Family Name','Lastname','Last'],email:['Email','Email Address','Mail','E-mail','E-mail Address','Email 1','E-mail 1','E-mail 1 Address']}};
@@ -193,7 +193,9 @@ function render(){const filter=$('filter').value,visible=results.filter(r=>filte
 function showEvidence(tr){const entry=entries[chosen.get(Number(tr.dataset.id))];tr.querySelector('[data-evidence]').textContent=entry?[entry.email,...entry.warnings].filter(Boolean).join(' · '):'No recipient selected.';}
 $('reviewRows').addEventListener('input',event=>{if(!event.target.matches('[data-search]'))return;const tr=event.target.closest('tr'),r=results.find(r=>r.id===Number(tr.dataset.id));searches.set(r.id,event.target.value);tr.querySelector('[data-choice]').innerHTML=candidateOptions(r,event.target.value);});
 $('reviewRows').addEventListener('change',event=>{if(!event.target.matches('[data-choice]'))return;const tr=event.target.closest('tr'),id=Number(tr.dataset.id);if(event.target.value==='')chosen.delete(id);else chosen.set(id,Number(event.target.value));decisions.delete(id);render();});
-$('reviewRows').addEventListener('click',event=>{const action=event.target.dataset.action;if(!action)return;const id=Number(event.target.closest('tr').dataset.id);if(action==='confirm'){const entry=entries[chosen.get(id)];if(!entry?.valid){message('Choose a directory record with a valid single email address.',true);return;}decisions.set(id,{status:'Confirmed',entryId:entry.id});}else if(action==='reset'){decisions.delete(id);chosen.delete(id);}else decisions.set(id,{status:action==='exclude'?'Excluded':'No suitable match'});message('Decision updated for this ticket row only.');render();});
+// B21: under a filter a decided row leaves the list and the next one moves under the pointer, so the
+// second half of a double-click (detail 2) would decide a ticket nobody looked at. Keyboard clicks have detail 0.
+$('reviewRows').addEventListener('click',event=>{const action=event.target.dataset.action;if(!action||event.detail>1)return;const id=Number(event.target.closest('tr').dataset.id);if(action==='confirm'){const entry=entries[chosen.get(id)];if(!entry?.valid){message('Choose a directory record with a valid single email address.',true);return;}decisions.set(id,{status:'Confirmed',entryId:entry.id});}else if(action==='reset'){decisions.delete(id);chosen.delete(id);}else decisions.set(id,{status:action==='exclude'?'Excluded':'No suitable match'});message('Decision updated for this ticket row only.');render();});
 // Unique proposals not yet decided, with a valid pre-selected (or chosen) person; duplicate ticket IDs need a look first.
 // Owner, 2026-12-15 ("select for me by default"): the top candidate is selected whenever it
 // is the one clear choice: the only candidate, or the only strong one (tiers 1-5). Ambiguous
@@ -208,7 +210,7 @@ function defaultPick(r){
 function uniqueToConfirm(){return results.filter(r=>r.status==='Unique proposal'&&!r.duplicateTicket&&!decisions.has(r.id)&&chosen.get(r.id)===r.candidates[0]?.entry.id&&entries[chosen.get(r.id)]?.valid);}
 $('confirmUnique').onclick=()=>{
  const rows=uniqueToConfirm();if(!rows.length)return;
- if(!confirm(`Confirm ${rows.length} unique proposal${rows.length===1?'':'s'}?\n\nEach requester's name matches exactly one person in the directory. Names alone do not prove identity: check the list in step 5 before creating the draft.`))return;
+ if(!confirm(`Confirm ${rows.length} unique proposal${rows.length===1?'':'s'}?\n\nEach requester has one match in the directory: the same name, allowing for a surname at the other end, different spacing or punctuation, or an alias. Names alone do not prove identity: check the list in step 5 before creating the draft.`))return;
  for(const r of rows)decisions.set(r.id,{status:'Confirmed',entryId:entries[chosen.get(r.id)].id});
  message(`${rows.length} unique proposal${rows.length===1?'':'s'} confirmed. Check the list in step 5.`);render();
 };
@@ -271,7 +273,7 @@ function directoryEmails(){
  if(!table||!column)return [];
  if(contactCache.table!==table||contactCache.column!==column){
   const out=new Set();
-  for(const row of table.rows)for(const address of String(row[column]??'').match(/[^\s<>;,"'()\[\]]+@[^\s<>;,"'()\[\]]+/g)||[])out.add(address.toLowerCase());
+  for(const row of table.rows)for(const address of addressesIn(row[column]))out.add(address);
   for(const e of entries)if(e.email)out.add(e.email.toLowerCase());
   contactCache={table,column,list:[...out]};
  }
@@ -298,13 +300,15 @@ $('draftDialog').addEventListener('close',()=>{if(draftOpener?.isConnected)draft
 $('editDraft').onclick=()=>openDraft();$('editDraftInline').onclick=()=>openDraft();
 $('draftDone').onclick=closeDraft;$('draftClose').onclick=closeDraft;
 function draftData(){const rows=results.filter(r=>decisions.get(r.id)?.status==='Confirmed');return {...settings.draft,rows,recipients:uniqueRecipients(rows.map(r=>entries[decisions.get(r.id).entryId].email)),customers:directoryEmails()};}
-function renderDraftStatus(){const d=draftData(),repeated=d.rows.length-d.recipients.length;$('draftRecipients').textContent=`${d.recipients.length} recipient${d.recipients.length===1?'':'s'} in BCC from ${d.rows.length} confirmed ticket${d.rows.length===1?'':'s'}${repeated?` (${repeated} repeated address${repeated===1?'':'es'} counted once)`:''}.`;}
+// B23: tickets nobody has decided yet; they are left out of the draft, so every draft step says so.
+function undecidedText(){const n=results.filter(r=>!decisions.has(r.id)).length;return n?`${n} ticket${n===1?' is':'s are'} still undecided and not included`:'';}
+function renderDraftStatus(){const d=draftData(),repeated=d.rows.length-d.recipients.length;$('draftRecipients').textContent=`${d.recipients.length} recipient${d.recipients.length===1?'':'s'} in BCC from ${d.rows.length} confirmed ticket${d.rows.length===1?'':'s'}${repeated?` (${repeated} repeated address${repeated===1?'':'es'} counted once)`:''}.${undecidedText()?` ${undecidedText()}.`:''}`;}
 function draftNotice(text,error=false){$('draftStatus').textContent=text;$('draftStatus').className=error?'error':'';message(text,error);}
 function downloadDraft(){
  if(waitForFile())return;
  const d=draftData(),problem=draftProblem(d);if(problem){draftNotice(problem,true);if(d.recipients.length&&d.recipients.length<=MAX_RECIPIENTS)openDraft(fieldFor(problem));return;}
  const groups=activeGroups();
- if(!confirm(['Create an unsent survey draft?','',`Tickets resolved on ${scope.day} · Groups: ${groups.map(groupLabel).join(', ')}`,`Recipients in BCC: ${d.recipients.length} (from ${d.rows.length} confirmed tickets)`,`To: ${d.to.trim()||'(empty)'}`,`Subject: ${d.subject.trim()}`,'','Customers will not see each other\'s addresses. Nothing is sent: check the draft in Outlook, then send it yourself.'].join('\n')))return;
+ if(!confirm(['Create an unsent survey draft?','',`Tickets resolved on ${scope.day} · Groups: ${groups.map(groupLabel).join(', ')}`,`Recipients in BCC: ${d.recipients.length} (from ${d.rows.length} confirmed tickets)`,...(undecidedText()?[`Not decided: ${undecidedText()}`]:[]),`To: ${d.to.trim()||'(empty)'}`,`Subject: ${d.subject.trim()}`,'','Customers will not see each other\'s addresses. Nothing is sent: check the draft in Outlook, then send it yourself.'].join('\n')))return;
  const content=renderSurveyEml({...d,bcc:d.recipients});
  const url=URL.createObjectURL(new Blob([content],{type:'message/rfc822'})),a=document.createElement('a');
  a.href=url;a.download=draftFilename(scope.day,'eml');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -332,7 +336,7 @@ function openCompose(kind){
  if(g.tooLong){draftNotice(`The message is too long to open in ${name} from a link. Shorten the message, or use the .eml draft instead.`,true);return;}
  $('sendDialogTitle').textContent=kind==='gmail'?'Open a new Gmail message in this browser?':'Open a new message in Outlook?';
  const row=(label,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;return [dt,dd];};
- $('sendSummary').replaceChildren(...row('Resolved on',scope.day),...row('Groups',activeGroups().map(groupLabel).join(', ')),...row('BCC',`${d.recipients.length} recipient${d.recipients.length===1?'':'s'} (from ${d.rows.length} confirmed ticket${d.rows.length===1?'':'s'})`),...row('To',d.to.trim()||'(empty)'),...row('Subject',d.subject.trim()));
+ $('sendSummary').replaceChildren(...row('Resolved on',scope.day),...row('Groups',activeGroups().map(groupLabel).join(', ')),...row('BCC',`${d.recipients.length} recipient${d.recipients.length===1?'':'s'} (from ${d.rows.length} confirmed ticket${d.rows.length===1?'':'s'})`),...(undecidedText()?row('Not decided',undecidedText()):[]),...row('To',d.to.trim()||'(empty)'),...row('Subject',d.subject.trim()));
  $('sendNote').textContent=[g.bccInUrl?c.passed:`The list is too long for one ${name} link: the BCC addresses will be copied so you can paste them into Bcc.`,`Nothing is sent: check the message in ${name}, then press Send yourself.`].join(' ');
  $('sendConfirm').textContent=kind==='gmail'?'Open in Gmail':'Open in Outlook';
  pendingCompose={kind,g,generation};

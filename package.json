@@ -15,6 +15,8 @@
     "test:email": "node --test prototype/daily-email/test/*.test.mjs",
     "golden:check": "node scripts/golden/check.mjs",
     "stage:pages": "node scripts/stage-pages.mjs",
+    "verify": "node scripts/verify-all.mjs",
+    "verify:delivery": "node scripts/verify-delivery.mjs",
     "verify:unified": "node scripts/verify-unified.mjs",
     "verify:export-scope": "node scripts/verify-export-scope.mjs",
     "verify:xlsx-dimension": "node scripts/verify-xlsx-dimension.mjs",

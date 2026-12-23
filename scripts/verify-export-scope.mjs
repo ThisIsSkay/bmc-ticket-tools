@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clickExport } from './scope-dialog.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(root, 'dist');
@@ -46,8 +47,8 @@ async function run(target) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   let answer = 'dismiss';
-  const dialogs = [];
-  page.on('dialog', (d) => { dialogs.push(d.message()); return answer === 'accept' ? d.accept() : d.dismiss(); });
+  const native = [];
+  page.on('dialog', (d) => { native.push(d.message()); return d.dismiss(); });
   await page.goto(origin + BASE + (target === 'app' ? '#/email' : 'legacy/daily-email/'));
   const L = (s) => (target === 'app' ? page.frameLocator('iframe[title="Email Reports"]').locator(s) : page.locator(s));
   const F = () => (target === 'app' ? page.frames().find((f) => f.url().includes('/daily-email/')) : page.mainFrame());
@@ -59,12 +60,11 @@ async function run(target) {
   const deliver = async (kind) => {
     if (kind === 'eml') await L('#clientChoice').selectOption('new');
     const sel = { copy: '#copyHtml', html: '#downloadHtml', eml: '#downloadEml', xlsx: '#downloadWorkbook' }[kind];
-    const before = dialogs.length;
     const dl = page.waitForEvent('download', { timeout: 1500 }).catch(() => null);
-    await L(sel).click();
+    const dialog = await clickExport(L, sel, { accept: answer === 'accept' });
     const download = await dl;
     await page.waitForTimeout(200);
-    return { download, dialog: dialogs.slice(before).join('\n'), text: download ? readFileSync(await download.path(), 'utf8') : '' };
+    return { download, dialog, text: download ? readFileSync(await download.path(), 'utf8') : '' };
   };
   const pickContracts = async (values) => {
     if (!(await F().evaluate(() => document.getElementById('contractFilter').open))) await L('#contractSelection').click();
@@ -134,6 +134,7 @@ async function run(target) {
   assert.match(noColumn.dialog, /no Contract column/);
   assert.equal(noColumn.download, null);
   checks += 1;
+  assert.deepEqual(native, [], `${target}: the question is asked in the page, never with confirm()`);
   assert.deepEqual(errors, [], `${target}: no page errors`);
   await ctx.close();
 }

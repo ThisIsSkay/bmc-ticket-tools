@@ -13,6 +13,8 @@ arrives with its person pre-selected but not confirmed; it is confirmed per row 
 with the owner-approved 'Confirm all unique proposals' button (asks first, skips
 duplicate ticket IDs). Owner, 2026-12-15: any row with one clear candidate (the only
 candidate, or the only strong one) also arrives selected; it still needs its own Confirm.
+A reordered name may be a Unique proposal only when the surname moved from one end to
+the other (owner, 2026-12-23); any other order is a Suggestion.
 Ambiguous rows stay empty. Every non-unique row needs an explicit per-row decision.
 The To line may hold no address from the loaded contact list; delivery stays off while a
 replacement file is read.

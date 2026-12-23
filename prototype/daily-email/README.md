@@ -115,7 +115,7 @@ Both screens should share the normalized import data and configuration. The curr
 
 `.eml` is portable but not guaranteed to open as a ready-to-edit draft in all clients. In particular, **Classic Outlook can display the raw MIME headers/Base64 as a plain-text message rather than import an editable email**. Do not use `.eml` as the Classic Outlook primary flow.
 
-**Classic Outlook without a script (2026-12-15):** choose Classic Outlook (or New Outlook) and click **Open in Outlook + paste report**. It copies the formatted report and opens a new message in your default email app with To, Cc, Bcc and the subject filled in; click in the body and press **Ctrl+V**. Attach the Excel details yourself when needed. Very long recipient lists do not fit in an Outlook link; the message then opens with the subject only.
+**Classic Outlook without a script (2026-12-15):** choose Classic Outlook (or New Outlook) and click **Open in Outlook + paste report**. It copies the formatted report and, only when the copy has worked, opens a new message in your default email app with To, Cc, Bcc and the subject filled in; click in the body and press **Ctrl+V**. Attach the Excel details yourself when needed. Very long recipient lists do not fit in an Outlook link; the message then opens with the subject only.
 
 **Classic Outlook script removed (2026-12-17):** the **Download Classic Outlook draft (.ps1)** button is gone. Company PCs blocked the downloaded script, so it did not work where the tool is used. Use **Open in Outlook + paste report** above, or **Copy formatted email** into a new Outlook message. For outstanding and monthly reports, attach the file from **Download Excel details** yourself.
 

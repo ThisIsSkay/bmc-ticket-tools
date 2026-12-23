@@ -1,5 +1,8 @@
 const TITLES=new Set(['mr','mrs','ms','mdm','dr','encik','puan','cik']);
 export const exact=value=>String(value??'').normalize('NFKC').replace(/[\u200B\u2060\uFEFF]/gu,'').trim().replace(/\s+/gu,' ').toLowerCase();
+// B02 (owner, 2026-12-23): a surname may stand first or last ("Tan Wei Ming", "Wei Ming Tan"), so one
+// word may move from one end of the name to the other. Any other order can be another person.
+const surnameMoved=words=>words.length<2?[]:[[...words.slice(1),words[0]],[words.at(-1),...words.slice(0,-1)]];
 export function keys(value){
  const original=exact(value),tokens=original.replace(/\p{P}/gu,' ').split(/\s+/u).filter(Boolean);
  const simple=tokens.map(t=>/^[\p{Script=Latin}\p{M}]+$/u.test(t)?t.normalize('NFD').replace(/\p{M}/gu,'').replace(/[đøłæœß]/gu,c=>({đ:'d',ø:'o',ł:'l',æ:'ae',œ:'oe',ß:'ss'}[c])):t);
@@ -28,15 +31,15 @@ export function directoryName(row,map){
 // is emails). The name is then guessed from the address (john.tan@… → "John Tan"; separators
 // . _ - and digits split words, +tags dropped). Guessed names are marked and the evidence
 // says so; a clear match is still proposed (owner: select these by default). Addresses often join a given name into one
-// word (tan.weiming@), so the reversed order is added as an alias: with the spacing-blind
-// comparison, "Tan Wei Ming" and "Wei Ming Tan" both match.
+// word (tan.weiming@), so the name with the surname at the other end is added as an alias: with the
+// spacing-blind comparison, "Tan Wei Ming" and "Wei Ming Tan" both match.
 export function nameFromEmail(email){
  const local=String(email??'').split('@')[0].replace(/\+.*$/,'');
  return local.split(/[._\-\s]+|\d+/).filter(part=>/\p{L}/u.test(part)).map(part=>part[0].toUpperCase()+part.slice(1).toLowerCase()).join(' ');
 }
 function guessedName(email){
  const name=nameFromEmail(email),words=name.split(' ').filter(Boolean);
- return {name,aliases:words.length>1?[[...words].reverse().join(' ')]:[]};
+ return {name,aliases:[...new Set(surnameMoved(words).map(t=>t.join(' ')))]};
 }
 // Owner, 2026-12-15: display names often carry the company after the person, as in
 // "Adi Example - Example Productions" or "Adi Example (Example Productions)". The part before
@@ -57,13 +60,18 @@ export function directory(rows,map){
  return {entries,duplicates,invalid:entries.filter(e=>!e.valid).length};
 }
 function oneEdit(a,b){if(a.length===b.length){const differences=[...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0);if(differences.length===2&&differences[1]===differences[0]+1&&a[differences[0]]===b[differences[1]]&&a[differences[1]]===b[differences[0]])return true;}if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,edits=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return edits+(i<a.length||j<b.length?1:0)===1;}
-function tier(a,b,aliases){
+// moved: the requester's name with the surname at the other end (surnameMoved), worked out once per requester.
+function tier(a,b,aliases,moved){
+ const isMoved=k=>moved.names.includes(k.canonical),isMovedJoined=k=>moved.joined.includes(k.compact);
  if(!a.exact||!b.exact)return null;
  if(a.exact===b.exact)return [1,'Same name after case and whitespace normalisation'];
  if(a.canonical===b.canonical)return [2,'Same name ignoring punctuation or Latin accents'];
- if(a.sorted===b.sorted)return [3,'Same name tokens in a different order'];
- if(aliases.some(alias=>alias.canonical===a.canonical||alias.sorted===a.sorted||alias.compact===a.compact))return [4,'Matches an alias supplied in the directory'];
+ if(isMoved(b))return [3,'Same name with the surname at the other end'];
+ if(aliases.some(alias=>alias.canonical===a.canonical||isMoved(alias)||alias.compact===a.compact))return [4,'Matches an alias supplied in the directory'];
  if(a.compact===b.compact)return [5,'Same name with different spacing'];
+ // B02: listed so the right person is never hidden, but each needs its own Confirm.
+ if(isMovedJoined(b)||aliases.some(isMovedJoined))return [6,'Surname at the other end and different spacing; review required'];
+ if(a.sorted===b.sorted||aliases.some(k=>k.sorted===a.sorted))return [6,'Same words in a different order: may be another person; review required'];
  if(a.untitled&&a.untitled===b.untitled)return [6,'Same name without a leading title; review required'];
  const small=a.tokens.length<=b.tokens.length?a.tokens:b.tokens,big=small===a.tokens?b.tokens:a.tokens;
  if(small.length>=2&&small.every(t=>t.length>=2&&big.includes(t)))return [6,'Partial name; additional name parts differ'];
@@ -77,8 +85,8 @@ export function evidenceKey(value,kind){const normalized=keys(value).canonical;
 }
 export const identityKey=r=>JSON.stringify([exact(r.name),exact(r.company),exact(r.department)]);
 export function matchRequester(request,entries){
- const name=keys(request.name);const candidates=[];
- for(const entry of entries){const result=tier(name,entry.keys,entry.aliasKeys||entry.aliases.map(keys));if(!result)continue;const contradictions=['company','department'].filter(k=>exact(request[k])&&exact(entry[k])&&evidenceKey(request[k],k)!==evidenceKey(entry[k],k));candidates.push({entry,tier:result[0],reason:result[1]+(entry.guessed?'; name guessed from the email address':''),contradictions});}
+ const name=keys(request.name),orders=surnameMoved(name.tokens),moved={names:orders.map(t=>t.join(' ')),joined:orders.map(t=>t.join(''))};const candidates=[];
+ for(const entry of entries){const result=tier(name,entry.keys,entry.aliasKeys||entry.aliases.map(keys),moved);if(!result)continue;const contradictions=['company','department'].filter(k=>exact(request[k])&&exact(entry[k])&&evidenceKey(request[k],k)!==evidenceKey(entry[k],k));candidates.push({entry,tier:result[0],reason:result[1]+(entry.guessed?'; name guessed from the email address':''),contradictions});}
  candidates.sort((a,b)=>a.tier-b.tier||a.entry.name.localeCompare(b.entry.name)||a.entry.id-b.entry.id);
  const strong=candidates.filter(c=>c.tier<=5),best=candidates[0];
  return {candidates,status:!name.exact?'Missing requester':!best?'No match':strong.length>1||candidates.filter(c=>c.tier===best.tier).length>1?'Ambiguous':!best.entry.valid||best.entry.warnings.length||best.contradictions.length?'Review required':best.tier<=5?(candidates.length>1?'Review required':'Unique proposal'):'Suggestion'};

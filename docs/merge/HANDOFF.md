@@ -2,6 +2,43 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
+## Bug fix batch 1: wrong person or wrong report — 2026-12-23 (Claude)
+
+Owner: "Fix batch 1", after an investigate-only audit (36 defects, B01 to B36; this batch
+is B01, B02, B07, B21, B22, B23 plus the automatic browser checks). **Not published:** on
+`integration/unified-app` only, until the owner says so.
+
+- **B01, Email: the previous report could be pasted.** The scope question was a native
+  `confirm()`. Browsers allow a clipboard write for only about 5 seconds after a click, so
+  reading the question for longer made the copy fail while Outlook still opened. The
+  question is now in the page (`#scopeDialog`, `askScope`), so OK is a fresh click.
+  Outlook opens only after the copy has worked (`writeReport`, 4-second limit); otherwise
+  a message says why. A new file or a changed report cancels an open question.
+- **B02, Survey: another person could be confirmed in bulk.** Any word order used to count
+  as the same name. Owner's rule: only a surname moved from one end to the other
+  (`surnameMoved`, lib/match.mjs). Every other order is a Suggestion, and a name with two
+  such readings is Ambiguous. One older test expected the wide rule and was corrected:
+  for John Wei Tan, "Tan John Wei" is unique and "Tan Wei John" is a Suggestion.
+- **B07, Email: hidden characters inside ticket IDs.** IDs over 14 characters (SRV) got an
+  invisible break, so a copied ID was not found in BMC. The Ticket ID column is now exempt
+  (`ticketTable`); the table stays 736 px and the ID stays on one line.
+- **B21, Survey:** the second click of a double-click no longer confirms the next row.
+- **B22, Survey:** the "customer in To" guard now reads addresses with an apostrophe
+  (`addressesIn`, lib/draft.mjs).
+- **B23, Survey:** step 5 and every send question say how many tickets are undecided and
+  not included.
+- **Browser checks before publishing:** `npm run verify` (scripts/verify-all.mjs) runs every
+  `scripts/verify-*.mjs`. deploy.yml has a `browser` job, and `deploy` needs `build` and
+  `browser`. GitHub's fonts differ, so there `SKIP_IMAGE_GOLDENS=1` compares only the
+  format and size of the two WhatsApp images; the exact comparison stays local. The job's
+  steps passed in a clean copy here; it first runs on GitHub with the next push to `main`.
+- New: verify-delivery (B01, B02, B21, B22, B23), test/ticket-id-text.test.mjs (B07). Each fix
+  was undone in turn to confirm that a check fails without it.
+- Goldens: two reason texts in `survey/match.json`, noted in BASELINE.md. Nothing else.
+- Left as it was: a guessed `john.tan2@` still reads as John Tan, and names that differ
+  only in spacing ("Li Na" / "Lina") stay unique when there is no other candidate.
+- Not tested: real Outlook and Edge. Batches 2 to 5 of the audit are not started.
+
 ## README guide taken out — 2026-12-18 (Claude)
 
 Owner: "Remove the guide at the front first", because the tools may change (the owner may

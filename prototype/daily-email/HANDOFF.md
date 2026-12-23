@@ -1,5 +1,10 @@
 # HANDOFF — email-theme bug-fix effort
 
+## Bug fix batch 1 — 2026-12-23 (Claude)
+
+B01 (scope question in the page; Outlook opens only after the copy), B07 (no hidden characters in ticket IDs).
+Details and tests: docs/merge/HANDOFF.md, "Bug fix batch 1".
+
 ## Classic Outlook .ps1 removed — 2026-12-17 (Claude)
 
 Owner decision after a Codex review: "Download Classic Outlook draft (.ps1)"

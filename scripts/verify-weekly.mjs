@@ -1,11 +1,12 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {clickExport} from './scope-dialog.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
 const context=await browser.newContext({acceptDownloads:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 page.on('dialog',d=>d.accept());
-async function download(id){const pending=page.waitForEvent('download');await page.locator(id).click();return await readFile(await (await pending).path());}
+async function download(id){const pending=page.waitForEvent('download');await clickExport(s=>page.locator(s),id);return await readFile(await (await pending).path());}
 try{
  await page.goto(process.env.BMC_PREVIEW_URL||'http://127.0.0.1:4177');await page.locator('#modalClose').click();await page.locator('#demoBtn').click();await page.locator('#result').waitFor({state:'visible'});
  const daily=await page.locator('#emailFrame').getAttribute('srcdoc');

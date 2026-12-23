@@ -4,6 +4,7 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {clickExport} from './scope-dialog.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
 const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:1100}});
@@ -23,7 +24,7 @@ const width=async()=>{await page.frameLocator('#emailFrame').locator('body > tab
 // P0-4: this wait used to time out about 1 run in 3 (not reproduced in 16 runs on 2026-12-15).
 // If it happens again, fail with what the page showed instead of a bare timeout.
 async function download(id){
- const wait=page.waitForEvent('download',{timeout:20000});await page.locator(id).click();
+ const wait=page.waitForEvent('download',{timeout:20000});await clickExport(s=>page.locator(s),id);
  let item;try{item=await wait;}catch(error){
   const state=await page.evaluate(sel=>({button:(()=>{const b=document.querySelector(sel);return b?{hidden:b.hidden,disabled:b.disabled,visible:b.checkVisibility()}:null;})(),toast:document.getElementById('toast')?.textContent||'',client:document.getElementById('clientChoice')?.value,mode:document.getElementById('reportContent')?.value}),id).catch(e=>({evaluateFailed:e.message}));
   throw new Error(`No download after clicking ${id}: ${JSON.stringify(state)}`,{cause:error});}
@@ -45,7 +46,7 @@ try{
    check(markup.includes('>Engineer</th>')===engineer,'Engineer visibility');
    check(Math.abs(await width()-800)<1,`${variant} sample width`);
    await page.evaluate(()=>{window.clipboardText=undefined;window.clipboardHtml=undefined;});
-   await page.locator('#copyHtml').click();
+   await clickExport(s=>page.locator(s),'#copyHtml');
    await page.waitForFunction(()=>typeof window.clipboardHtml==='string');
    check((await page.evaluate(()=>window.clipboardText)).includes('Outstanding: 5'),'Plain clipboard');
    check(await page.evaluate(()=>window.clipboardHtml)===markup,'HTML clipboard matches preview');

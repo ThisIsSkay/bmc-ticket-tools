@@ -71,7 +71,9 @@ test('First / Middle / Last Name directories (owner, 2026-12-15): full name, ali
  let m=matchRequester({name:'Lim Mei Example'},d.entries);assert.equal(m.status,'Unique proposal');assert.equal(m.candidates[0].entry.email,'mei.example@example.com');
  // BMC leaves out the middle name: the alias makes it a unique proposal.
  m=matchRequester({name:'John Tan'},d.entries);assert.equal(m.status,'Unique proposal');assert.equal(m.candidates[0].entry.email,'john.tan@example.com');
- m=matchRequester({name:'Tan Wei John'},d.entries);assert.equal(m.status,'Unique proposal');
+ m=matchRequester({name:'Tan John Wei'},d.entries);assert.equal(m.status,'Unique proposal','surname first');
+ // Owner, 2026-12-23 (B02): swapped given names can be another person, so this needs its own check.
+ m=matchRequester({name:'Tan Wei John'},d.entries);assert.equal(m.status,'Suggestion');assert.match(m.candidates[0].reason,/different order/);
  // A Name column wins as the display name; the joined parts become an alias.
  const both=directoryName({Name:'Angie Lim',F:'Mei Example',L:'Lim'},{name:'Name',first:'F',last:'L'});
  assert.deepEqual(both,{name:'Angie Lim',aliases:['Mei Example Lim']});
@@ -130,4 +132,32 @@ test('CX-7: a duplicate Ticket ID is flagged even when its other copy is outside
  const scoped=requestsFromRows([all[0],all[2]],{ticket:'T',name:'N'},[2,4],all.map(r=>r.T));
  assert.deepEqual(scoped.map(r=>r.duplicateTicket),[true,false]);
  assert.deepEqual(requestsFromRows([all[0],all[2]],{ticket:'T',name:'N'}).map(r=>r.duplicateTicket),[false,false],'without the full list (old call) nothing is flagged');
+});
+
+// B02 (owner, 2026-12-23): only a surname moved from one end to the other may be confirmed in bulk.
+test('B02: only a surname moved to the other end is a unique proposal; other reorderings need a check',()=>{
+ const status=(name,rows)=>{const m=matchRequester(request(name),dir(rows));return [m.status,...m.candidates.map(c=>c.entry.email)];};
+ // The surname first or last, in BMC or in the directory: still unique.
+ assert.deepEqual(status('EXAMPLE Wei Ming',[['Wei Ming Example','right@example.com']]),['Unique proposal','right@example.com']);
+ assert.deepEqual(status('Wei Ming Example',[['Example Wei Ming','right@example.com']]),['Unique proposal','right@example.com']);
+ assert.deepEqual(status('Example, Jamie',[['Jamie Example','right@example.com']]),['Unique proposal','right@example.com']);
+ // Swapped given names, and a parent's name against the child's: listed, never unique.
+ for(const [name,other] of [['EXAMPLE Wei Ming','Ming Wei Example'],['Example Wei Ming','Example Ming Wei'],['Ahmad bin Example','Example bin Ahmad']]){
+  const m=matchRequester(request(name),dir([[other,'other@example.com']]));assert.equal(m.status,'Suggestion',name);assert.match(m.candidates[0].reason,/different order: may be another person/);
+ }
+ // The same rule for names given as an alias.
+ assert.equal(status('Example Wei Ming',[['W Example','other@example.com','','','Ming Wei Example']])[0],'Suggestion');
+ assert.equal(status('Example Wei Ming',[['W Example','right@example.com','','','Wei Ming Example']])[0],'Unique proposal');
+});
+test('B02: the right person is listed even when the surname moved and the spacing differs',()=>{
+ const m=matchRequester(request('EXAMPLE Wei Ming'),dir([['Ming Wei Example','wrong@example.com'],['Weiming Example','right@example.com']]));
+ assert.equal(m.status,'Ambiguous');assert.deepEqual(m.candidates.map(c=>c.entry.email).sort(),['right@example.com','wrong@example.com']);
+ for(const [a,b] of [['Weiming Example','Example Wei Ming'],['Example Weiming','Wei Ming Example']])assert.equal(matchRequester(request(a),dir([[b,'one@example.com']])).status,'Suggestion',a);
+ // A clear match with a close alternative goes to review.
+ assert.equal(matchRequester(request('EXAMPLE Wei Ming'),dir([['Wei Ming Example','one@example.com'],['Ming Wei Example','two@example.com']])).status,'Review required');
+});
+test('B02: a name guessed from the address follows the same order rule',()=>{
+ const d=directory([{E:'example.wei.ming@example.com'}],{email:'E'}).entries;
+ for(const name of ['Example Wei Ming','Wei Ming Example'])assert.equal(matchRequester({name},d).status,'Unique proposal',name);
+ assert.equal(matchRequester({name:'Ming Wei Example'},d).status,'Suggestion');
 });

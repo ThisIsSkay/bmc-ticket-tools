@@ -97,7 +97,7 @@ try{
  assert.doesNotMatch(await page.locator('#reviewRows').textContent(),/INC-EXAMPLE-4|INC-EXAMPLE-5|INC-EXAMPLE-6|INC-EXAMPLE-7/,'System group, Closed, other day and open tickets are left out');
  const confirmRow=async(n,choice)=>{const row=page.locator('#reviewRows tr').nth(n);await row.locator('[data-search]').fill('example');await row.locator('[data-choice]').selectOption(choice);await row.locator('[data-action=confirm]').click();};
  await confirmRow(0,'0');await confirmRow(1,'1');
- assert.match(await page.locator('#draftRecipients').textContent(),/^2 recipients in BCC from 2 confirmed tickets\.$/);
+ assert.match(await page.locator('#draftRecipients').textContent(),/^2 recipients in BCC from 2 confirmed tickets\. 1 ticket is still undecided and not included\.$/);
  let dialogs=[];let answer='dismiss';page.on('dialog',d=>{dialogs.push(d.message());return answer==='accept'?d.accept():d.dismiss();});
  assert.equal(await page.locator('#draftBadge').textContent(),'Link needed');
  await page.locator('#downloadEml').click();assert.match(await page.locator('#draftStatus').textContent(),/Add the survey link, or remove \{link\}/);assert.equal(dialogs.length,0);
@@ -165,7 +165,7 @@ try{
   page.once('dialog',d=>d.accept());await page.locator('#confirmUnique').click();
   assert.match(await page.locator('#counts').innerText(),/2 confirmed/);assert.equal(await third.locator('[data-choice]').inputValue()!=='',true,'the manual choice stays selected');
   // CX-8: the apostrophe address reaches BCC (2 people, nothing silently dropped).
-  assert.match(await page.locator('#draftRecipients').textContent(),/^2 recipients in BCC from 2 confirmed tickets\.$/);
+  assert.match(await page.locator('#draftRecipients').textContent(),/^2 recipients in BCC from 2 confirmed tickets\. 1 ticket is still undecided and not included\.$/);
   await page.locator('#editDraft').click();await page.locator('#draftLink').fill('https://forms.example.com/r/cx');
   // CX-1: a customer in To is refused.
   await page.locator('#draftTo').fill('team@example.com; JAMIE@example.com');await page.locator('#draftDone').click();

@@ -118,3 +118,12 @@ test('CX-13: To may hold no customer of the loaded export, even one excluded fro
  assert.match(draftProblem({...base,customers:['alex@example.com','jamie@example.com'],to:'Jamie@Example.com'}),/To line has a customer address \(Jamie@Example.com\)/);
  assert.equal(draftProblem({...base,customers:['alex@example.com','jamie@example.com'],to:'team@example.com'}),'','a team mailbox is fine');
 });
+
+// B22 (2026-12-23): the To guard must see every contact-list address, whatever characters it holds.
+test('B22: contact-list addresses with an apostrophe, quotes or a display name all count as customers',async()=>{
+ const {addressesIn}=await import('../lib/draft.mjs');assert.equal(typeof addressesIn,'function');
+ const list=["pat.o'neil@example.com","'quoted@example.com'",'"Alex Example" <alex@example.com>','one@example.com; Two@Example.com','mailto:mail@example.com','no address here',''].flatMap(addressesIn);
+ for(const address of ["pat.o'neil@example.com",'quoted@example.com','alex@example.com','one@example.com','two@example.com','mail@example.com'])assert.ok(list.includes(address),address);
+ assert.match(draftProblem({recipients:['alex@example.com'],customers:list,to:"Pat.O'Neil@example.com",subject:'S',message:'M',link:LINK}),/To line has a customer address/);
+ assert.equal(draftProblem({recipients:['alex@example.com'],customers:list,to:'team@example.com',subject:'S',message:'M',link:LINK}),'','a team mailbox is still allowed');
+});

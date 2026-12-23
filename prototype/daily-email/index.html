@@ -113,6 +113,11 @@
   <div class="modal-footer"><span id="settingsStatus" class="muted">Changes are applied after saving.</span><button id="saveSettings" class="btn primary">Save settings</button></div>
  </div>
 </div>
+<dialog id="scopeDialog" class="scope-dialog" aria-labelledby="scopeTitle" aria-describedby="scopeText">
+ <h2 id="scopeTitle">Check the customer scope before exporting.</h2>
+ <p id="scopeText"></p>
+ <div class="scope-actions"><button id="scopeCancel" type="button" class="btn">Cancel</button><button id="scopeOk" type="button" class="btn primary">OK</button></div>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="./vendor/xlsx.mini.min.js"></script>
 <script type="module" src="./app.mjs"></script>

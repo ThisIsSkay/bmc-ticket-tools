@@ -13,6 +13,8 @@ import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { visualFixtures } from './golden/groups/whatsapp-data.mjs';
+import { clickExport } from './scope-dialog.mjs';
+import { matchesGolden } from './image-golden.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(root, 'dist');
@@ -104,8 +106,8 @@ for (const [device, vp, theme] of [['iphone', { width: 390, height: 844 }, 'ligh
   if (theme === 'light') {
     const exportVia = async (label) => { const d = page.waitForEvent('download'); await page.getByRole('button', { name: label }).tap(); return readFileSync(await (await d).path()); };
     const png = await exportVia(/Save as PNG/), jpg = await exportVia(/Save as JPEG/);
-    check(png.equals(readFileSync(resolve(root, 'docs/merge/golden/whatsapp/visual/hostile-light.export.png'))), `${device} whatsapp: PNG saved on a phone equals the desktop golden`);
-    check(jpg.equals(readFileSync(resolve(root, 'docs/merge/golden/whatsapp/visual/hostile-light.export.jpg'))), `${device} whatsapp: JPEG saved on a phone equals the desktop golden`);
+    check(matchesGolden(png, resolve(root, 'docs/merge/golden/whatsapp/visual/hostile-light.export.png')), `${device} whatsapp: PNG saved on a phone equals the desktop golden`);
+    check(matchesGolden(jpg, resolve(root, 'docs/merge/golden/whatsapp/visual/hostile-light.export.jpg')), `${device} whatsapp: JPEG saved on a phone equals the desktop golden`);
   }
   for (const label of ['Upload Data', 'Column Mapping', 'Engineer Selection', 'Rules', 'Ticket Data', 'Configuration']) {
     const item = page.locator('.sidebar-nav .nav-item', { hasText: label });
@@ -142,7 +144,7 @@ for (const [device, vp, theme] of [['iphone', { width: 390, height: 844 }, 'ligh
   await E.locator('#emailFrame').scrollIntoViewIfNeeded();
   await shot('email-preview');
   const dl = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
-  await E.locator('#downloadHtml').tap();
+  check(/Check the customer scope/.test(await clickExport((s) => E.locator(s), '#downloadHtml', { tap: true })), `${device} email: the scope question can be answered by touch`);
   check(Boolean(await dl), `${device} email: .html download works by touch`);
   check(errors.length === 0, `${device}: no page errors ${errors.join(' | ')}`);
   await ctx.close();

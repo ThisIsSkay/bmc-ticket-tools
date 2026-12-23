@@ -9,6 +9,8 @@ import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { visualFixtures } from './golden/groups/whatsapp-data.mjs';
+import { clickExport } from './scope-dialog.mjs';
+import { IMAGES_COMPARED, matchesGolden } from './image-golden.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(root, 'dist');
@@ -82,11 +84,10 @@ try {
   const exportVia = async (label) => { const d = page.waitForEvent('download'); await page.getByRole('button', { name: label }).click(); const dl = await d; return readFileSync(await dl.path()); };
   const png = await exportVia(/Save as PNG/);
   const jpg = await exportVia(/Save as JPEG/);
-  const goldenPng = readFileSync(resolve(root, 'docs/merge/golden/whatsapp/visual/hostile-light.export.png'));
-  const goldenJpg = readFileSync(resolve(root, 'docs/merge/golden/whatsapp/visual/hostile-light.export.jpg'));
-  assert.ok(png.equals(goldenPng), 'PNG exported inside the app must equal the standalone golden');
-  assert.ok(jpg.equals(goldenJpg), 'JPEG exported inside the app must equal the standalone golden');
-  ok('WhatsApp export inside the app is byte-identical to the standalone golden (PNG and JPEG)');
+  const golden = (kind) => resolve(root, `docs/merge/golden/whatsapp/visual/hostile-light.export.${kind}`);
+  assert.ok(matchesGolden(png, golden('png')), 'PNG exported inside the app must equal the standalone golden');
+  assert.ok(matchesGolden(jpg, golden('jpg')), 'JPEG exported inside the app must equal the standalone golden');
+  ok(IMAGES_COMPARED ? 'WhatsApp export inside the app is byte-identical to the standalone golden (PNG and JPEG)' : 'WhatsApp export inside the app gives a PNG and a JPEG of the recorded size (pixels not compared here)');
 
   // ---------- 2. Email section: themed frame, working tool, preview untouched ----------
   await page.locator('.tool-tab', { hasText: 'Email Reports' }).click();
@@ -108,10 +109,8 @@ try {
   assert.match(preview, /<html/i);
   assert.ok(!preview.includes('bmc-embedded'), 'theme never enters the email HTML');
   // The demo covers All contracts, so the customer-scope check asks first (RD-01).
-  let scopeDialog = '';
-  page.once('dialog', (d) => { scopeDialog = d.message(); return d.accept(); });
   const htmlDl = page.waitForEvent('download');
-  await email.locator('#downloadHtml').click();
+  const scopeDialog = await clickExport((s) => email.locator(s), '#downloadHtml');
   const htmlFile = readFileSync(await (await htmlDl).path(), 'utf8');
   assert.match(scopeDialog, /Check the customer scope before exporting/, 'All contracts export asks for confirmation');
   assert.equal(htmlFile, preview, 'downloaded .html equals the preview HTML');
@@ -182,8 +181,8 @@ try {
   await rootPage.locator('.report-canvas').waitFor({ state: 'visible', timeout: 20000 });
   await rootPage.evaluate(() => document.fonts.ready);
   const rootExport = async (label) => { const d = rootPage.waitForEvent('download'); await rootPage.getByRole('button', { name: label }).click(); return readFileSync(await (await d).path()); };
-  assert.ok((await rootExport(/Save as PNG/)).equals(goldenPng), 'PNG exported on /legacy/whatsapp/ must equal the golden');
-  assert.ok((await rootExport(/Save as JPEG/)).equals(goldenJpg), 'JPEG exported on /legacy/whatsapp/ must equal the golden');
+  assert.ok(matchesGolden(await rootExport(/Save as PNG/), golden('png')), 'PNG exported on /legacy/whatsapp/ must equal the golden');
+  assert.ok(matchesGolden(await rootExport(/Save as JPEG/), golden('jpg')), 'JPEG exported on /legacy/whatsapp/ must equal the golden');
   await rootPage.close();
   ok('legacy /legacy/whatsapp/ loads the bundled Figtree and still exports the golden image (PNG and JPEG)');
 
@@ -421,7 +420,7 @@ try {
     assert.match(classicNote, /press Ctrl\+V/);
     assert.match(classicNote, /attach the downloaded Excel details yourself/);
     assert.doesNotMatch(classicNote, /PowerShell|\.ps1|script/i, 'no script mentioned (the .ps1 helper was removed on 2026-12-17)');
-    await em.locator('#openOutlook').click();
+    await clickExport((s) => em.locator(s), '#openOutlook');
     const frame = op.frames().find((f) => f.url().includes('/daily-email/'));
     await frame.waitForFunction(() => window.__mailto.length === 1);
     const mailto = await frame.evaluate(() => window.__mailto[0]);
@@ -434,7 +433,7 @@ try {
     const html = Object.fromEntries(clip)['text/html'] || '';
     assert.ok(html.length > 5000 && html.includes('width="800"'), 'the formatted report is on the clipboard');
     // Same clipboard content as the existing "Copy formatted email" button.
-    await em.locator('#copyHtml').click();
+    await clickExport((s) => em.locator(s), '#copyHtml');
     await op.waitForTimeout(300);
     const copied = await frame.evaluate(async () => { const items = await navigator.clipboard.read(); return (await items[0].getType('text/html')).text(); });
     assert.equal(html, copied, 'identical to Copy formatted email');

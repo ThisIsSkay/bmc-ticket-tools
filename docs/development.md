@@ -20,7 +20,8 @@ For a full local preview of every page, including the email and survey pages ins
 ```bash
 npm run build:gh-pages && npm run stage:pages
 npx vite preview --mode github-pages      # then open /bmc-ticket-tools/
-NODE_PATH=<dir containing playwright> npm run verify:unified   # 18 browser checks of the app
+NODE_PATH=<dir containing playwright> npm run verify           # every browser check, about 1 minute
+NODE_PATH=<dir containing playwright> npm run verify:unified   # only the app's 18 checks
 ```
 
 `package-lock.json` is committed so that CI and local installs are reproducible; use `npm ci` rather than `npm install` unless you are intentionally changing dependencies.
@@ -115,7 +116,7 @@ scripts/
   golden/                       Golden output checks (docs/merge/BASELINE.md)
   stage-pages.mjs               Copies the prototype pages into dist/legacy/
   site-base.mjs                 The site's path: /<repository name>/
-  verify-*.mjs                  Browser checks
+  verify-*.mjs                  Browser checks; verify-all.mjs runs them all, and publishing waits for it
   guide/                        Guide screenshots (paused; made-up data only)
 docs/merge/                     Unified app plan, handoff and baseline
 docs/whatsapp-report.md         How the WhatsApp report counts tickets

@@ -195,11 +195,16 @@ function summaryTable(t,rows,label){
  return dataTable(t,head,body);
 }
 const TICKET_HEADS=['Ticket ID','Type','Summary','Assignee','Assigned group','Current status'],TICKET_WIDTHS=[132,108,198,96,116,86];
-/** groupStarts: optional Map(row index -> heading); a full-width heading row goes before that row. */
+/**
+ * Ticket table. A ticket ID gets no width-based break (B07, 2026-12-23): it must stay searchable and
+ * copyable, and SRV/FSC/EVT IDs are a pixel or two wider than their cell. Only the 24-character rule
+ * in softBreak() still applies to it, so an over-long value cannot widen the email.
+ * groupStarts: optional Map(row index -> heading); a full-width heading row goes before that row. */
 function ticketTable(t,tickets,heads=TICKET_HEADS,widths=TICKET_WIDTHS,empty='No tickets were created on this date.',lineBreaks=false,groupStarts=null){
- const cols=heads.length;
+ const cols=heads.length,idColumn=heads.indexOf('Ticket ID');
+ const breaks=(value,c)=>c===idColumn?softBreak(esc(value)):cellText(value,widths[c],padFor(t.row.tixPad,c,cols),t.row.tix);
  const head=heads.map((name,c)=>cell('th',{align:'left',width:widths[c],bg:t.head.bg,border:t.head.border,pad:padFor(t.head.tixPad,c,cols),text:t.head.tix,textAlign:'left'},esc(name))).join('');
- const body=tickets.map((values,i)=>(groupStarts?.has(i)?`<tr>${cell('td',{colspan:cols,valign:'top',bg:t.total.bg,border:t.total.border,pad:padFor(t.row.tixPad,0,cols,true),text:t.total.text},esc(groupStarts.get(i)))}</tr>`:'')+`<tr>${values.map((value,c)=>cell('td',{valign:'top',bg:i%2?t.row.stripe:'',border:t.row.border(i,false),pad:padFor(t.row.tixPad,c,cols),text:t.row.tix,wrap:true},(lineBreaks?String(value).split('\n').map(line=>cellText(line,widths[c],padFor(t.row.tixPad,c,cols),t.row.tix)).join('<br />'):cellText(value,widths[c],padFor(t.row.tixPad,c,cols),t.row.tix)))).join('')}</tr>`);
+ const body=tickets.map((values,i)=>(groupStarts?.has(i)?`<tr>${cell('td',{colspan:cols,valign:'top',bg:t.total.bg,border:t.total.border,pad:padFor(t.row.tixPad,0,cols,true),text:t.total.text},esc(groupStarts.get(i)))}</tr>`:'')+`<tr>${values.map((value,c)=>cell('td',{valign:'top',bg:i%2?t.row.stripe:'',border:t.row.border(i,false),pad:padFor(t.row.tixPad,c,cols),text:t.row.tix,wrap:true},(lineBreaks?String(value).split('\n').map(line=>breaks(line,c)).join('<br />'):breaks(value,c)))).join('')}</tr>`);
  // Empty state: one full-width row styled as a normal data row.
  if(!tickets.length)body.push(`<tr>${cell('td',{colspan:cols,valign:'top',border:t.row.border(0,false),pad:padFor(t.row.tixPad,0,cols,true),text:t.row.tix},empty)}</tr>`);
  return dataTable(t,head,body);

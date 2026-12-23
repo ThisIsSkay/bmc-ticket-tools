@@ -23,7 +23,8 @@ function storeSettings(){try{localStorage.setItem(CONFIG_KEY,JSON.stringify(stat
 const signaturePersistence=createDebouncedSaver(storeSettings,400);
 function text(id,value){$(id).textContent=String(value??'');}
 function h(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function toast(msg){const box=$('toast');box.textContent=msg;box.classList.add('show');setTimeout(()=>box.classList.remove('show'),4000);}
+let toastTimer=0;
+function toast(msg,ms=4000){const box=$('toast');clearTimeout(toastTimer);box.textContent=msg;box.classList.add('show');toastTimer=setTimeout(()=>box.classList.remove('show'),ms);}
 function fileDownload(contents,name,mime='text/plain;charset=utf-8'){
  const blob=new Blob([contents],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
@@ -136,7 +137,7 @@ function importRows(headers,rows,filename,meta){state.file=filename;state.rows=r
 let importSeq=0;
 // Fingerprint of the file's contents (CX-15); same rule as the unified app (src/lib/fileSignature.ts).
 async function contentSig(file){try{const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));return 'sha256:'+[...hash.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch{return `${file.size}:${file.lastModified}`;}}
-async function importFile(file){const seq=++importSeq;try{if(!file) return; const name=file.name;let book;
+async function importFile(file){const seq=++importSeq;try{if(!file) return; cancelScopeQuestion('A new file is loading, so the export was cancelled. Check the new report, then export again.');const name=file.name;let book;
  if(/\.csv$/i.test(name)){const text=await file.text();if(seq!==importSeq)return;book=parseCsv(text);book.name='CSV';book.worksheets=[{name:'CSV',count:book.rows.length}];}
  else if(/\.xlsx$/i.test(name)){const buffer=await file.arrayBuffer();if(seq!==importSeq)return;book=parseXlsx(buffer);book=await book;if(seq!==importSeq)return;}
  else throw new Error('Choose an .xlsx or .csv file.');
@@ -211,7 +212,7 @@ function deliverySettings(){if(isMonthly())return {...state.settings,subject:sta
 function deliveryDate(){return isPending()?state.pendingView.asAt||'current snapshot':state.report.reportDate;}
 function exportBase(){if(isMonthly())return 'BMC_Monthly_Pending_'+safeFilename(deliveryDate());return isPending()?'BMC_Outstanding_Tickets':`BMC_Daily_Report_${safeFilename(state.report.reportDate)}`;}
 function makeEmail(){const variant=normalizeVariant($('emailVariant')?.value||state.settings.emailVariant);return isPending()?renderPendingEmail(state.pendingView,emailSettings(),variant):renderEmail(state.report,emailSettings(),filters(),variant);}
-function refreshReport(){syncReportControls();scopeStatus();if(!state.tickets.length||(!isPending()&&!$('dateInput').value)){$('result').hidden=true;return;}
+function refreshReport(){cancelScopeQuestion('The report changed, so the export was cancelled. Check the report, then export again.');syncReportControls();scopeStatus();if(!state.tickets.length||(!isPending()&&!$('dateInput').value)){$('result').hidden=true;return;}
  if(state.dataErrors.length){$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError,...state.dataWarnings].filter(Boolean));return;}
  const contractError=contractScopeError();text('contractWarning',contractError);$('contractWarning').hidden=!contractError;
  const options=filters();state.date=options.reportDate;state.report=generateContractReport(state.tickets,isPending()?{...options,groupFilter:'All'}:options,state.contracts);const r=state.report;
@@ -228,10 +229,16 @@ function refreshReport(){syncReportControls();scopeStatus();if(!state.tickets.le
  const html=makeEmail();$('emailFrame').srcdoc=html;fitPreview();updateSenderWarning();
  text('previewTo',state.settings.to||'(not configured)');text('previewCc',state.settings.cc||'—');text('previewSubject',buildSubject(deliverySettings().subject,deliveryDate()));text('previewScope',previewScopeText());updateClientNotes();
 }
-async function copyEmail({quiet=false}={}){try{if(!quiet&&!confirmScope())return false;if(!state.report)throw Error('Load a report first.');const html=makeEmail();const plain=isPending()?renderPendingPlainText(state.pendingView,emailSettings()):renderPlainText(state.report,emailSettings(),filters());
- if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined')await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);
- else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(plain);toast('Formatted clipboard unsupported: copied plain text.');return true;}else throw Error('Clipboard unavailable. Download HTML instead.');
- if(!quiet)toast('Formatted email copied.');return true;}catch(err){toast(err.message||'Copy failed. Use Download HTML.');return false;}}
+// B01 (2026-12-23): browsers may hold a clipboard write back without an error, for example behind a
+// permission question. Without a limit the user would paste whatever was copied before.
+const COPY_LIMIT_MS=4000,COPY_WAITING='The browser has not copied the report. If it asks to use the clipboard, choose Allow, then press the button again.';
+function withCopyLimit(writing){let timer;return Promise.race([writing,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(COPY_WAITING)),COPY_LIMIT_MS);})]).finally(()=>clearTimeout(timer));}
+/** Copies the report on screen. Returns 'formatted' or 'plain'; throws when nothing was copied. */
+async function writeReport(){if(!state.report)throw Error('Load a report first.');const html=makeEmail();const plain=isPending()?renderPendingPlainText(state.pendingView,emailSettings()):renderPlainText(state.report,emailSettings(),filters());
+ if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'){await withCopyLimit(navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]));return 'formatted';}
+ if(navigator.clipboard?.writeText){await withCopyLimit(navigator.clipboard.writeText(plain));return 'plain';}
+ throw Error('Clipboard unavailable. Download HTML instead.');}
+async function copyEmail(){try{if(!await confirmScope())return;toast(await writeReport()==='plain'?'Formatted clipboard unsupported: copied plain text.':'Formatted email copied.');}catch(err){toast(err.message||'Copy failed. Use Download HTML.',12000);}}
 async function loadDemo(){const seq=++importSeq;const res=await fetch('./samples/fictional-tickets.csv');if(seq!==importSeq)return;if(!res.ok)throw Error('Demo file unavailable');const text=await res.text();if(seq!==importSeq)return; // CX-17: a newer file chosen meanwhile wins
  state.importError='';state.fileSig='';const csv=parseCsv(text);importRows(csv.headers,csv.rows,'fictional-tickets.csv','Fictional sample only · contains no customer data');}
 function validateAddresses(value){const parts=String(value||'').split(/[;,\n]+/).map(v=>v.trim()).filter(Boolean);return parts.every(v=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v));}
@@ -254,13 +261,24 @@ function previewScopeText(){
  if(state.contracts!==null&&state.mapping.contract)return 'Contract: '+contractLabel(state.contracts);
  return state.mapping.contract?'All contracts: you will be asked to confirm the customer scope when exporting.':'No Contract column: you will be asked to confirm the customer scope when exporting.';
 }
-function confirmScope(){
+// B01 (2026-12-23): the question is asked in the page, never with confirm(). Browsers allow a clipboard
+// write only for about 5 seconds after a click; a native question read for longer used that time up,
+// so the copy never ran and Ctrl+V pasted the previous report. Pressing OK here is a fresh click.
+let answerScope=null;
+function askScope(question){
+ const dialog=$('scopeDialog'),[title,...lines]=question.split('\n');
+ text('scopeTitle',title);text('scopeText',lines.join('\n').trim());
+ return new Promise(resolve=>{answerScope=answer=>{answerScope=null;dialog.close();resolve(answer);};dialog.showModal();$('scopeOk').focus();});
+}
+function cancelScopeQuestion(reason){if(answerScope){answerScope(false);toast(reason,12000);}}
+/** Resolves to true when the export may run. */
+async function confirmScope(){
  // RD-01: one safeguard for every export path and every report mode (lib/export-guard.mjs).
  const mode=isMonthly()?'monthly':isPending()?'pending':'daily';
  const counts=isPending()?(state.pendingView?{total:state.pendingView.total}:null):(state.report?state.report.counts:null);
  const guard=exportGuard({tickets:state.tickets,contracts:state.contracts,hasContractColumn:Boolean(state.mapping.contract),mode,asAt:$('asAt').value,scopeError:state.scopeError,to:state.settings.to,reportDate:isPending()?($('asAt').value||'current snapshot'):(state.report?.reportDate||''),counts});
  if(guard.block){toast(guard.block);return false;}
- return guard.confirm?confirm(guard.confirm):true;
+ return guard.confirm?askScope(guard.confirm):true;
 }
 function workbookBytes(){if(dayNumber($('asAt').value)===null)throw Error('Choose an age reference date before exporting Excel.');return buildWorkbook(state.pendingView,state.settings.showEngineer,globalThis.XLSX);}
 function init(){
@@ -285,7 +303,7 @@ function init(){
  $('pendingGroupBy').addEventListener('change',()=>{state.settings.pendingGroupBy=$('pendingGroupBy').checked;storeSettings();refreshReport()});
  for(const id of ['dailyCreated','dailyClosed','dailyPending'])$(id).addEventListener('change',()=>{state.settings.dailySections={created:$('dailyCreated').checked,closed:$('dailyClosed').checked,pending:$('dailyPending').checked};storeSettings();refreshReport();});
  $('weeklySetup').addEventListener('click',()=>{state.settings.summaryOnly=true;$('allPendingTypes').checked=false;$('allPendingStatuses').checked=false;for(const [id,values] of [['pendingTypes',['Incident','Service Request']],['pendingStatuses',['Assigned','Pending']]]){for(const value of values)if(![...$(id).options].some(o=>o.value===value))$(id).add(new Option(value,value));for(const o of $(id).options)o.selected=values.includes(o.value);}captureActiveSetup();refreshReport();if(!$('asAt').value)toast('Choose an age reference date before exporting the weekly report.');});
- $('downloadWorkbook').addEventListener('click',()=>{try{if(!confirmScope())return;fileDownload(workbookBytes(),exportBase()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){toast(e.message)}});
+ $('downloadWorkbook').addEventListener('click',async()=>{try{if(!await confirmScope())return;fileDownload(workbookBytes(),exportBase()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){toast(e.message)}});
  $('headerLogo').addEventListener('change',async event=>{const input=event.target,file=input.files[0];if(!file)return;input.disabled=true;$('clearHeaderLogo').disabled=true;$('importSettings').disabled=true;updateLogoPanel('Processing image…');try{const logo=await readHeaderLogo(file);if(commitSettings({...state.settings,headerLogo:logo,headerLogoName:file.name})){updateLogoPanel('Logo saved. It appears at the top of every report email.');refreshReport();}}catch(e){updateLogoPanel(e.message,true);}finally{input.value='';input.disabled=false;$('clearHeaderLogo').disabled=false;$('importSettings').disabled=false;}});
  $('clearHeaderLogo').addEventListener('click',()=>{if(commitSettings({...state.settings,headerLogo:'',headerLogoName:''})){updateLogoPanel('Header logo removed.');refreshReport();}});$('dateInput').value=dateDefault();$('clientChoice').value=state.settings.client||'classic';$('emailVariant').value=normalizeVariant(state.settings.emailVariant);syncReportControls();updateSignatureSelector();updateClientNotes();
  $('settingsBtn').addEventListener('click',showModal);$('modalClose').addEventListener('click',()=>{signaturePersistence.flush();$('modal').hidden=true});
@@ -327,18 +345,21 @@ function init(){
  $('clientChoice').addEventListener('change',e=>{state.settings.client=e.target.value;storeSettings();updateClientNotes()});
  $('emailVariant').addEventListener('change',e=>{state.settings.emailVariant=normalizeVariant(e.target.value);storeSettings();refreshReport()});
  $('signatureChoice').addEventListener('change',e=>{state.settings.signatureId=e.target.value;storeSettings();refreshReport()});
- $('downloadEml').addEventListener('click',()=>{if(!state.report||!confirmScope())return;const html=makeEmail(), eml=renderEml(html,deliverySettings(),deliveryDate());fileDownload(eml,`${exportBase()}.eml`,'message/rfc822');toast('EML downloaded; review before sending. For Classic Outlook, use Open in Outlook + paste report.')});
- $('downloadHtml').addEventListener('click',()=>{if(!state.report||!confirmScope())return;fileDownload(makeEmail(),`${exportBase()}.html`,'text/html;charset=utf-8')});
+ $('downloadEml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;const html=makeEmail(), eml=renderEml(html,deliverySettings(),deliveryDate());fileDownload(eml,`${exportBase()}.eml`,'message/rfc822');toast('EML downloaded; review before sending. For Classic Outlook, use Open in Outlook + paste report.')});
+ $('downloadHtml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;fileDownload(makeEmail(),`${exportBase()}.html`,'text/html;charset=utf-8')});
  $('copyHtml').addEventListener('click',copyEmail);
+ // detail 2 is the second half of a double-click on the export button, not an answer.
+ $('scopeOk').addEventListener('click',event=>{if(event.detail<2)answerScope?.(true);});$('scopeCancel').addEventListener('click',()=>answerScope?.(false));
+ $('scopeDialog').addEventListener('close',()=>answerScope?.(false)); // Escape
  // Outlook desktop without a script (owner, 2026-12-15): copy the formatted report, then open
  // a new message with the recipients and subject; the user pastes the report with Ctrl+V.
- $('openOutlook').addEventListener('click',async()=>{if(!state.report||!confirmScope())return;
-  // Start the copy (it needs this page focused), then open the mail app in the same click:
-  // waiting for the copy first could let the browser treat the launch as unrequested.
-  const copying=copyEmail({quiet:true});
+ $('openOutlook').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;
+  // B01: copy first, and open Outlook only when the copy has worked, so Ctrl+V can never paste an
+  // older report. COPY_LIMIT_MS keeps the launch inside the browser's time limit for this click.
+  let copied;try{copied=await writeReport();}catch(err){toast('Outlook was not opened, because the report could not be copied. '+(err.message||'Use Copy formatted email or Download HTML.'),12000);return;}
   const m=mailtoUrl(deliverySettings(),deliveryDate()),a=document.createElement('a');a.href=m.url;a.rel='noopener';document.body.append(a);a.click();a.remove();
-  if(!await copying){toast('A new Outlook message should be open, but the report could not be copied. Press Copy formatted email, then paste it into the message body.');return;}
-  toast((m.recipientsInUrl?'Report copied. A new Outlook message should be open with the recipients and subject: click in the body and press Ctrl+V.':'Report copied. The recipient list is too long for an Outlook link: a new message opens with the subject only; add the recipients from Email settings, then press Ctrl+V in the body.')+(isPending()?' Attach the Excel details (Download Excel details) if needed.':'')+' If nothing opened, Outlook is not your default email app: open a new message yourself and paste.');});
+  if(copied==='plain')toast('Only plain text was copied, because this browser cannot copy the formatted report. For the full format, use Download HTML.',12000);
+  else toast((m.recipientsInUrl?'Report copied. A new Outlook message should be open with the recipients and subject: click in the body and press Ctrl+V.':'Report copied. The recipient list is too long for an Outlook link: a new message opens with the subject only; add the recipients from Email settings, then press Ctrl+V in the body.')+(isPending()?' Attach the Excel details (Download Excel details) if needed.':'')+' If nothing opened, Outlook is not your default email app: open a new message yourself and paste.');});
  if(!localStorage.getItem(CONFIG_KEY))setTimeout(showModal,250);
 }
 init();

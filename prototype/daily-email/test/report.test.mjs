@@ -440,6 +440,14 @@ test('M6: pull-request CI runs cannot cancel a production Pages deploy',()=>{
  assert.equal(group,"pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}");
  assert.match(workflow,/\n  pull_request:\n/);
 });
+test('Publishing waits for the browser checks (2026-12-23)',()=>{
+ const workflow=readFileSync(new URL('../../../.github/workflows/deploy.yml',import.meta.url),'utf8');
+ const job=name=>new RegExp('\\n  '+name+':\\n((?:(?:    .*)?\\n)+)').exec(workflow)[1];
+ assert.match(job('deploy'),/^    needs: \[build, browser\]$/m);
+ assert.match(job('browser'),/npm run verify$/m);
+ assert.doesNotMatch(job('browser'),/continue-on-error|\|\| true/);
+ assert.equal(JSON.parse(readFileSync(new URL('../../../package.json',import.meta.url),'utf8')).scripts.verify,'node scripts/verify-all.mjs');
+});
 const APP_DEFAULTS={emailVariant:'A',client:'classic',emailSender:{name:'',title:'',company:'',phone:''},signatures:[{id:'support',name:'IT Support Team',content:'x'}]};
 test('L1: importing settings updates the theme dropdown before the preview refreshes',()=>{
  const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');

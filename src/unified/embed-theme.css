@@ -72,7 +72,8 @@ html.bmc-embedded-email .email-header > div span:first-child { color: var(--app-
 /* The preview frame shows the real email: keep its white page in both themes. */
 html.bmc-embedded-email #emailFrame { border-color: var(--app-line); background: #ffffff; }
 html.bmc-embedded-email .modal { background: rgba(5, 10, 16, .55); }
-html.bmc-embedded-email .modal-card { background: var(--app-surface); color: var(--app-ink); box-shadow: var(--elev-lg); }
+html.bmc-embedded-email .modal-card, html.bmc-embedded-email .scope-dialog { background: var(--app-surface); color: var(--app-ink); box-shadow: var(--elev-lg); }
+html.bmc-embedded-email .scope-dialog { border-color: var(--app-line); }
 html.bmc-embedded-email .modal-head, html.bmc-embedded-email .modal-footer { border-color: var(--app-line); }
 html.bmc-embedded-email .icon-btn { color: var(--app-ink-soft); }
 html.bmc-embedded-email .toast { background: var(--nav-active-bg, #1f2937); color: #ffffff; }
