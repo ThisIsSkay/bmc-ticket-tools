@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { ChevronDown, Clipboard, Download, FileImage, Printer, RefreshCw, RotateCcw } from 'lucide-react'
 import type { FeedbackValues, Filters, TeamMapping, Ticket, ValidationSummary } from '../types'
 import { CATEGORIES, REPORT_STATUSES, TEAMS } from '../types'
-import { aggregateTickets, closedOnReportDateTickets, filterTickets, outOfScopeByGroup, reportPendingDiagnostics, reportPendingTickets } from '../lib/report'
+import { aggregateTickets, closedOnReportDateTickets, outOfScopeByGroup, reportPendingDiagnostics, reportPendingTickets, reportTickets } from '../lib/report'
 import { copyReportToClipboard, printReport, saveReportAsJpeg, saveReportAsPng } from '../lib/export'
 import { ReportCanvas } from '../components/ReportCanvas'
 import { defaultFilters } from '../config/defaults'
@@ -62,7 +62,7 @@ export function DashboardScreen({
     if (filters.reportDate !== reportDate) onFilters({ ...filters, reportDate })
   }, [filters, onFilters, reportDate])
 
-  const filtered = useMemo(() => filterTickets(tickets, filters, { protectResolvedOnReportDate: true }), [tickets, filters])
+  const filtered = useMemo(() => reportTickets(tickets, filters), [tickets, filters])
   const metrics = useMemo(() => aggregateTickets(filtered, reportDate), [filtered, reportDate])
   const outOfScope = useMemo(() => outOfScopeByGroup(filtered), [filtered])
   const pendingSplit = useMemo(() => reportPendingDiagnostics(filtered), [filtered])

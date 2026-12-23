@@ -86,7 +86,7 @@ job('B15 B17 duplicates and plain-number dates', BOTH, async ({ open }) => {
   await whatsapp(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22', '22/12/2026 09:00'), ticket('inc900000001', 'Pending', '2026-12-01', '', '20/12/2026 09:00'), ticket('INC900000002', 'Pending')));
   await L('.excel-pending-table').waitFor();
   ok((await counts()).slice(0, 3), [0, 1, 1], 'the row changed last counts');
-  await L('.dashboard-filter-bar .filter-control', { hasText: 'Status' }).locator('select').selectOption('Pending');
+  await L('.filter-control:has(label:text-is("Status")) select').selectOption('Pending');
   ok((await counts())[1], 1, 'filtering by Pending does not bring the older row back');
   await whatsapp(xlsx({ Tickets: [HEAD, ticket('INC900000003', 'Resolved', serial(23, 59, 59), serial(23, 30, 0))] }));
   await L('.excel-pending-table').waitFor();

@@ -30,7 +30,7 @@ export function UploadScreen({
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
         <h2 className="text-2xl font-bold">Upload Data</h2>
-        <p className="mt-1 text-sm text-gray-600">Import the daily BMC export. The largest worksheet is recommended automatically, and all processing stays in this browser session.</p>
+        <p className="mt-1 text-sm text-gray-600">Import the daily BMC export. The worksheet with the ticket columns is recommended automatically, and all processing stays in this browser session.</p>
       </div>
 
       <div className="panel p-6">

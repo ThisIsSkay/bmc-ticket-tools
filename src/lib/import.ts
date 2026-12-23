@@ -1,14 +1,17 @@
 import * as XLSX from 'xlsx'
 import { columnSynonyms, defaultColumnMapping, requiredColumnKeys } from '../config/defaults'
 import type { ColumnMapping, ParsedWorkbook, RawRow } from '../types'
-import { normalizeText } from './normalize'
+import { csvRows, decodeCsv } from './csv'
+import { MODIFIED_COLUMNS, normalizeText } from './normalize'
 
 export async function parseWorkbookFile(file: File): Promise<ParsedWorkbook> {
   if (!file.name.match(/\.(xlsx|xls|csv)$/i)) throw new Error('Please choose an .xlsx, .xls, or .csv file.')
   const data = await file.arrayBuffer()
   if (data.byteLength === 0) throw new Error('The selected file is empty.')
   try {
-    const workbook = XLSX.read(data, { type: 'array', cellDates: true, dense: true })
+    // nodim: count the rows that are there, not the size the sheet claims to have (B06).
+    // raw: a text file that is only named .xls keeps its text, so the dates are read by our own rule.
+    const workbook = isCsvText(file.name, data) ? csvWorkbook(data) : XLSX.read(data, { type: 'array', cellDates: true, dense: true, nodim: true, raw: true })
     if (!workbook.SheetNames.length) throw new Error('No worksheets were found.')
     return { fileName: file.name, workbook, sheetNames: workbook.SheetNames }
   } catch (error) {
@@ -17,37 +20,42 @@ export async function parseWorkbookFile(file: File): Promise<ParsedWorkbook> {
   }
 }
 
+// A renamed workbook (.csv holding .xlsx or .xls bytes) is still read as a workbook.
+const isCsvText = (name: string, data: ArrayBuffer): boolean => {
+  const [a, b] = new Uint8Array(data)
+  return /\.csv$/i.test(name) && !(a === 0x50 && b === 0x4b) && !(a === 0xd0 && b === 0xcf)
+}
+function csvWorkbook(data: ArrayBuffer): XLSX.WorkBook {
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(csvRows(decodeCsv(data)), { dense: true }), 'Sheet1')
+  return workbook
+}
+
+/** The rows that hold anything; the first one is the headings, wherever it sits in the sheet. */
+const filledRows = (sheet: XLSX.WorkSheet): unknown[][] =>
+  XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: true })
+    .filter((values) => values.some((value) => String(value ?? '').trim() !== ''))
+
+// The same rule in all three tabs (B18): the sheet with the most ticket headings, then the most rows.
+const TICKET_HEADINGS = ['ticket id', 'submit date', 'status', 'assigned engineer']
+
 export function recommendWorksheet(parsed: ParsedWorkbook): string {
-  let best = parsed.sheetNames[0] ?? ''
-  let bestScore = -1
+  let best = { name: parsed.sheetNames[0] ?? '', known: 0, rows: 0 }
   for (const name of parsed.sheetNames) {
     const sheet = parsed.workbook.Sheets[name]
     if (!sheet?.['!ref']) continue
-    try {
-      const range = XLSX.utils.decode_range(sheet['!ref'])
-      const rowCount = Math.max(0, range.e.r - range.s.r)
-      const colCount = Math.max(1, range.e.c - range.s.c + 1)
-      const firstRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-        header: 1, defval: '', raw: true,
-        range: { s: { r: range.s.r, c: range.s.c }, e: { r: range.s.r, c: range.e.c } },
-      })
-      const header = (firstRows[0] ?? []).filter((value) => String(value ?? '').trim()).length
-      const score = rowCount * 1000 + header * 10 + colCount
-      if (score > bestScore) {
-        bestScore = score
-        best = name
-      }
-    } catch {
-      // Keep the current best worksheet if one sheet has malformed range metadata.
-    }
+    const rows = filledRows(sheet)
+    const names = (rows[0] ?? []).map(normalizeText)
+    const known = TICKET_HEADINGS.filter((heading) => names.includes(heading)).length
+    if (known > best.known || (known === best.known && rows.length > best.rows)) best = { name, known, rows: rows.length }
   }
-  return best
+  return best.name
 }
 
 export function readWorksheet(parsed: ParsedWorkbook, sheetName: string): { headers: string[]; rows: RawRow[] } {
   const sheet = parsed.workbook.Sheets[sheetName]
   if (!sheet) throw new Error(`Worksheet “${sheetName}” was not found.`)
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: true })
+  const matrix = filledRows(sheet)
   if (!matrix.length) return { headers: [], rows: [] }
 
   const used = new Map<string, number>()
@@ -58,9 +66,15 @@ export function readWorksheet(parsed: ParsedWorkbook, sheetName: string): { head
     return count === 1 ? base : `${base} (${count})`
   })
 
+  // Workbooks from older Macs count days from 1904, 1,462 days later than usual. The library allows for
+  // that in cells formatted as dates, but not in plain numbers (B31).
+  const shifted = parsed.workbook.Workbook?.WBProps?.date1904
+    ? headers.map((header) => [...columnSynonyms.createdDate, ...columnSynonyms.closedDate, ...MODIFIED_COLUMNS].includes(normalizeText(header))) : []
   const rows: RawRow[] = matrix.slice(1)
-    .filter((values) => values.some((value) => String(value ?? '').trim() !== ''))
-    .map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ''])))
+    .map((values) => Object.fromEntries(headers.map((header, index) => {
+      const value = values[index] ?? ''
+      return [header, shifted[index] && typeof value === 'number' ? value + 1462 : value]
+    })))
   return { headers, rows }
 }
 
@@ -83,7 +97,9 @@ export function autoDetectColumns(headers: string[], choices?: Partial<ColumnMap
     const exact = synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized === synonym)).find(Boolean)
     const required = (requiredColumnKeys as readonly string[]).includes(key)
     const contains = required ? undefined : synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized.includes(synonym))).find(Boolean)
-    result[key] = exact?.raw ?? contains?.raw ?? ''
+    // A required heading that appears twice is not guessed either (B31); readWorksheet names the second "Status (2)".
+    const repeated = required && exact && normalizedHeaders.some((header) => header !== exact && (header.normalized === exact.normalized || header.raw === `${exact.raw} (2)`))
+    result[key] = (repeated ? '' : exact?.raw) ?? contains?.raw ?? ''
   }
   return result
 }

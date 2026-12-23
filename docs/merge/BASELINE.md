@@ -182,6 +182,17 @@ are byte-identical. Details: HANDOFF.md, "Surname not known".
   outstanding tickets are counted. Shown by applying just those two replacements to the published
   code's full output for all 507 combinations: 247 outputs then match byte for byte, the other
   2,288 are unchanged, and nothing else differs. No figure changed.
+- **Batch 4, slash dates and CSV reading (2026-12-23, waiting for the owner's review):** seven
+  WhatsApp records changed: `data/hostile/{explicit,inferred,none}.json`,
+  `data/hostile-csv/{explicit,inputs}.json` and `visual/hostile-light.export.{png,jpg}`.
+  - One figure moved. `INC200000010` has the text date `10/11/2026`; another ticket in the same
+    fixture (`13/11/2026`) proves day first, so it is now 10 November instead of 11 October. New
+    (Network) is therefore 1 instead of 0 on 2026-11-10, and 0 instead of 1 on 2026-10-11.
+  - Each ticket has a new field, `modifiedDate`, used to choose between duplicate rows.
+  - `hostile-csv` holds the text of the file instead of values converted by SheetJS, and
+    "JosÃ©" is now "José".
+  - Verified field by field: the previous code, with that one date corrected by hand in the fixture,
+    gives the same JSON apart from the last two points, and the same image bytes.
 
 - **Survey:**
   - CSV import: UTF-8 with quotes and multi-line values, UTF-8 BOM with

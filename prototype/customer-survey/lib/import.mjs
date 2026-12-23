@@ -22,6 +22,30 @@ export function csvRows(text){
  else {if(closed)throw Error('Unexpected text after a closing CSV quote.');field+=c;}}
  if(quoted)throw Error('Unclosed CSV quote.');row.push(field);if(row.some(v=>v.trim()))rows.push(row);return rows;
 }
+/**
+ * The rows of every sheet, as text and as raw values (Excel date numbers). nodim: the rows that are
+ * there count, not the size a sheet claims to have (B06). Workbooks from older Macs count days from
+ * 1904, 1,462 days later than usual (B31).
+ */
+export function readWorkbook(XLSX,buffer){
+ const book=XLSX.read(buffer,{type:'array',cellDates:false,nodim:true}),late=book.Workbook?.WBProps?.date1904?1462:0;
+ const rows=raw=>Object.fromEntries(book.SheetNames.map(name=>[name,XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',raw})]));
+ const raw=rows(true);
+ if(late)for(const row of Object.values(raw).flat())row.forEach((value,i)=>{if(typeof value==='number')row[i]=value+late;});
+ return {sheets:rows(false),raw};
+}
+const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
+/**
+ * Where the tickets are: {sheet, header} with the 1-based heading row, or null when no sheet has a known
+ * heading. The same rule in all three tools (B18): the sheet with the most ticket headings, then the most rows.
+ */
+export function findTickets(sheets){
+ const text=value=>String(value??'').trim();
+ return Object.entries(sheets).map(([sheet,rows])=>{
+  const filled=rows.filter(row=>row.some(text)),names=(filled[0]||[]).map(value=>text(value).toLowerCase().replace(/\s+/g,' '));
+  return {sheet,header:rows.indexOf(filled[0])+1,known:TICKET_HEADINGS.filter(name=>names.includes(name)).length,count:filled.length};
+ }).filter(found=>found.known).sort((a,b)=>b.known-a.known||b.count-a.count).map(({sheet,header})=>({sheet,header}))[0]||null;
+}
 export function tableFromRows(rows,headerIndex=0,minColumns=2){
  const headers=(rows[headerIndex]||[]).map(x=>String(x??'').trim());while(headers.length&&!headers.at(-1))headers.pop();
  if(headers.length<minColumns||headers.some(x=>!x)||new Set(headers.map(x=>x.toLowerCase())).size!==headers.length)throw Error(minColumns<2?'Choose the header row (for example Email) with unique, nonblank column names.':'Choose a header row with at least two unique, nonblank column names.');

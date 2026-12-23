@@ -3,7 +3,7 @@ import {exportGuard,EMPTY_SCOPE_MESSAGE} from './lib/export-guard.mjs';
 import {readHeaderLogo,validHeaderLogo,logoDisplaySize,logoWarning,persistCandidate} from './lib/header-logo.mjs';
 import {buildWorkbook} from './lib/workbook.mjs';
 import {dayNumber} from './lib/ageing.mjs';
-import {detectColumns, mandatoryColumns, normalizeTickets, generateReport, availableFilterValues, lastActivityDate, parseCsv, updateReportWarnings} from './lib/report-core.mjs';
+import {dateReading, decodeCsv, repeatedColumns, detectColumns, mandatoryColumns, normalizeTickets, generateReport, availableFilterValues, lastActivityDate, parseCsv, updateReportWarnings} from './lib/report-core.mjs';
 import {parseXlsx} from './lib/xlsx-lite.mjs';
 import {renderEmail, renderEml, renderPlainText, renderPendingEmail, renderPendingPlainText, buildSubject, mailtoUrl} from './lib/mail.mjs';
 import {normalizeSender, normalizeVariant, senderWarning} from './lib/email-themes.mjs';
@@ -156,10 +156,14 @@ function fillForm(){const s=state.settings;$('monthlySubjectInput').value=s.mont
 // B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
 function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
 function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);state.dataErrors=mandatoryColumns.filter(k=>!state.mapping[k]);
+ const repeated=repeatedColumns(headers,state.mapping);
  const missingOptional=['assigned','group','description','kind','contract'].filter(k=>!state.mapping[k]);
  const warnings=[];if(state.dataErrors.length)warnings.push('Required columns not detected: '+state.dataErrors.join(', '));
+ if(repeated.length){state.dataErrors.push('repeated');warnings.unshift(`The heading ${repeated.join(', ')} appears more than once. Keep one column with that name, then load the file again.`);}
  if(!state.mapping.resolved)warnings.push('Resolved Date is required for closed-on-date counts. Select a complete BMC export.');
  if(missingOptional.length)warnings.push('Optional column(s) not found: '+missingOptional.join(', '));
+ const {unproven}=dateReading(rows,state.mapping);
+ if(unproven)warnings.push(`Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.`);
  state.dataWarnings=warnings;
  updateReportWarnings($('fileWarning'),state.dataWarnings);
  state.tickets=state.dataErrors.length?[]:normalizeTickets(rows,state.mapping);
@@ -176,7 +180,7 @@ let importSeq=0;
 // Fingerprint of the file's contents (CX-15); same rule as the unified app (src/lib/fileSignature.ts).
 async function contentSig(file){try{const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));return 'sha256:'+[...hash.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch{return `${file.size}:${file.lastModified}`;}}
 async function importFile(file){const seq=++importSeq;try{if(!file) return; cancelScopeQuestion('A new file is loading, so the export was cancelled. Check the new report, then export again.');const name=file.name;let book;
- if(/\.csv$/i.test(name)){const text=await file.text();if(seq!==importSeq)return;book=parseCsv(text);book.name='CSV';book.worksheets=[{name:'CSV',count:book.rows.length}];}
+ if(/\.csv$/i.test(name)){const text=decodeCsv(await file.arrayBuffer());if(seq!==importSeq)return;book=parseCsv(text);book.name='CSV';book.worksheets=[{name:'CSV',count:book.rows.length}];}
  else if(/\.xlsx$/i.test(name)){const buffer=await file.arrayBuffer();if(seq!==importSeq)return;book=parseXlsx(buffer);book=await book;if(seq!==importSeq)return;}
  else throw new Error('Choose an .xlsx or .csv file.');
  const sig=await contentSig(file);if(seq!==importSeq)return;
@@ -191,7 +195,7 @@ async function importFile(file){const seq=++importSeq;try{if(!file) return; canc
   if(state.file)refreshReport();else{$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError]);}}}
 // Unified app shared upload (owner, 2026-12-15): the shell loads one BMC export into every tab
 // and shows each tab's result. On the standalone page there is no parent, so nothing is sent.
-function reportTicketFile(ok,detail,name=state.file){if(window.parent===window)return;try{window.parent.postMessage({type:'bmc-ticket-file',name:name||'',sig:ok?state.fileSig||'':'',ok,detail},location.origin);}catch{}}
+function reportTicketFile(ok,detail,name=state.file){if(window.parent===window)return;try{window.parent.postMessage({type:'bmc-ticket-file',name:name||'',sig:ok?state.fileSig||'':'',rows:state.rows.length,ok,detail},location.origin);}catch{}}
 // A File from the parent window is copied into this page first (its ArrayBuffer would belong to the parent).
 window.bmcLoadTicketFile=(file)=>importFile(new File([file],file.name,{type:file.type,lastModified:file.lastModified}));
 if(window.parent!==window){try{window.parent.postMessage({type:'bmc-ready'},location.origin);}catch{}}
@@ -259,7 +263,10 @@ function makeEmail(){const variant=normalizeVariant($('emailVariant')?.value||st
 function groupScopeError(){const missing=missingGroups();return missing.length?`Assigned groups missing from this export: ${missing.join(', ')}. Untick them, or load an export that has them, before exporting.`:'';}
 /** B08: an older reference date stays only because someone chose it, and the page says so. */
 function updateDateNote(){const chosen=$('asAt').value,today=dateDefault(),show=dayNumber(chosen)!==null&&chosen!==today;$('asAtNote').hidden=!show;text('asAtNoteText',show?`Using ${chosen}, not today (${today}).`:'');}
-function fileNotices(){const group=$('groupFilter').value;return [state.importError,...state.dataWarnings,!isPending()&&state.tickets.length&&group!=='All'&&!state.tickets.some(ticket=>ticket.group===group)?`Assigned group ${group} has no tickets in this export. Choose another group, or All groups.`:''].filter(Boolean);}
+function fileNotices(){const group=$('groupFilter').value,{resolved=0,created=0}=(!isPending()&&state.report?.missingDates)||{},some=(n,one,many)=>n===1?`1 ${one}`:`${n.toLocaleString()} ${many}`;return [state.importError,...state.dataWarnings,
+ resolved?`${some(resolved,'completed ticket has','completed tickets have')} no readable Resolved Date, so ${resolved===1?'it is':'they are'} not in any Closed figure.`:'',
+ created?`${some(created,'ticket has','tickets have')} no readable Submit Date, so ${created===1?'it is':'they are'} not in any Created figure.`:'',
+ !isPending()&&state.tickets.length&&group!=='All'&&!state.tickets.some(ticket=>ticket.group===group)?`Assigned group ${group} has no tickets in this export. Choose another group, or All groups.`:''].filter(Boolean);}
 function refreshReport(){cancelScopeQuestion('The report changed, so the export was cancelled. Check the report, then export again.');state.scopeError=groupScopeError();updateDateNote();syncReportControls();scopeStatus();if(!state.tickets.length||(!isPending()&&!$('dateInput').value)){$('result').hidden=true;return;}
  if(state.dataErrors.length){$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError,...state.dataWarnings].filter(Boolean));return;}
  const contractError=contractScopeError();text('contractWarning',contractError);$('contractWarning').hidden=!contractError;

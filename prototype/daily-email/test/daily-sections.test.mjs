@@ -33,7 +33,7 @@ test('outstanding tickets: same scope as the KPI, newest first, escaped, Outlook
   assert.match(html,new RegExp(`Outstanding tickets \\(${report.counts.pending}\\)`),v);
   const order=['INC001','INC005','INC004'].map(id=>html.lastIndexOf(id));
   assert.ok(order.every((n,i)=>n>0&&(i===0||n>order[i-1])),`${v}: newest submitted first ${order}`);
-  assert.match(html,/VPN &lt;slow&gt; &amp; drops/);assert.doesNotMatch(html,/<slow>/);
+  assert.match(html,/VPN &lt;slow&gt; &amp; &quot;drops&quot;/);assert.doesNotMatch(html,/<slow>/);
   assert.match(html,/Priority: High/);
   // Every text-bearing cell has the Arial stack: the new lists add no cell without it
   // (the only font-less cells are the layout wrappers and spacers the original email has).
@@ -55,5 +55,5 @@ test('plain text carries the same lists',()=>{
  const text=renderPlainText(report,{...base,dailySections:{created:true,closed:true,pending:true}},filters);
  assert.match(text,/Tickets closed\/resolved on 2026-11-10 \(2\)/);
  assert.match(text,/Outstanding tickets \(3\)\nTicket ID \| Type \| Summary \| Assigned group \| Engineer \| Status \/ Priority \| Submitted\n1\. INC001/);
- assert.match(text,/Pending · Priority: High/);assert.match(text,/VPN <slow> & drops/,'plain text keeps the text as typed');assert.doesNotMatch(text,/&lt;|<td|<p/);
+ assert.match(text,/Pending · Priority: High/);assert.match(text,/VPN <slow> & "drops"/,'plain text keeps the text as typed, quotation marks included (B25)');assert.doesNotMatch(text,/&lt;|<td|<p/);
 });

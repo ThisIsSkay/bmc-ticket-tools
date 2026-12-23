@@ -172,12 +172,47 @@ function buildLocalDate(year: number, month: number, day: number): Date | null {
   return roundTrips ? date : null
 }
 
-export function parseFlexibleDate(value: unknown): Date | null {
+export type SlashOrder = 'dmy' | 'mdy'
+const SLASH = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)(?:,?\s+(.*))?$/
+
+/** Only used to pick the newest of two rows with the same Ticket ID; not a column to map. */
+export const MODIFIED_COLUMNS = ['last modified date', 'modified date', 'updated date']
+const modifiedColumn = (rows: RawRow[]): string => {
+  const headers = Object.keys(rows[0] ?? {})
+  return MODIFIED_COLUMNS.map((name) => headers.find((header) => normalizeText(header) === name)).find(Boolean) ?? ''
+}
+
+/**
+ * How text dates such as 10/11/2026 are read in this file. A date whose first or second number is
+ * above 12 proves the order for the whole file. Without proof the day comes first, as BMC exports in
+ * Singapore write it, and unproven gives an example for the notice on screen.
+ */
+export function dateReading(rows: RawRow[], mapping: ColumnMapping): { order: SlashOrder; unproven: string } {
+  let dayFirst = false
+  let monthFirst = false
+  let example = ''
+  for (const column of [mapping.createdDate, mapping.closedDate, modifiedColumn(rows)].filter(Boolean)) {
+    for (const row of rows) {
+      if (typeof row[column] !== 'string') continue
+      const match = SLASH.exec((row[column] as string).trim())
+      if (!match) continue
+      if (Number(match[1]) > 12) dayFirst = true
+      else if (Number(match[2]) > 12) monthFirst = true
+      else if (!example && match[1] !== match[2]) example = match[0].split(/[,\s]/)[0]
+    }
+  }
+  return { order: monthFirst && !dayFirst ? 'mdy' : 'dmy', unproven: dayFirst !== monthFirst ? '' : example }
+}
+
+/** order settles a slash date that could be read both ways; without a file to prove it, the month comes first. */
+export function parseFlexibleDate(value: unknown, order: SlashOrder = 'mdy'): Date | null {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return value
   if (typeof value === 'number' && Number.isFinite(value)) {
-    const excelEpoch = new Date(1899, 11, 30, 0, 0, 0, 0)
-    const date = new Date(excelEpoch.getTime() + value * 86400000)
-    return Number.isNaN(date.getTime()) ? null : date
+    // Read the calendar parts in UTC, then build the local time. Counting from 1899 in local time moved
+    // dates by 1 h 4 min 35 s in Singapore, whose clock was different then (B17).
+    const parts = new Date(Date.UTC(1899, 11, 30) + Math.round(value * 86400000))
+    if (Number.isNaN(parts.getTime())) return null
+    return new Date(parts.getUTCFullYear(), parts.getUTCMonth(), parts.getUTCDate(), parts.getUTCHours(), parts.getUTCMinutes(), parts.getUTCSeconds(), parts.getUTCMilliseconds())
   }
 
   const text = String(value ?? '').trim()
@@ -191,13 +226,14 @@ export function parseFlexibleDate(value: unknown): Date | null {
     return buildLocalDate(Number(isoDay[1]), Number(isoDay[2]), Number(isoDay[3]))
   }
 
-  const slash = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(.*))?$/)
+  const slash = text.match(SLASH)
   if (slash) {
     const a = Number(slash[1])
     const b = Number(slash[2])
-    const y = Number(slash[3])
-    const month = a > 12 ? b : a
-    const day = a > 12 ? a : b
+    const y = Number(slash[3]) + (slash[3].length === 2 ? 2000 : 0)
+    const dayFirst = a > 12 || (b <= 12 && order === 'dmy')
+    const month = dayFirst ? b : a
+    const day = dayFirst ? a : b
     // Out-of-range components are rejected outright rather than falling through
     // to Date's lenient string parser, which would silently roll "2/30/2026"
     // over to 2 March.
@@ -223,7 +259,9 @@ export function normalizeRows(
 ): Ticket[] {
   const ids = rows.map((row) => String(value(row, mapping.ticketId) ?? '').trim())
   const counts = new Map<string, number>()
-  ids.filter(Boolean).forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1))
+  ids.filter(Boolean).forEach((id) => counts.set(id.toUpperCase(), (counts.get(id.toUpperCase()) ?? 0) + 1))
+  const { order } = dateReading(rows, mapping)
+  const modified = modifiedColumn(rows)
 
   return rows.map((row, sourceIndex) => {
     const id = ids[sourceIndex]
@@ -234,8 +272,8 @@ export function normalizeRows(
     const kind = ticketKindFromId(id)
     const createdRaw = value(row, mapping.createdDate)
     const closedRaw = value(row, mapping.closedDate)
-    const createdDate = parseFlexibleDate(createdRaw)
-    const closedDate = parseFlexibleDate(closedRaw)
+    const createdDate = parseFlexibleDate(createdRaw, order)
+    const closedDate = parseFlexibleDate(closedRaw, order)
     const hasInvalidCreated = Boolean(String(createdRaw ?? '').trim()) && !createdDate
     const hasInvalidClosed = Boolean(String(closedRaw ?? '').trim()) && !closedDate
 
@@ -256,7 +294,8 @@ export function normalizeRows(
       idPrefix: ticketIdPrefix(id),
       category: categorizeTicket(kind, rawCategory, summary, config.categories),
       reportStatus: normalizeStatus(rawStatus, config.statuses),
-      duplicateId: Boolean(id && (counts.get(id) ?? 0) > 1),
+      duplicateId: Boolean(id && (counts.get(id.toUpperCase()) ?? 0) > 1),
+      ...(modified ? { modifiedDate: parseFlexibleDate(row[modified], order) } : {}),
       dateInvalid: hasInvalidCreated || hasInvalidClosed,
     }
   })

@@ -1,4 +1,4 @@
-import {decodeCsv,csvRows,tableFromRows} from './lib/import.mjs';
+import {decodeCsv,csvRows,findTickets,readWorkbook,tableFromRows} from './lib/import.mjs';
 import {directory,requestsFromRows,matchBatch,exact} from './lib/match.mjs';
 import {isEucGroup,prepareScope,groupCounts,scopedIndexes,scopeProblem,groupLabel} from './lib/scope.mjs';
 import {addressesIn,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename} from './lib/draft.mjs';
@@ -70,6 +70,7 @@ function load(kind,name,sheets,raw=null){
  // A bare list of email addresses with no heading row (owner, 2026-12-15): add an Email heading.
  if(kind==='directory')for(const [sheet,rows] of Object.entries(sheets)){const first=rows.find(row=>row.some(v=>String(v??'').trim()));if(first&&first.filter(v=>String(v??'').trim()).length===1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(first.find(v=>String(v??'').trim())).trim()))sheets[sheet]=[['Email'],...rows.filter(row=>row.some(v=>String(v??'').trim())).map(row=>[String(row.find(v=>String(v??'').trim())??'').trim()])];}
  sources[kind]={name,sheets,raw};$(kind+'Sheet').innerHTML=Object.keys(sheets).map(s=>`<option value="${escape(s)}">${escape(s)}</option>`).join('');$(kind+'Sheet').value=Object.keys(sheets).find(name=>sheets[name].filter(row=>row.some(v=>String(v??'').trim())).length>1&&sheets[name].some(row=>row.filter(v=>String(v??'').trim()).length>=2))||Object.keys(sheets).find(name=>sheets[name].some(row=>row.some(v=>String(v??'').trim())))||Object.keys(sheets)[0];$(kind+'Sheet').disabled=Object.keys(sheets).length<2;$(kind+'Header').value='1';
+ const tickets=kind==='ticket'&&findTickets(sheets);if(tickets){$('ticketSheet').value=tickets.sheet;$('ticketHeader').value=String(tickets.header);}
  if(kind==='directory'&&/\.(xlsx|xlxs)$/i.test(name)){
   // Skip cover sheets and title rows when both directory headings are clear.
   let found=false;
@@ -109,10 +110,9 @@ async function importFile(kind,file){
    const bytes=new Uint8Array(buffer);
    if(kind==='directory'&&(bytes[0]!==0x50||bytes[1]!==0x4b))throw Error('Open the file in Excel and save an unencrypted Excel Workbook (.xlsx).');
    if(!globalThis.XLSX)throw Error('Excel reader unavailable. Reload the page or save as CSV UTF-8.');
-   const book=XLSX.read(buffer,{type:'array',cellDates:false});
-   const rows=raw=>Object.fromEntries(book.SheetNames.map(name=>[name,XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',raw})]));
-   sheets=rows(false);
-   if(kind==='ticket')raw=rows(true); // Preserve Excel date serials.
+   const book=readWorkbook(XLSX,buffer);
+   sheets=book.sheets;
+   if(kind==='ticket')raw=book.raw; // Preserve Excel date serials.
   }else if(isCsv){
    sheets={CSV:csvRows(decodeCsv(buffer,$(kind+'Encoding').value))};
   }else throw Error('Choose a CSV, TXT or Excel Workbook (.xlsx).');
@@ -143,7 +143,7 @@ function reportTicketFile(){
  if(window.parent===window)return;
  const detail=$('ticketInfo').textContent;if(detail===readingText.ticket)return; // CX-11: not every name starting with "Reading " is our message
  const name=sources.ticket?.name||'',missing=$('ticketSettingsState').classList.contains('missing'); // CX-18: one detail, with the reason
- try{window.parent.postMessage({type:'bmc-ticket-file',name,sig:name?fileSig.ticket:'',ok:Boolean(name)&&/ · [\d,]+ rows/.test(detail)&&!missing,detail:missing?detail+$('ticketSettingsState').textContent:detail},location.origin);}catch{}
+ try{window.parent.postMessage({type:'bmc-ticket-file',name,sig:name?fileSig.ticket:'',rows:sources.ticket?.table?.rows.length,ok:Boolean(name)&&/ · [\d,]+ rows/.test(detail)&&!missing,detail:missing?detail+$('ticketSettingsState').textContent:detail},location.origin);}catch{}
 }
 // A File from the parent window is copied into this page first: its ArrayBuffer would
 // otherwise belong to the parent, and the Excel reader does not recognise it.
@@ -234,7 +234,7 @@ function refreshScope(resetDay){
  scope.prep=prepareScope(table.rows,mapping('ticket'),resolvedValues(),settings.dateOrder);
  if(resetDay||!scope.day)scope.day=scope.prep.latest||'';
  $('scope').hidden=false;$('scopeDay').value=scope.day;$('dateOrder').value=settings.dateOrder;
- $('dateOrderRow').hidden=!(scope.prep.ready&&(['ambiguous','conflict'].includes(scope.prep.detected)||settings.dateOrder!=='auto'));
+ $('dateOrderRow').hidden=!(scope.prep.ready&&['ambiguous','conflict'].includes(scope.prep.detected)); // dates that prove their order leave nothing to choose (B26)
  const groups=activeGroups(),legend='<legend>EUC assigned groups</legend>';
  const counts=groupCounts(scope.prep,scope.day).filter(g=>isEucGroup(g.name));
  const missing=groups.filter(name=>!counts.some(g=>g.name===name));

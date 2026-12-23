@@ -80,6 +80,8 @@ export interface Ticket {
   category: TicketCategory
   reportStatus: ReportStatus
   duplicateId: boolean
+  /** Last Modified Date, when the export has one: decides which row of a repeated Ticket ID counts. */
+  modifiedDate?: Date | null
   dateInvalid: boolean
 }
 

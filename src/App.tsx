@@ -10,7 +10,7 @@ import { DetailScreen } from './screens/DetailScreen'
 import { ConfigScreen } from './screens/ConfigScreen'
 import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet } from './lib/import'
 import { buildValidation, engineersWithoutTickets, hasActivityOn } from './lib/report'
-import { normalizeRows, validateTeamMapping } from './lib/normalize'
+import { dateReading, normalizeRows, validateTeamMapping } from './lib/normalize'
 import { defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
 import { columnsPickedByHand, hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
 import { formatDateKey, formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
@@ -57,7 +57,7 @@ export interface AppProps {
   /** Unified app only: a BMC export chosen once in the tool bar for every section (owner, 2026-12-15). */
   sharedFile?: { file: File; id: number } | null
   /** Unified app only: the loaded file and whether it worked, for the tool bar's per-tab status. */
-  onFileStatus?: (status: { name: string; ok: boolean; detail: string; sig?: string }) => void
+  onFileStatus?: (status: { name: string; ok: boolean; detail: string; sig?: string; rows?: number }) => void
 }
 
 export default function App({ theme: controlledTheme, onThemeChange, onDataChange, sharedFile, onFileStatus }: AppProps = {}) {
@@ -176,6 +176,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     onFileStatus({
       name: fileName,
       sig: fileSig,
+      rows: rows.length,
       ok: rows.length > 0 && !error && mapped,
       detail: error || (mapped ? `${fileName} · ${rows.length.toLocaleString()} rows` : `${fileName} · choose the required columns in Column Mapping`),
     })
@@ -245,12 +246,14 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const notices = useMemo(() => {
     if (!hasData || !mapped) return []
     const absent = engineersWithoutTickets(tickets, config.teams)
+    const { unproven } = dateReading(rows, columnMapping)
     return [
       failed ? `Could not read ${failed.name}: ${failed.reason.replace(/[.\s]*$/, '.')} This report still uses ${fileName}.` : '',
       hasActivityOn(tickets, today) ? '' : `${fileName} has no ticket submitted or resolved today (${formatDateKey(today)}). The report always covers today, so check that this is today's export.`,
+      unproven ? `Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.` : '',
       absent.length ? `No tickets in this file for: ${absent.slice(0, 10).join(', ')}${absent.length > 10 ? ` and ${absent.length - 10} more` : ''}. If a name changed in BMC, update it in Engineer Selection.` : '',
     ].filter(Boolean)
-  }, [hasData, mapped, tickets, config.teams, failed, fileName, today])
+  }, [hasData, mapped, rows, columnMapping, tickets, config.teams, failed, fileName, today])
   const allColumnsMapped = hasData && Object.values(columnMapping).every((value) => Boolean(value))
   const teamNeedsAttention = hasData && (teamMappingErrors.length > 0 || validation.unclassifiedAssignees.length > 0)
   const rulesNeedAttention = hasData && (validation.unknownStatusCount > 0 || validation.unknownCategoryCount > 0)

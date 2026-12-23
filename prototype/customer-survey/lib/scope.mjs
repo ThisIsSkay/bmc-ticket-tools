@@ -77,7 +77,8 @@ export function prepareScope(rows, map, resolvedValues = [], dateOrder = 'auto')
   rows.forEach((row, index) => { if (isResolved(row[map.status])) resolved.push(index); });
   const valueOf = (index) => resolvedValues[index] ?? row(rows, index, map.resolved);
   const detected = detectDateOrder(resolved.map(valueOf));
-  const order = dateOrder === 'dmy' || dateOrder === 'mdy' ? dateOrder : detected === 'dmy' || detected === 'mdy' ? detected : null;
+  // B26: dates that prove their own order win; a remembered choice only settles a file that proves nothing.
+  const order = detected === 'dmy' || detected === 'mdy' ? detected : dateOrder === 'dmy' || dateOrder === 'mdy' ? dateOrder : null;
   const needsOrder = dateOrder === 'auto' && (detected === 'ambiguous' || detected === 'conflict');
   const tickets = resolved.map((index) => ({index, day: parseDay(valueOf(index), order), group: map.group ? String(rows[index][map.group] ?? '').trim() : ''}));
   const days = [...new Set(tickets.map((t) => t.day).filter(Boolean))].sort().reverse();

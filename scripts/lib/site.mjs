@@ -40,7 +40,7 @@ export async function openSite({ hold } = {}) {
   const profile = async ({ storage, ...options } = {}) => {
     const context = await browser.newContext({ acceptDownloads: true, timezoneId: 'Asia/Singapore', ...options });
     await context.route((u) => !u.href.startsWith(origin) && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), (route) => route.abort());
-    if (storage) await context.addInitScript((entries) => { if (localStorage.getItem('check-seeded')) return; localStorage.setItem('check-seeded', '1'); for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, JSON.stringify(value)); }, storage);
+    if (storage) await context.addInitScript((entries) => { if (window !== window.top || localStorage.getItem('check-seeded')) return; localStorage.setItem('check-seeded', '1'); for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, JSON.stringify(value)); }, storage);
     /** target: 'app' or 'standalone'. now: a fixed clock, as an ISO time. */
     const open = async (section, target = 'standalone', { now, query = '' } = {}) => {
       const { hash, page: path, frame, part } = SECTIONS[section];
@@ -56,6 +56,8 @@ export async function openSite({ hold } = {}) {
       const F = () => (framed ? page.frames().find((f) => f.url().includes(part)) : page.mainFrame());
       // The Email Reports settings open by themselves on a first visit (after 250 ms).
       const ready = async () => {
+        // The Survey page exists before its script does; a file chosen earlier would be ignored.
+        if (section === 'survey') { await L('#ticketFile').waitFor({ state: 'attached' }); await F().waitForFunction(() => typeof window.bmcLoadTicketFile === 'function'); }
         if (section !== 'email') return;
         await L('#clientNote:not(:empty)').waitFor({ state: 'attached' });
         if (await F().evaluate(() => localStorage.getItem('bmc-daily-email-report:settings:v1') === null)) await L('#modal').waitFor({ state: 'visible' });

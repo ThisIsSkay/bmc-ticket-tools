@@ -13,14 +13,16 @@ import type {
 import { dateMatchesLocalKey, localDateKey } from './clock'
 import { normalizeText } from './normalize'
 
-// Deterministic duplicate resolution: BMC exports place the freshest snapshot
-// of a repeated Ticket ID later in the file, so source row order must be the
-// primary lifecycle signal. This is important for reopened tickets: a newer
+// Deterministic duplicate resolution, the same as in Email Reports (B15): the row
+// with the latest Last Modified Date counts. Without that date, BMC exports place
+// the freshest snapshot of a repeated Ticket ID later in the file, so source row
+// order is the lifecycle signal. This is important for reopened tickets: a newer
 // active snapshot can legitimately have no Resolved Date and must replace an
 // older Resolved/Closed snapshot instead of being discarded as "less complete".
 // Date fields remain deterministic tie-breakers for callers that provide equal
 // source indexes.
-const dedupeRank = (t: Ticket): [number, number, number] => [
+const dedupeRank = (t: Ticket): number[] => [
+  t.modifiedDate?.getTime() ?? 0,
   t.sourceIndex,
   t.closedDate?.getTime() ?? -1,
   t.createdDate?.getTime() ?? -1,
@@ -30,7 +32,7 @@ export function uniqueForReporting(tickets: Ticket[]): Ticket[] {
   const chosen = new Map<string, Ticket>()
   const order: string[] = []
   for (const ticket of tickets) {
-    const key = ticket.id || `__row_${ticket.sourceIndex}`
+    const key = ticket.id.toUpperCase() || `__row_${ticket.sourceIndex}`
     const existing = chosen.get(key)
     if (!existing) {
       chosen.set(key, ticket)
@@ -39,7 +41,8 @@ export function uniqueForReporting(tickets: Ticket[]): Ticket[] {
     }
     const a = dedupeRank(ticket)
     const b = dedupeRank(existing)
-    if (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])))) {
+    const first = a.findIndex((value, index) => value !== b[index])
+    if (first >= 0 && a[first] > b[first]) {
       chosen.set(key, ticket)
     }
   }
@@ -73,6 +76,10 @@ export function filterTickets(tickets: Ticket[], filters: Filters, options?: Fil
     return true
   })
 }
+
+/** The tickets behind the report: repeated Ticket IDs are settled before any filter, so a filter cannot bring an old row back (B15). */
+export const reportTickets = (tickets: Ticket[], filters: Filters): Ticket[] =>
+  filterTickets(uniqueForReporting(tickets), filters, { protectResolvedOnReportDate: true })
 
 const blankSummary = (): TeamSummary => ({
   totalTickets: 0,
@@ -192,7 +199,8 @@ const countByLabel = (tickets: Ticket[], label: (ticket: Ticket) => string): Cou
 }
 
 export function buildValidation(tickets: Ticket[], missingRequiredColumns: string[] = []): ValidationSummary {
-  const duplicateTicketIds = [...new Set(tickets.filter((t) => t.duplicateId).map((t) => t.id).filter(Boolean))]
+  const repeated = tickets.filter((t) => t.duplicateId && t.id)
+  const duplicateTicketIds = [...new Map(repeated.map((t) => [t.id.toUpperCase(), t.id])).values()]
   return {
     missingRequiredColumns,
     duplicateTicketIds,

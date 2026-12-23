@@ -69,8 +69,8 @@ export function UnifiedApp() {
       // A section's page announces it is ready: hand it the shared file if it has not had it.
       if (event.data?.type === 'bmc-ready') { frameLoaded.current[from.id] = true; deliver(from.id, sharedRef.current); return }
       if (event.data?.type !== 'bmc-ticket-file') return
-      const { name, ok, detail, sig } = event.data as FileStatus
-      setStatus((state) => ({ ...state, [from.id]: { name: String(name || ''), ok: Boolean(ok), detail: String(detail || ''), sig: typeof sig === 'string' ? sig : undefined } }))
+      const { name, ok, detail, sig, rows } = event.data as FileStatus
+      setStatus((state) => ({ ...state, [from.id]: { name: String(name || ''), ok: Boolean(ok), detail: String(detail || ''), sig: typeof sig === 'string' ? sig : undefined, rows: typeof rows === 'number' ? rows : undefined } }))
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
@@ -115,6 +115,8 @@ export function UnifiedApp() {
     for (const item of TOOLS) themeFrame(frames.current[item.id], theme, item.id)
   }, [theme])
 
+  const states = shared && tabStates(shared, status)
+
   const select = (id: ToolId) => {
     if (id === tool) return
     window.location.hash = `#/${id}`
@@ -148,7 +150,7 @@ export function UnifiedApp() {
                 <Icon size={16} strokeWidth={2.4} aria-hidden="true" />
                 <span className="tool-tab-label">{label}</span>
                 <span className="tool-tab-short">{short}</span>
-                {shared && <TabBadge state={tabState(shared, status[id])} />}
+                {states && <TabBadge state={states[id]} />}
               </button>
             )
           })}
@@ -163,7 +165,7 @@ export function UnifiedApp() {
             <FileSpreadsheet size={16} strokeWidth={2.3} aria-hidden="true" />
             <span className="shared-file-text">
               <span className="shared-file-name">{shared ? shared.file.name : 'Load BMC export'}</span>
-              <span className="shared-file-status" role="status" aria-live="polite">{summary(shared, status)}</span>
+              <span className="shared-file-status" role="status" aria-live="polite">{summary(shared, states)}</span>
             </span>
           </button>
         </div>
@@ -210,7 +212,7 @@ export function UnifiedApp() {
 }
 
 interface SharedFile { file: File; id: number; at: Date; sig?: string }
-interface FileStatus { name: string; ok: boolean; detail: string; sig?: string }
+interface FileStatus { name: string; ok: boolean; detail: string; sig?: string; rows?: number }
 type TabState = { kind: 'busy' | 'ok' | 'warn'; text: string }
 
 const LABELS: Record<ToolId, string> = Object.fromEntries(TOOLS.map((item) => [item.id, item.short])) as Record<ToolId, string>
@@ -225,12 +227,23 @@ function tabState(shared: SharedFile, value: FileStatus | undefined): TabState {
   return { kind: 'ok', text: value.detail || `${value.name} loaded` }
 }
 
-function summary(shared: SharedFile | null, status: Partial<Record<ToolId, FileStatus>>): string {
-  if (!shared) return 'Once for all three tabs'
-  const states = TOOLS.map((item) => ({ id: item.id, ...tabState(shared, status[item.id]) }))
-  const warn = states.find((item) => item.kind === 'warn')
+/** Every tab's result. B18: a tab that read fewer rows of the same file than another tab is marked too. */
+function tabStates(shared: SharedFile, status: Partial<Record<ToolId, FileStatus>>): Record<ToolId, TabState> {
+  const states = Object.fromEntries(TOOLS.map(({ id }) => [id, tabState(shared, status[id])])) as Record<ToolId, TabState>
+  const loaded = TOOLS.filter(({ id }) => states[id].kind === 'ok').map(({ id }) => ({ id, rows: status[id]?.rows }))
+  const most = Math.max(0, ...loaded.map(({ rows }) => rows ?? 0))
+  for (const { id, rows } of loaded) {
+    if (rows !== undefined && rows < most) states[id] = { kind: 'warn', text: `${rows.toLocaleString()} ${rows === 1 ? 'row' : 'rows'} read, ${most.toLocaleString()} in another tab. Check the worksheet.` }
+  }
+  return states
+}
+
+function summary(shared: SharedFile | null, states: Record<ToolId, TabState> | null): string {
+  if (!shared || !states) return 'Once for all three tabs'
+  const all = TOOLS.map(({ id }) => ({ id, ...states[id] }))
+  const warn = all.find((item) => item.kind === 'warn')
   if (warn) return `Check ${LABELS[warn.id]}: ${warn.text}`
-  if (states.some((item) => item.kind === 'busy')) return 'Loading into all three tabs…'
+  if (all.some((item) => item.kind === 'busy')) return 'Loading into all three tabs…'
   return `Loaded in all three tabs · ${shared.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
 }
 
