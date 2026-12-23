@@ -4,7 +4,8 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 ## Surname not known: reordered names need a check — 2026-12-23 (Claude)
 
-**On `integration/unified-app` only; waiting for the owner's review.** Owner's rule: "When the
+Built in `15246c0`; the owner reviewed it, including the changed tests and the one golden
+record, and approved publishing it the same day. Owner's rule: "When the
 surname cannot be reliably established and a name contains three or more words, any reordered
 name must require individual manual confirmation."
 
@@ -25,6 +26,8 @@ name must require individual manual confirmation."
 - **Tests:** six new unit tests, and verify-delivery follows three kinds of contact list
   from both files to the Bcc line. Older expectations that allowed one word to move were
   changed to the rule. One golden record changed (BASELINE.md).
+- **Separate task, not started:** let the WhatsApp image check choose its browser (Chromium 153,
+  as recorded). This machine's default is now 158; all eight images are byte-identical in both.
 
 ## B02 regression: the surname comes from the Last Name column — 2026-12-23 (Claude)
 
