@@ -176,6 +176,12 @@ moved to the end: `status` "Review required" is now "Ambiguous", and in `candida
 `tier` 3 is now 6 and `reason` gives the new explanation. Neither status could be confirmed
 in bulk. Verified field by field against a separate recording; the other three survey files
 are byte-identical. Details: HANDOFF.md, "Surname not known".
+- **Batch 2, B20 (2026-12-23, waiting for the owner's review):** 14 email records changed: the
+  `hostile` daily outputs (its report date is before its newest ticket) and `matrix.json`. Only two
+  texts differ: "Outstanding" → "Outstanding at export", and the footer sentence that says when
+  outstanding tickets are counted. Shown by applying just those two replacements to the published
+  code's full output for all 507 combinations: 247 outputs then match byte for byte, the other
+  2,288 are unchanged, and nothing else differs. No figure changed.
 
 - **Survey:**
   - CSV import: UTF-8 with quotes and multi-line values, UTF-8 BOM with

@@ -13,12 +13,12 @@ const outputs=(tickets,options)=>{const report=generateReport(tickets,options);r
 test('B20: a daily report before later activity says when Outstanding was counted',()=>{
  const tickets=[ticket('INC900000001','2026-11-10'),ticket('INC900000002','2026-11-12')];
  for(const text of outputs(tickets,{reportDate:'2026-11-10'})){
-  assert.match(text,/Outstanding \(at time of export\)/);
+  assert.match(text,/Outstanding at export/);
   assert.match(text,/Figures cover tickets for 2026-11-10 \(SGT\), except outstanding tickets, which are counted at the time of the export\./);
  }
 });
 test('B20: a ticket closed later counts as later activity',()=>{
- for(const text of outputs([ticket('INC900000001','2026-11-10'),ticket('INC900000002','2026-11-09','2026-11-11')],{reportDate:'2026-11-10'}))assert.match(text,/at time of export/);
+ for(const text of outputs([ticket('INC900000001','2026-11-10'),ticket('INC900000002','2026-11-09','2026-11-11')],{reportDate:'2026-11-10'}))assert.match(text,/Outstanding at export/);
 });
 test('B20: the report for the latest day is worded as before',()=>{
  for(const text of outputs([ticket('INC900000001','2026-11-09'),ticket('INC900000002','2026-11-10')],{reportDate:'2026-11-10'})){

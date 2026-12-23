@@ -14,6 +14,20 @@ export function normalizeSettings(raw,defaults){
  if(!raw||typeof raw!=='object')return {...base,...pending,emailVariant:normalizeVariant(base.emailVariant),emailSender:normalizeSender(base.emailSender)};
  return {...base,...raw,...pending,emailVariant:normalizeVariant(raw.emailVariant),emailSender:normalizeSender(raw.emailSender),signatures:Array.isArray(raw.signatures)?raw.signatures:base.signatures};
 }
+/**
+ * B24: two open windows share one saved copy. Returns what to store: the values changed in this
+ * window (mine differs from base, what it last read or saved) over whatever is stored now, so an
+ * older window cannot bring old recipients back.
+ */
+export function mergeSettings(stored,base,mine){
+ const merged={...stored};
+ for(const key of new Set([...Object.keys(base),...Object.keys(mine)])){
+  if(sameValue(mine[key],base[key]))continue;
+  if(mine[key]===undefined)delete merged[key];else merged[key]=mine[key];
+ }
+ return merged;
+}
+export const sameValue=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function createDebouncedSaver(persist, delay = 400, clock = { schedule: (fn, ms) => setTimeout(fn, ms), cancel: (id) => clearTimeout(id) }) {
   let pending = null;
   function queue() {

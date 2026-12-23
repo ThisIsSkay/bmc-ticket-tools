@@ -25,7 +25,7 @@
         <div class="setup-bar"><div class="btn-group"><button id="weeklySetup" class="btn" type="button">Use weekly ageing setup</button><button id="saveReportSetup" class="btn" type="button">Save report setup</button><button id="resetSetup" class="btn" type="button">Clear saved scope</button></div><span id="setupStatus" class="setup-status" role="status"></span></div>
         <p id="newScopeValues" role="status" class="help"></p>
         <div class="option-grid">
-          <label class="date-field">Age reference date (calendar days since submission)<input id="asAt" type="date"></label>
+          <div class="date-choice"><label class="date-field">Age reference date (calendar days since submission)<input id="asAt" type="date"></label><p id="asAtNote" class="help" role="status" hidden><span id="asAtNoteText"></span> <button id="asAtToday" class="btn small" type="button">Use today</button></p></div>
           <div class="field"><span class="field-label" id="pendingTypesLabel">Ticket types</span><label class="check"><input id="allPendingTypes" type="checkbox" checked> All ticket types</label><select id="pendingTypes" multiple aria-labelledby="pendingTypesLabel"></select></div>
           <div class="field"><span class="field-label" id="pendingStatusesLabel">Raw statuses</span><label class="check"><input id="allPendingStatuses" type="checkbox" checked> All outstanding statuses</label><select id="pendingStatuses" multiple aria-labelledby="pendingStatusesLabel"></select></div>
         </div>

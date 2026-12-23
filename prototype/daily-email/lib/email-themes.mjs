@@ -94,8 +94,9 @@ export function scopeCaption(filters={}){
  const group=filterValue(filters.groupFilter),contract=filterValue(filters.contractFilter);
  return ['Daily ticket activity',group&&'Group: '+group,contract&&'Contract: '+contract,filters.excludeEvents?'Monitoring events excluded':''].filter(Boolean).join(' · ');
 }
-export function disclaimerText(reportDate,filters={}){
- return 'This is an automated report generated from BMC Helix ITSM. Figures cover tickets for '+reportDate+' (SGT) and '+(filters.excludeEvents?'exclude':'include')+' monitoring events. This email is intended only for the named recipients; if you received it in error, please notify the sender and delete it.';
+export function disclaimerText(reportDate,filters={},laterActivity=false){
+ const events=(filters.excludeEvents?'exclude':'include')+' monitoring events.';
+ return 'This is an automated report generated from BMC Helix ITSM. Figures cover tickets for '+reportDate+' (SGT)'+(laterActivity?', except outstanding tickets, which are counted at the time of the export. Figures '+events:' and '+events)+' This email is intended only for the named recipients; if you received it in error, please notify the sender and delete it.';
 }
 function selectedSignatureHtml(settings){
  const profile=settings.signatures?.find(s=>s.id&&s.id===settings.signatureId);
@@ -112,8 +113,8 @@ function dataFor(report,settings,filters={}){
   greeting:String(settings.greeting??'').trim()||'Hi Team,',
   introLine:introSentence(settings.intro,dateLong),
   caption:scopeCaption(filters),
-  disclaimer:disclaimerText(report.reportDate,filters),
-  kpis:[['Created on date',report.counts.created],['Closed/resolved',report.counts.closed],['Outstanding',report.counts.pending]],
+  disclaimer:disclaimerText(report.reportDate,filters,report.laterActivity===true),
+  kpis:[['Created on date',report.counts.created],['Closed/resolved',report.counts.closed],[report.laterActivity===true?'Outstanding at export':'Outstanding',report.counts.pending]],
   byGroup:rows(report.pivot),byType:rows(report.byType),
   createdTickets:(report.created||[]).map(t=>[t.id,t.kind,t.description,t.assigned,t.group,t.status]),
   // Optional daily lists (owner, 2026-12-15). Outstanding = report.pending (same scope as the

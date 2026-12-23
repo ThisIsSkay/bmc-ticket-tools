@@ -8,18 +8,41 @@ import {parseXlsx} from './lib/xlsx-lite.mjs';
 import {renderEmail, renderEml, renderPlainText, renderPendingEmail, renderPendingPlainText, buildSubject, mailtoUrl} from './lib/mail.mjs';
 import {normalizeSender, normalizeVariant, senderWarning} from './lib/email-themes.mjs';
 import {sanitizeSignatureHtml, plainToSignatureHtml, imageFileToDataUrl, signatureImageSize} from './lib/signature-html.mjs';
-import {createDebouncedSaver, normalizeSettings} from './lib/settings-persistence.mjs';
+import {createDebouncedSaver, normalizeSettings, mergeSettings, sameValue} from './lib/settings-persistence.mjs';
 
 import {buildPendingView,pendingCaption,pendingColumns,pendingTicketValues,normalizeReportContent,futureDatedWarning,PENDING_SUBJECT,PENDING_INTRO} from './lib/pending-report.mjs';
 
 const $=id=>document.getElementById(id);
 const CONFIG_KEY='bmc-daily-email-report:settings:v1';
 const DEFAULTS={to:'',cc:'',bcc:'',subject:'Daily BMC Ticket Report – {date}',greeting:'Hi Team,',intro:'Please find below the daily BMC ticket activity report.',client:'classic',reportContent:'daily',showEngineer:false,pendingSubject:PENDING_SUBJECT,pendingIntro:PENDING_INTRO,emailVariant:'A',emailSender:{name:'',title:'',company:'',phone:''},signatureId:'',signatures:[{id:'support',name:'IT Support Team',content:'Best regards,\nIT Support Team'}]};
-const state={contracts:null,file:null,rows:[],tickets:[],mapping:{},date:'',report:null,pendingView:null,settings:loadSettings(),sourceInfo:'',dataErrors:[],dataWarnings:[]};
+const state={contracts:null,groups:null,file:null,rows:[],tickets:[],mapping:{},date:'',report:null,pendingView:null,settings:loadSettings(),sourceInfo:'',dataErrors:[],dataWarnings:[]};
 // Read by the unified app for its "Leave this page?" warning (owner, 2026-12-15); true once a file is loaded.
 window.bmcHasData=()=>state.rows.length>0;
 function loadSettings(){try{return normalizeSettings(JSON.parse(localStorage.getItem(CONFIG_KEY)),DEFAULTS);}catch{return normalizeSettings(null,DEFAULTS)}}
-function storeSettings(){try{localStorage.setItem(CONFIG_KEY,JSON.stringify(state.settings));return true;}catch{toast('Cannot save settings: reduce logo size or back up other profiles.');return false;}}
+// B24 (2026-12-23): what this window last read or saved. Only settings changed here are written, and
+// shared ones changed in another window are taken over. What a window shows on screen stays its own.
+let savedCopy=structuredClone(state.settings);
+const OWN_VIEW=['reportContent','asAt','monthlyAsAt','pendingOrder','pendingGroupBy','summaryOnly','showEngineer','dailySections','emailVariant','client','signatureId','reportSetup'];
+/** Throws when browser storage is full or blocked; the settings in use are then unchanged. */
+function writeSettings(candidate,{replace=false}={}){
+ let stored=null;try{stored=JSON.parse(localStorage.getItem(CONFIG_KEY));}catch{}
+ const merged=replace||!stored||typeof stored!=='object'?candidate:mergeSettings(stored,savedCopy,candidate);
+ persistCandidate(localStorage,CONFIG_KEY,merged);
+ const next=normalizeSettings(merged,DEFAULTS);
+ for(const key of OWN_VIEW){if(candidate[key]===undefined)delete next[key];else next[key]=candidate[key];}
+ state.settings=next;savedCopy=structuredClone(next);
+}
+function storeSettings(){try{writeSettings(state.settings);return true;}catch{toast('Cannot save settings: reduce logo size or back up other profiles.');return false;}}
+/** Another window saved: take over its shared settings unless they are being changed here. */
+function adoptSettings(raw){
+ let stored=null;try{stored=JSON.parse(raw);}catch{}if(!stored||typeof stored!=='object')return;
+ const next=normalizeSettings(stored,DEFAULTS);let changed=false;
+ for(const key of Object.keys(next)){
+  if(OWN_VIEW.includes(key)||sameValue(next[key],savedCopy[key])||!sameValue(state.settings[key],savedCopy[key]))continue;
+  state.settings[key]=next[key];savedCopy[key]=structuredClone(next[key]);changed=true;
+ }
+ if(changed){updateSignatureSelector();refreshReport();toast('Email settings changed in another window are now used here too.');}
+}
 const signaturePersistence=createDebouncedSaver(storeSettings,400);
 function text(id,value){$(id).textContent=String(value??'');}
 function h(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -36,7 +59,17 @@ function makeTable(headers,rows,opts={}){
  return `<table class="report-table"><thead><tr>${names}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((val,i)=>`<td class="${opts.textCols?.includes(i)?'text wrap':''}">${h(val===undefined||val===null||val===''?'—':val)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function pivotRows(rows){return rows.map(r=>[r.group,r.created,r.closed,r.pending]);}
-function saveLocalSettings(){state.settings={...state.settings,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,client:$('clientChoice').value,emailVariant:normalizeVariant($('emailVariant').value),emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};signaturePersistence.cancel();if(!storeSettings())return;updateSignatureSelector();refreshReport();$('modal').hidden=true;toast('Settings saved to this browser.');}
+// The settings boxes as they were when the window opened: a box nobody edited must not undo a change
+// saved in another window meanwhile (B24).
+const FORM={monthlySubjectInput:'monthlySubject',monthlyIntroInput:'monthlyIntro',toInput:'to',ccInput:'cc',bccInput:'bcc',subjectInput:'subject',pendingSubjectInput:'pendingSubject',pendingIntroInput:'pendingIntro',greetingInput:'greeting',introInput:'intro'};
+const SENDER={senderName:'name',senderTitle:'title',senderCompany:'company',senderPhone:'phone'};
+let formStart={};
+function rememberForm(){formStart=Object.fromEntries([...Object.keys(FORM),...Object.keys(SENDER)].map(id=>[id,$(id).value]));}
+function refreshUneditedForm(){
+ const edited=Object.entries(formStart).filter(([id,value])=>$(id).value!==value).map(([id])=>[id,$(id).value]);
+ fillForm();rememberForm();for(const [id,value] of edited)$(id).value=value;
+}
+function saveLocalSettings(){refreshUneditedForm();state.settings={...state.settings,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,client:$('clientChoice').value,emailVariant:normalizeVariant($('emailVariant').value),emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};signaturePersistence.cancel();if(!storeSettings())return;updateSignatureSelector();refreshReport();$('modal').hidden=true;toast('Settings saved to this browser.');}
 let editingProfileId='';
 function profileOptions(){
  const list=$('profileList');
@@ -49,7 +82,10 @@ function populateEditingProfile(){
  const profile=state.settings.signatures.find(p=>p.id===editingProfileId);
  $('profileName').value=profile?.name||'';
  $('profileEditor').innerHTML=sanitizeSignatureHtml(profile?.html??plainToSignatureHtml(profile?.content||''));
+ profileStart=profileShown();
 }
+let profileStart='';
+const profileShown=()=>JSON.stringify([$('profileName').value,$('profileEditor').innerHTML]);
 function syncProfile(){
  const profile=state.settings.signatures.find(p=>p.id===editingProfileId);
  if(profile){
@@ -114,9 +150,11 @@ function updateLogoPanel(message='',error=false){
  let used=0;try{used=(localStorage.getItem(CONFIG_KEY)||'').length*2/1024;}catch{text('settingsStorageUse','Browser storage is unavailable.');return;}
  text('settingsStorageUse',`Approximate saved settings size: ${used.toFixed(0)} KiB. Browser storage limits vary.${used>3072?' Consider exporting a settings backup and reducing image sizes.':''}`);
 }
-function commitSettings(candidate){try{state.settings=persistCandidate(localStorage,CONFIG_KEY,candidate);return true;}catch{updateLogoPanel('Not saved: browser storage is full or unavailable. Previous logo and saved settings were kept.',true);return false;}}
-function showModal(){updateLogoPanel();const s=state.settings;$('monthlySubjectInput').value=s.monthlySubject||'Monthly pending tickets — {date}';$('monthlyIntroInput').value=s.monthlyIntro||'Please find below the monthly pending ticket report as at {date}.';$('toInput').value=s.to||'';$('ccInput').value=s.cc||'';$('bccInput').value=s.bcc||'';$('subjectInput').value=s.subject||'';$('pendingSubjectInput').value=s.pendingSubject;$('pendingIntroInput').value=s.pendingIntro;$('greetingInput').value=s.greeting||'';$('introInput').value=s.intro||'';const sender=normalizeSender(s.emailSender);$('senderName').value=sender.name;$('senderTitle').value=sender.title;$('senderCompany').value=sender.company;$('senderPhone').value=sender.phone;profileOptions();$('modal').hidden=false;}
-function fillSelect(id,options,label){const sel=$(id),was=sel.value;sel.innerHTML=`<option value="All">${label}</option>`+options.map(v=>`<option value="${h(v)}">${h(v)}</option>`).join('');sel.disabled=options.length===0;sel.value=options.includes(was)?was:'All';}
+function commitSettings(candidate,options){try{writeSettings(candidate,options);return true;}catch{updateLogoPanel('Not saved: browser storage is full or unavailable. Previous logo and saved settings were kept.',true);return false;}}
+function showModal(){updateLogoPanel();fillForm();rememberForm();profileOptions();$('modal').hidden=false;}
+function fillForm(){const s=state.settings;$('monthlySubjectInput').value=s.monthlySubject||'Monthly pending tickets — {date}';$('monthlyIntroInput').value=s.monthlyIntro||'Please find below the monthly pending ticket report as at {date}.';$('toInput').value=s.to||'';$('ccInput').value=s.cc||'';$('bccInput').value=s.bcc||'';$('subjectInput').value=s.subject||'';$('pendingSubjectInput').value=s.pendingSubject;$('pendingIntroInput').value=s.pendingIntro;$('greetingInput').value=s.greeting||'';$('introInput').value=s.intro||'';const sender=normalizeSender(s.emailSender);$('senderName').value=sender.name;$('senderTitle').value=sender.title;$('senderCompany').value=sender.company;$('senderPhone').value=sender.phone;}
+// B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
+function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
 function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);state.dataErrors=mandatoryColumns.filter(k=>!state.mapping[k]);
  const missingOptional=['assigned','group','description','kind','contract'].filter(k=>!state.mapping[k]);
  const warnings=[];if(state.dataErrors.length)warnings.push('Required columns not detected: '+state.dataErrors.join(', '));
@@ -127,7 +165,7 @@ function importRows(headers,rows,filename,meta){state.file=filename;state.rows=r
  state.tickets=state.dataErrors.length?[]:normalizeTickets(rows,state.mapping);
  fillSelect('groupFilter',availableFilterValues(state.tickets,'group'),'All groups');
  fillContracts();
- fillPendingGroups();applySetup();if(isMonthly()&&!$('asAt').value){$('asAt').value=dateDefault();state.settings.monthlyAsAt=$('asAt').value;}
+ fillPendingGroups();applySetup();restoreReferenceDate();
  $('latestBtn').disabled=!state.tickets.length;
  state.date=lastActivityDate(state.tickets)||dateDefault();$('dateInput').value=state.date;
  text('fileLabel',filename);text('sourceMeta',meta||`${rows.length.toLocaleString()} rows loaded`);reportTicketFile(!state.dataErrors.length&&state.tickets.length>0,state.dataErrors.length?state.dataWarnings[0]:`${filename} · ${rows.length.toLocaleString()} rows`);text('importInfo',`Source: ${filename} · ${rows.length.toLocaleString()} rows · ${headers.length} columns · ${state.tickets.length.toLocaleString()} records normalized`);
@@ -181,11 +219,17 @@ const isMonthly=()=>state.settings.reportContent==='monthly';
 function fillPendingGroups(){$('allPendingTypes').checked=true;$('allPendingStatuses').checked=true;
  for(const [id,key] of [['pendingTypes','kind'],['pendingStatuses','status']])$(id).innerHTML=[...new Set([...generateReport(state.tickets,{...filters(),groupFilter:'All',contractFilter:'All',excludeEvents:false}).pending.map(ticket=>ticket[key]),...(state.activeSetup?.[key==='kind'?'types':'statuses']||state.settings.reportSetup?.[key==='kind'?'types':'statuses']||[])])].map(value=>`<option selected value="${h(value)}">${h(value||'(blank)')}</option>`).join('');
  for(const id of ['pendingTypes','pendingStatuses'])$(id).size=Math.min(6,Math.max(3,$(id).options.length));
- const groups=availableFilterValues(state.tickets,'group');
- $('allPendingGroups').checked=true;
- $('pendingGroups').innerHTML=groups.map(group=>`<label><input type="checkbox" value="${h(group)}" checked disabled> ${h(group)}</label>`).join('');
+ fillGroups();
 }
-function selectedPendingGroups(){return $('allPendingGroups').checked?null:[...$('pendingGroups').querySelectorAll('input:checked')].map(input=>input.value);}
+// B09: state.groups (null = all groups) is the choice; the boxes only show it. A chosen group that this
+// export does not have stays chosen and listed, so another filter or file cannot drop it silently.
+function fillGroups(){
+ const available=availableFilterValues(state.tickets,'group'),values=[...new Set([...available,...(state.groups||[])])].sort((a,b)=>a.localeCompare(b));
+ $('allPendingGroups').checked=state.groups===null;
+ $('pendingGroups').innerHTML=values.map(group=>`<label><input type="checkbox" value="${h(group)}"${state.groups===null?' checked disabled':state.groups.includes(group)?' checked':''}> ${h(group)}${available.includes(group)?'':' (not in this export)'}</label>`).join('');
+}
+function selectedPendingGroups(){return state.groups===null?null:[...state.groups];}
+function missingGroups(){if(!state.tickets.length||state.groups===null)return [];const available=availableFilterValues(state.tickets,'group');return state.groups.filter(group=>!available.includes(group));}
 function syncReportControls(){scopeStatus();
  $('reportContent').value=state.settings.reportContent;$('asAt').parentElement.firstChild.textContent=isMonthly()?'Reporting / export date':'Age reference date (calendar days since submission)';
  $('showEngineer').checked=state.settings.showEngineer;$('summaryOnly').checked=state.settings.summaryOnly===true;$('pendingOrder').value=state.settings.pendingOrder==='oldest'?'oldest':'newest';$('pendingGroupBy').checked=state.settings.pendingGroupBy===true;
@@ -212,15 +256,19 @@ function deliverySettings(){if(isMonthly())return {...state.settings,subject:sta
 function deliveryDate(){return isPending()?state.pendingView.asAt||'current snapshot':state.report.reportDate;}
 function exportBase(){if(isMonthly())return 'BMC_Monthly_Pending_'+safeFilename(deliveryDate());return isPending()?'BMC_Outstanding_Tickets':`BMC_Daily_Report_${safeFilename(state.report.reportDate)}`;}
 function makeEmail(){const variant=normalizeVariant($('emailVariant')?.value||state.settings.emailVariant);return isPending()?renderPendingEmail(state.pendingView,emailSettings(),variant):renderEmail(state.report,emailSettings(),filters(),variant);}
-function refreshReport(){cancelScopeQuestion('The report changed, so the export was cancelled. Check the report, then export again.');syncReportControls();scopeStatus();if(!state.tickets.length||(!isPending()&&!$('dateInput').value)){$('result').hidden=true;return;}
+function groupScopeError(){const missing=missingGroups();return missing.length?`Assigned groups missing from this export: ${missing.join(', ')}. Untick them, or load an export that has them, before exporting.`:'';}
+/** B08: an older reference date stays only because someone chose it, and the page says so. */
+function updateDateNote(){const chosen=$('asAt').value,today=dateDefault(),show=dayNumber(chosen)!==null&&chosen!==today;$('asAtNote').hidden=!show;text('asAtNoteText',show?`Using ${chosen}, not today (${today}).`:'');}
+function fileNotices(){const group=$('groupFilter').value;return [state.importError,...state.dataWarnings,!isPending()&&state.tickets.length&&group!=='All'&&!state.tickets.some(ticket=>ticket.group===group)?`Assigned group ${group} has no tickets in this export. Choose another group, or All groups.`:''].filter(Boolean);}
+function refreshReport(){cancelScopeQuestion('The report changed, so the export was cancelled. Check the report, then export again.');state.scopeError=groupScopeError();updateDateNote();syncReportControls();scopeStatus();if(!state.tickets.length||(!isPending()&&!$('dateInput').value)){$('result').hidden=true;return;}
  if(state.dataErrors.length){$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError,...state.dataWarnings].filter(Boolean));return;}
  const contractError=contractScopeError();text('contractWarning',contractError);$('contractWarning').hidden=!contractError;
  const options=filters();state.date=options.reportDate;state.report=generateContractReport(state.tickets,isPending()?{...options,groupFilter:'All'}:options,state.contracts);const r=state.report;
  state.pendingView=isPending()?buildPendingView(r,{...options,groups:selectedPendingGroups(),types:typeSelection(),statuses:statusSelection(),asAt:$('asAt').value,order:state.settings.pendingOrder,groupBy:state.settings.pendingGroupBy===true}):null;
- if(isPending()){const scoped=buildPendingView(r,{...options,groups:selectedPendingGroups()});const notices=[];for(const [key,selected] of [['kind',typeSelection()],['status',statusSelection()]])if(selected!==null){const counts=new Map();for(const ticket of scoped.tickets)if(!selected.includes(ticket[key]))counts.set(ticket[key],(counts.get(ticket[key])||0)+1);for(const [value,count] of counts)notices.push(`${value||'(blank)'} (${count})`);}text('newScopeValues',notices.length?'Values outside your selected setup: '+notices.join(', '):'');state.pendingView.monthly=isMonthly();updatePendingDashboard();}
+ if(isPending()){const scoped=buildPendingView(r,{...options,groups:selectedPendingGroups()});const notices=[];for(const [key,selected] of [['kind',typeSelection()],['status',statusSelection()]])if(selected!==null){const counts=new Map();for(const ticket of scoped.tickets)if(!selected.includes(ticket[key]))counts.set(ticket[key],(counts.get(ticket[key])||0)+1);for(const [value,count] of counts)notices.push(`${value||'(blank)'} (${count})`);}const others=new Map();if(state.groups!==null)for(const ticket of r.pending)if(!state.groups.includes(ticket.group))others.set(ticket.group,(others.get(ticket.group)||0)+1);text('newScopeValues',[notices.length?'Values outside your selected setup: '+notices.join(', '):'',others.size?'Outstanding tickets in groups you have not ticked: '+[...others].map(([group,count])=>`${group} (${count})`).join(', '):''].filter(Boolean).join('. '));state.pendingView.monthly=isMonthly();updatePendingDashboard();}
  const unknown=isPending()?r.unknownStatuses.map(row=>({...row,count:state.pendingView.tickets.filter(ticket=>(ticket.status.trim()||'(blank)').toLowerCase()===row.status.toLowerCase()).length})).filter(row=>row.count):r.unknownStatuses;
- updateReportWarnings($('fileWarning'),[state.importError,...state.dataWarnings].filter(Boolean),unknown);
- $('result').hidden=false;text('reportCaption',`Report date ${r.reportDate} · Created and resolved activity from one exported snapshot`);
+ updateReportWarnings($('fileWarning'),fileNotices(),unknown);
+ $('result').hidden=false;text('reportCaption',`Report date ${r.reportDate} · Created and resolved activity from one exported snapshot${r.laterActivity?'. Outstanding is counted at the time of the export, not on the report date':''}`);
  text('createdCount',r.counts.created.toLocaleString());text('closedCount',r.counts.closed.toLocaleString());text('pendingCount',r.counts.pending.toLocaleString());text('uniqueCount',r.totalUnique.toLocaleString());
  $('pivotTable').innerHTML=makeTable(['Assigned group','Created','Closed','Outstanding'],[...pivotRows(r.pivot),['TOTAL',r.counts.created,r.counts.closed,r.counts.pending]],{textCols:[0]});
  $('typeTable').innerHTML=makeTable(['Ticket type','Created','Closed','Outstanding'],[...pivotRows(r.byType),['TOTAL',r.counts.created,r.counts.closed,r.counts.pending]],{textCols:[0]});
@@ -250,10 +298,8 @@ function readScope(){return {groups:selectedPendingGroups(),types:typeSelection(
 function captureSetup(){state.settings.reportSetup=readScope();state.activeSetup=readScope();text('setupStatus','Setup saved');}
 function captureActiveSetup(){state.activeSetup=readScope();scopeStatus();}
 function applySetup(){
- const setup=state.activeSetup||state.settings.reportSetup;state.scopeError='';state.contracts=contractsFromSetup(setup);fillContracts();scopeStatus();if(!setup||!state.tickets.length)return;
+ const setup=state.activeSetup||state.settings.reportSetup;state.contracts=contractsFromSetup(setup);state.groups=Array.isArray(setup?.groups)?setup.groups.filter(group=>typeof group==='string'):null;fillContracts();fillGroups();scopeStatus();if(!setup)return;
  for(const [id,key] of [['pendingTypes','types'],['pendingStatuses','statuses']]){$(id==='pendingTypes'?'allPendingTypes':'allPendingStatuses').checked=!Array.isArray(setup[key]);if(Array.isArray(setup[key])){for(const value of setup[key])if(![...$(id).options].some(o=>o.value===value))$(id).add(new Option(value,value));for(const option of $(id).options)option.selected=setup[key].includes(option.value);}}
- if(Array.isArray(setup.groups)){$('allPendingGroups').checked=false;for(const input of $('pendingGroups').querySelectorAll('input')){input.disabled=false;input.checked=setup.groups.includes(input.value);}if(setup.groups.some(g=>![...$('pendingGroups').querySelectorAll('input')].some(i=>i.value===g)))state.scopeError='Saved groups are missing from this export. Review the groups before exporting.';}
-
  $('eventFilter').value=setup.events==='include'?'include':'exclude';
 }
 function previewScopeText(){
@@ -282,7 +328,8 @@ async function confirmScope(){
 }
 function workbookBytes(){if(dayNumber($('asAt').value)===null)throw Error('Choose an age reference date before exporting Excel.');return buildWorkbook(state.pendingView,state.settings.showEngineer,globalThis.XLSX);}
 function init(){
- state.contracts=contractsFromSetup(state.settings.reportSetup);fillContracts();
+ // B05: the page shows the saved scope before a file is loaded, so nothing can save an empty page over it.
+ fillPendingGroups();applySetup();
  $('contractFilter').addEventListener('change',event=>{
    if(event.target.id==='allContracts'){state.contracts=event.target.checked?null:[];for(const input of $('contractChoices').querySelectorAll('input'))input.checked=false;}
    else state.contracts=[...$('contractChoices').querySelectorAll('input:checked')].map(input=>input.value);
@@ -293,11 +340,18 @@ function init(){
  $(id).addEventListener('change',()=>{$(all).checked=false;});
  $(all).addEventListener('change',()=>{if($(all).checked)for(const option of $(id).options)option.selected=true;captureActiveSetup();refreshReport();});}
 
+ // Before captureActiveSetup, which reads state.groups.
+ $('allPendingGroups').addEventListener('change',event=>{state.groups=event.target.checked?null:availableFilterValues(state.tickets,'group');fillGroups();});
+ $('pendingGroups').addEventListener('change',()=>{state.groups=[...$('pendingGroups').querySelectorAll('input:checked')].map(input=>input.value);});
  for(const id of ['pendingTypes','pendingStatuses','pendingGroups','allPendingGroups','eventFilter'])$(id).addEventListener('change',captureActiveSetup);
  restoreReferenceDate();
- for(const id of ['pendingTypes','pendingStatuses','asAt'])$(id).addEventListener('change',()=>{state.settings[isMonthly()?'monthlyAsAt':'asAt']=$('asAt').value;storeSettings();refreshReport()});
+ // B08: only the date box itself saves a date.
+ for(const id of ['pendingTypes','pendingStatuses'])$(id).addEventListener('change',refreshReport);
+ const saveReferenceDate=value=>{state.settings[isMonthly()?'monthlyAsAt':'asAt']=value;storeSettings();refreshReport();};
+ $('asAt').addEventListener('change',()=>saveReferenceDate($('asAt').value));
+ $('asAtToday').addEventListener('click',()=>{const today=dateDefault();$('asAt').value=today;saveReferenceDate(isMonthly()?'':today);}); // monthly follows today by itself
  $('saveReportSetup').addEventListener('click',()=>{const candidate={...state.settings,reportSetup:readScope()};if(commitSettings(candidate)){state.activeSetup=readScope();text('setupStatus','Setup saved');}});
- $('resetSetup').addEventListener('click',()=>{delete state.settings.reportSetup;delete state.activeSetup;state.scopeError='';storeSettings();fillPendingGroups();state.contracts=null;fillContracts();refreshReport()});
+ $('resetSetup').addEventListener('click',()=>{delete state.settings.reportSetup;delete state.activeSetup;state.groups=null;storeSettings();fillPendingGroups();state.contracts=null;fillContracts();refreshReport()});
  $('summaryOnly').addEventListener('change',()=>{state.settings.summaryOnly=$('summaryOnly').checked;storeSettings();refreshReport()});
  $('pendingOrder').addEventListener('change',()=>{state.settings.pendingOrder=$('pendingOrder').value;storeSettings();refreshReport()});
  $('pendingGroupBy').addEventListener('change',()=>{state.settings.pendingGroupBy=$('pendingGroupBy').checked;storeSettings();refreshReport()});
@@ -308,9 +362,10 @@ function init(){
  $('clearHeaderLogo').addEventListener('click',()=>{if(commitSettings({...state.settings,headerLogo:'',headerLogoName:''})){updateLogoPanel('Header logo removed.');refreshReport();}});$('dateInput').value=dateDefault();$('clientChoice').value=state.settings.client||'classic';$('emailVariant').value=normalizeVariant(state.settings.emailVariant);syncReportControls();updateSignatureSelector();updateClientNotes();
  $('settingsBtn').addEventListener('click',showModal);$('modalClose').addEventListener('click',()=>{signaturePersistence.flush();$('modal').hidden=true});
  $('modal').addEventListener('click',e=>{if(e.target===$('modal')){signaturePersistence.flush();$('modal').hidden=true;}});
+ window.addEventListener('storage',event=>{if(event.key===CONFIG_KEY&&event.newValue)adoptSettings(event.newValue);}); // B24
  window.addEventListener('pagehide',()=>signaturePersistence.flush());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();});
- $('saveSettings').addEventListener('click',()=>{if(!['toInput','ccInput','bccInput'].every(k=>validateAddresses($(k).value))){text('settingsStatus','Check email address format, then save.');return;}syncProfile();saveLocalSettings();});
+ $('saveSettings').addEventListener('click',()=>{if(!['toInput','ccInput','bccInput'].every(k=>validateAddresses($(k).value))){text('settingsStatus','Check email address format, then save.');return;}if(profileShown()!==profileStart)syncProfile();saveLocalSettings();});
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
  $('profileName').addEventListener('change',syncProfile);
  $('profileEditor').addEventListener('input',syncProfile);
@@ -331,15 +386,15 @@ function init(){
  });
  $('addSignature').addEventListener('click',()=>{const id='sig-'+Math.random().toString(36).slice(2,10);state.settings.signatures.push({id,name:'New signature',content:''});editingProfileId=id;profileOptions();$('profileName').focus();});
  $('removeSignature').addEventListener('click',()=>{state.settings.signatures=state.settings.signatures.filter(s=>s.id!==editingProfileId);if(state.settings.signatureId===editingProfileId)state.settings.signatureId='';profileOptions();updateSignatureSelector();});
- $('exportSettings').addEventListener('click',()=>{captureSetup();storeSettings();fileDownload(JSON.stringify({version:1,settings:state.settings},null,2),'bmc-daily-email-settings.json','application/json');});
- $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());const settings=data.settings;if(!settings||typeof settings!=='object'||!Array.isArray(settings.signatures))throw Error('Invalid settings file');if(settings.headerLogo&&!validHeaderLogo(settings.headerLogo))throw Error('Invalid or oversized header logo in settings file. Previous settings kept.');const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))},DEFAULTS);if(candidate.reportContent==='monthly'&&candidate.monthlyAsAt===undefined)candidate.monthlyAsAt=candidate.asAt||'';if(!commitSettings(candidate)){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){updateLogoPanel(ex.message,true);toast(ex.message)}e.target.value='';});
+ $('exportSettings').addEventListener('click',()=>{if(state.tickets.length)captureSetup();storeSettings();fileDownload(JSON.stringify({version:1,settings:state.settings},null,2),'bmc-daily-email-settings.json','application/json');});
+ $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());const settings=data.settings;if(!settings||typeof settings!=='object'||!Array.isArray(settings.signatures))throw Error('Invalid settings file');if(settings.headerLogo&&!validHeaderLogo(settings.headerLogo))throw Error('Invalid or oversized header logo in settings file. Previous settings kept.');const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))},DEFAULTS);if(candidate.reportContent==='monthly'&&candidate.monthlyAsAt===undefined)candidate.monthlyAsAt=candidate.asAt||'';if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){updateLogoPanel(ex.message,true);toast(ex.message)}e.target.value='';});
  $('demoBtn').addEventListener('click',()=>loadDemo().catch(e=>toast(e.message)));
  $('fileInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)await importFile(f);e.target.value='';});
  ['dateInput','groupFilter','eventFilter'].forEach(k=>$(k).addEventListener('change',refreshReport));
  $('latestBtn').addEventListener('click',()=>{const val=lastActivityDate(state.tickets);if(val){$('dateInput').value=val;refreshReport()}});
  $('reportContent').addEventListener('change',event=>{state.settings.reportContent=normalizeReportContent(event.target.value);restoreReferenceDate();storeSettings();refreshReport()});
  $('showEngineer').addEventListener('change',event=>{state.settings.showEngineer=event.target.checked;storeSettings();refreshReport()});
- $('allPendingGroups').addEventListener('change',event=>{for(const input of $('pendingGroups').querySelectorAll('input')){input.disabled=event.target.checked;if(event.target.checked)input.checked=true;}refreshReport()});
+ $('allPendingGroups').addEventListener('change',refreshReport);
  $('pendingGroups').addEventListener('change',refreshReport);
  $('detailsToggle').addEventListener('click',()=>{const was=$('ticketLists').hidden;$('ticketLists').hidden=!was;$('detailsToggle').textContent=was?'Hide ticket lists':'Show ticket lists';});
  $('clientChoice').addEventListener('change',e=>{state.settings.client=e.target.value;storeSettings();updateClientNotes()});

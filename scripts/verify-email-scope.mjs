@@ -128,7 +128,7 @@ job('B09 assigned groups', async ({ L, load, mode, groups, ticked, total, settin
   await L('#saveReportSetup').click();
   await load(csv(EUC));
   match(await L('#exportScope').textContent(), /missing from this export: EXAMPLE_NETWORK/, 'B09: the missing group is named');
-  await L('#pendingStatuses').selectOption(['Assigned', 'Pending']);
+  await L('#pendingTypes').selectOption(['Incident']);
   ok(await ticked(), ['EXAMPLE_EUC', 'EXAMPLE_NETWORK'], 'B09: another filter keeps the missing group');
   await load(csv(EUC, NET));
   ok(await total(), '2', 'B09: the group counts again when it returns');
@@ -165,9 +165,9 @@ job('B09 assigned groups', async ({ L, load, mode, groups, ticked, total, settin
 job('B20 daily email for a past date', async ({ L, load }) => {
   await load(csv(EUC, NET, DONE, ['2026-11-12', '', 'INC900000008', 'Assigned', 'EXAMPLE_EUC']));
   const email = async () => (await L('#emailFrame').getAttribute('srcdoc')).replace(/&#8203;/g, '');
-  ok(/at time of export/.test(await email()), false, 'B20: the latest date needs no label');
+  ok(/Outstanding at export/.test(await email()), false, 'B20: the latest date needs no label');
   await L('#dateInput').fill('2026-11-10'); await L('#dateInput').dispatchEvent('change');
-  match(await email(), />Outstanding \(at time of export\)</, 'B20: past date');
+  match(await email(), />Outstanding at export</, 'B20: past date');
   match(await L('#reportCaption').textContent(), /outstanding is counted at the time of the export/i, 'B20: on the page');
 });
 

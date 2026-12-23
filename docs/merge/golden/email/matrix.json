@@ -1,8 +1,8 @@
 {
   "contract-multi/hostile/daily/A": {
     "eml": {
-      "bytes": 33482,
-      "sha256": "a1b39a5756d6e3349ad140a71f4a7b037c35b237d4bae133cccf2570e99b443c"
+      "bytes": 33602,
+      "sha256": "85aaee3b8c0da893b37b456ec24885e40dc27942c39340765d81b0a6a5035db6"
     },
     "guards": {
       "confirm": null,
@@ -10,18 +10,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23937,
-      "sha256": "fe299fa1df128be4aa012c8e75d46aa7a2d7c3bbf8d3fc552fc0cccf0dc7ebd1"
+      "bytes": 24025,
+      "sha256": "88c0b344cd55c45d18d4fbb2047980f9f4ffe35b17a0a5ac7b97dec10c1894c2"
     },
     "txt": {
-      "bytes": 1911,
-      "sha256": "0929e9ee312b6d7523eb62385c968d3b708b02bbe8b3dfc04fb6d55f375a43c2"
+      "bytes": 1999,
+      "sha256": "2175afff92ae7c435ca111ae9330b92f45f6311deafd85fc99be09be56064a84"
     }
   },
   "contract-multi/hostile/daily/B": {
     "eml": {
-      "bytes": 32632,
-      "sha256": "0970e8054a69cce77bf12c20fc1dea644ec74760071ba6f776dbb97fbf5908af"
+      "bytes": 32752,
+      "sha256": "5503cadc9d17e4b472d63881006aa51235cd611a5004bd9d46fbe716e9b5cdf0"
     },
     "guards": {
       "confirm": null,
@@ -29,18 +29,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23316,
-      "sha256": "450d7abe0879548345bee364f58a40ce188b84af3face13fe246912b1cf2bcf9"
+      "bytes": 23404,
+      "sha256": "e3f9fe3a2b08ffed9ce5237648fa5a2749f97a5ea149ef5a0901925ba5c3c082"
     },
     "txt": {
-      "bytes": 1911,
-      "sha256": "0929e9ee312b6d7523eb62385c968d3b708b02bbe8b3dfc04fb6d55f375a43c2"
+      "bytes": 1999,
+      "sha256": "2175afff92ae7c435ca111ae9330b92f45f6311deafd85fc99be09be56064a84"
     }
   },
   "contract-multi/hostile/daily/C": {
     "eml": {
-      "bytes": 36154,
-      "sha256": "2e2ed4de95ac254715cbc515d8a9c14949896bc568afc6580b89ad5be4ab7467"
+      "bytes": 36274,
+      "sha256": "99c74d37ee57ffade17931b734d3b2d06d682243c9ffc42ea3f2a348c77011ef"
     },
     "guards": {
       "confirm": null,
@@ -48,18 +48,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 25889,
-      "sha256": "ea3047b112e8a96a4ef5cd2ffdf2ebce4e7bab3c7915267489e5a9b72ae161fb"
+      "bytes": 25977,
+      "sha256": "78d0630ad8db24b8eb6a500b223d86b20dbb79cd25e3fa7343a35e8f26000fd1"
     },
     "txt": {
-      "bytes": 1911,
-      "sha256": "0929e9ee312b6d7523eb62385c968d3b708b02bbe8b3dfc04fb6d55f375a43c2"
+      "bytes": 1999,
+      "sha256": "2175afff92ae7c435ca111ae9330b92f45f6311deafd85fc99be09be56064a84"
     }
   },
   "contract-multi/hostile/daily/D": {
     "eml": {
-      "bytes": 32004,
-      "sha256": "7aeee09acecf617fabd955330dda1676106caea80ffc38a2b8f16ce2e5611f53"
+      "bytes": 32124,
+      "sha256": "9d834cfe62af294a59b80c89a6715fe1ef4efa2993bc12fd4f15dda9f2e2e32e"
     },
     "guards": {
       "confirm": null,
@@ -67,12 +67,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 22856,
-      "sha256": "765449164be20dcbd81bb9863346ef7600b46cf4e3f1ab7ac02f5e61caba6f80"
+      "bytes": 22944,
+      "sha256": "f60471228825a55b2307c122864435e575fc7b747a9a4670fc650d4bc1718781"
     },
     "txt": {
-      "bytes": 1911,
-      "sha256": "0929e9ee312b6d7523eb62385c968d3b708b02bbe8b3dfc04fb6d55f375a43c2"
+      "bytes": 1999,
+      "sha256": "2175afff92ae7c435ca111ae9330b92f45f6311deafd85fc99be09be56064a84"
     }
   },
   "contract-multi/hostile/daily/legacy": {
@@ -90,8 +90,8 @@
       "sha256": "12f0b2b29b33d085309c57123db605e912e0f2722c920bb440fe81d7d0aa000c"
     },
     "txt": {
-      "bytes": 1911,
-      "sha256": "0929e9ee312b6d7523eb62385c968d3b708b02bbe8b3dfc04fb6d55f375a43c2"
+      "bytes": 1999,
+      "sha256": "2175afff92ae7c435ca111ae9330b92f45f6311deafd85fc99be09be56064a84"
     }
   },
   "contract-multi/hostile/monthly/A": {
@@ -787,8 +787,8 @@
   },
   "contract-single/hostile/daily/A": {
     "eml": {
-      "bytes": 24566,
-      "sha256": "db98bfb0bb8c2ef56dd58bbb28de9e94523d8a6ad7433d9dc5ce0f25d6c807b9"
+      "bytes": 24688,
+      "sha256": "96796c7a437e4da0d7d75c59427c48984978887d999c07d977dfe3b0d7d1e750"
     },
     "guards": {
       "confirm": null,
@@ -796,18 +796,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 17422,
-      "sha256": "3a8b7d0b8c2f2d7f9109d0559da107ebdc20ad4aa6582fce84c1c5514e29e7c6"
+      "bytes": 17510,
+      "sha256": "73696b906eece92d1f166a41b9fb71271e455a44c1b0559fe8983b09c9c96390"
     },
     "txt": {
-      "bytes": 1373,
-      "sha256": "9aa35cb4f86bc1dc1b2b82f27ca3234838585ada42cfac8edda9669c2afd8b1c"
+      "bytes": 1461,
+      "sha256": "1bc5703cb7b7780ad495d73bf39e27eb93416a198a0af211f59d83223429bbb2"
     }
   },
   "contract-single/hostile/daily/B": {
     "eml": {
-      "bytes": 24410,
-      "sha256": "bc528e4bf8795e4ef8e1703462e491ae0b33b189d19451e104b3355cbcc13e4b"
+      "bytes": 24528,
+      "sha256": "4236d5ae28b0a08ac2997d7e41fbd4b8af776484651cfb61d9e5eff02a05398c"
     },
     "guards": {
       "confirm": null,
@@ -815,18 +815,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 17307,
-      "sha256": "ff623f8dff19eeb9c8e7698f40354d57df9c43a3856d5017a574b5513e21b03d"
+      "bytes": 17395,
+      "sha256": "3f91fa860a5f2816157896e8209645e2dc96ba2f7030fbdfb0a173748e8545a6"
     },
     "txt": {
-      "bytes": 1373,
-      "sha256": "9aa35cb4f86bc1dc1b2b82f27ca3234838585ada42cfac8edda9669c2afd8b1c"
+      "bytes": 1461,
+      "sha256": "1bc5703cb7b7780ad495d73bf39e27eb93416a198a0af211f59d83223429bbb2"
     }
   },
   "contract-single/hostile/daily/C": {
     "eml": {
-      "bytes": 27444,
-      "sha256": "828d082e1d106316e5a331a6cb422b6c0ef0decfcf2d677dec9909afb097ec2c"
+      "bytes": 27562,
+      "sha256": "0276349a3e98f1deed850a58a0269d4eca5ce1fb8d66b368093b2d61d48e7bbf"
     },
     "guards": {
       "confirm": null,
@@ -834,18 +834,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 19524,
-      "sha256": "67d9ec87e4669929405d003247334f8e64a318530a0882ea748649cc16f678c3"
+      "bytes": 19612,
+      "sha256": "02bef28b20898cc09990a59a9008c31460ea6c2ccb36109c03675b635f410149"
     },
     "txt": {
-      "bytes": 1373,
-      "sha256": "9aa35cb4f86bc1dc1b2b82f27ca3234838585ada42cfac8edda9669c2afd8b1c"
+      "bytes": 1461,
+      "sha256": "1bc5703cb7b7780ad495d73bf39e27eb93416a198a0af211f59d83223429bbb2"
     }
   },
   "contract-single/hostile/daily/D": {
     "eml": {
-      "bytes": 24304,
-      "sha256": "2cd656d9da93a7c9df4651620e14cb0ed6e2f481261128ac145f9d2e4d600cbc"
+      "bytes": 24422,
+      "sha256": "0fd4759e2c810def6ba336bcc0459fefd2e84cf48499377bfad5b71e0c34d421"
     },
     "guards": {
       "confirm": null,
@@ -853,12 +853,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 17229,
-      "sha256": "6f6783f4aed32c77fa71d986cf6690803f19cba8891322b11d0620a3b683c3e1"
+      "bytes": 17317,
+      "sha256": "0ae87a1a86a96e8177dd69f0547a36e75041cff8415d606d24ff77bdf62d989a"
     },
     "txt": {
-      "bytes": 1373,
-      "sha256": "9aa35cb4f86bc1dc1b2b82f27ca3234838585ada42cfac8edda9669c2afd8b1c"
+      "bytes": 1461,
+      "sha256": "1bc5703cb7b7780ad495d73bf39e27eb93416a198a0af211f59d83223429bbb2"
     }
   },
   "contract-single/hostile/daily/legacy": {
@@ -876,8 +876,8 @@
       "sha256": "c79d427e960633f78b273cc52f08b9f06467650ba09a41a86b90d728f780ac88"
     },
     "txt": {
-      "bytes": 1373,
-      "sha256": "9aa35cb4f86bc1dc1b2b82f27ca3234838585ada42cfac8edda9669c2afd8b1c"
+      "bytes": 1461,
+      "sha256": "1bc5703cb7b7780ad495d73bf39e27eb93416a198a0af211f59d83223429bbb2"
     }
   },
   "contract-single/hostile/monthly/A": {
@@ -1235,8 +1235,8 @@
   },
   "core/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1244,18 +1244,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "core/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1263,18 +1263,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "core/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1282,18 +1282,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "core/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1301,12 +1301,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "core/hostile/daily/legacy": {
@@ -1324,8 +1324,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "core/hostile/monthly/A": {
@@ -1793,8 +1793,8 @@
   },
   "events-included/hostile/daily/A": {
     "eml": {
-      "bytes": 38848,
-      "sha256": "920bfecbb88352d1c1e0af9fa2e4ff23af31984c5026875b2a7b19d900e73ba4"
+      "bytes": 38972,
+      "sha256": "284d90044113f7abe3f5dccd2de29e57690afad83a1b15ff1b45c50cdc689fab"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 6 created, 2 closed/resolved, 9 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1802,18 +1802,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 27859,
-      "sha256": "e0cc16b28e91dce7c38cd6138103b8fdf3860aeace5d56ea4304a56475bf8fda"
+      "bytes": 27947,
+      "sha256": "7d1247fe33946d8c04dde8c4484e3dceef6d7fa44a29c704a1ea6a4f7ad403a4"
     },
     "txt": {
-      "bytes": 2082,
-      "sha256": "44d2158b00652d2d7b604d02a4ce6a49072ec8898bbbd7715d29be733c926213"
+      "bytes": 2170,
+      "sha256": "e24e3a32c836237481fe86ba519eba19421244e9cd1319fd1ab56af630e07578"
     }
   },
   "events-included/hostile/daily/B": {
     "eml": {
-      "bytes": 37260,
-      "sha256": "2d572667b7a68a23a1dd485318b72b956a712cac42775f1256de6422c5f866b4"
+      "bytes": 37378,
+      "sha256": "a855f32195b23d6d8d7c965477a28b4e47b5419a49ff67b989303212af51df06"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 6 created, 2 closed/resolved, 9 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1821,18 +1821,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26696,
-      "sha256": "c3443898ad5fa8b0ab9b516ad4bd399356d103d783223e385b88536527212c07"
+      "bytes": 26784,
+      "sha256": "47bb0c4dd0dd3a89e4565cf0d2e735d78d7b7127f7b9a25793aeddc3a7438478"
     },
     "txt": {
-      "bytes": 2082,
-      "sha256": "44d2158b00652d2d7b604d02a4ce6a49072ec8898bbbd7715d29be733c926213"
+      "bytes": 2170,
+      "sha256": "e24e3a32c836237481fe86ba519eba19421244e9cd1319fd1ab56af630e07578"
     }
   },
   "events-included/hostile/daily/C": {
     "eml": {
-      "bytes": 41398,
-      "sha256": "2027d4d8043bae0f304995445b6cd32d5fa9c288b6dc6c7673918f17b948cfba"
+      "bytes": 41516,
+      "sha256": "00334bbc17e059f87814a190ac6380f476cc0200b160339fae68c96cf6fc23a3"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 6 created, 2 closed/resolved, 9 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1840,18 +1840,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 29721,
-      "sha256": "886d01da774354af1f1663ec5539ec0fbdc0a3f26e900c6c2b6be0603d622fe0"
+      "bytes": 29809,
+      "sha256": "35fbfb5676df348dfb6cc074ae25b80fba3ae1aacda1d96a1347101d2322e3f0"
     },
     "txt": {
-      "bytes": 2082,
-      "sha256": "44d2158b00652d2d7b604d02a4ce6a49072ec8898bbbd7715d29be733c926213"
+      "bytes": 2170,
+      "sha256": "e24e3a32c836237481fe86ba519eba19421244e9cd1319fd1ab56af630e07578"
     }
   },
   "events-included/hostile/daily/D": {
     "eml": {
-      "bytes": 36632,
-      "sha256": "ae7c55eb3918b7ec9a7f814ace512206c3602b4f30d0a6f10d40d519cbf8def5"
+      "bytes": 36750,
+      "sha256": "cf67720e46a91fb29ab9f38064a2cb921fe415359f1042e83635dbcdd2786181"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 6 created, 2 closed/resolved, 9 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -1859,12 +1859,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26238,
-      "sha256": "7bc1a31ed9d487694c5177e0a67982e9e1e0a3fcddf480560a92457e10332475"
+      "bytes": 26326,
+      "sha256": "907fa4585c6f37cf59831b02d2ea309ec65c2b481527abc06e4455b6afa68050"
     },
     "txt": {
-      "bytes": 2082,
-      "sha256": "44d2158b00652d2d7b604d02a4ce6a49072ec8898bbbd7715d29be733c926213"
+      "bytes": 2170,
+      "sha256": "e24e3a32c836237481fe86ba519eba19421244e9cd1319fd1ab56af630e07578"
     }
   },
   "events-included/hostile/daily/legacy": {
@@ -1882,8 +1882,8 @@
       "sha256": "9b3cec4e00a13bfd0476e30b45cd7b84ab763d653fc921989c2baaab274d03f8"
     },
     "txt": {
-      "bytes": 2082,
-      "sha256": "44d2158b00652d2d7b604d02a4ce6a49072ec8898bbbd7715d29be733c926213"
+      "bytes": 2170,
+      "sha256": "e24e3a32c836237481fe86ba519eba19421244e9cd1319fd1ab56af630e07578"
     }
   },
   "events-included/hostile/monthly/A": {
@@ -2351,8 +2351,8 @@
   },
   "group-filter/hostile/daily/A": {
     "eml": {
-      "bytes": 23552,
-      "sha256": "95a5cda87f8b196684bb82af7f631cdb74e05a58c2beb45bdd69b24110d4efa0"
+      "bytes": 23674,
+      "sha256": "b8ca195afb4b32a118ee46777bf3680797221c0d0752a79d29eb809b71f3bf31"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 2 created, 1 closed/resolved, 4 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2360,18 +2360,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 16681,
-      "sha256": "95296ac92d88e6458c66801babf31f60877174a60c842caa6d4a081e54342d8a"
+      "bytes": 16769,
+      "sha256": "c32e7e6b849671c92a9bef2788bc427c0799e1f56fda0d79f6cff86e6f1715bd"
     },
     "txt": {
-      "bytes": 1319,
-      "sha256": "289aba783c4af27b659c6544bd0e0c1807b960a8f3120a1485d146bfd924b45f"
+      "bytes": 1407,
+      "sha256": "f56415aae7693bb84eb4f9c52a5119905d4b53f188a2d92d0263bb4844b76215"
     }
   },
   "group-filter/hostile/daily/B": {
     "eml": {
-      "bytes": 23376,
-      "sha256": "b10a38dfab785630022076a733bc43560c5039a777ab173da36bf8baf2d093f6"
+      "bytes": 23498,
+      "sha256": "96f3eec91d85e94cb5d3dcb6b9d99d3dc183142e1c741829f21b4f4a40e1ff4c"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 2 created, 1 closed/resolved, 4 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2379,18 +2379,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 16552,
-      "sha256": "0981b480ff19c402b7924bd461807dadffb2830b8a59ea7c69a4cd1b377c3753"
+      "bytes": 16640,
+      "sha256": "814fec84e27cbe73b8a1dceb2a49a1da1a088e8e5cd1bb914d6bfae2c0b8682b"
     },
     "txt": {
-      "bytes": 1319,
-      "sha256": "289aba783c4af27b659c6544bd0e0c1807b960a8f3120a1485d146bfd924b45f"
+      "bytes": 1407,
+      "sha256": "f56415aae7693bb84eb4f9c52a5119905d4b53f188a2d92d0263bb4844b76215"
     }
   },
   "group-filter/hostile/daily/C": {
     "eml": {
-      "bytes": 26458,
-      "sha256": "d8ff47880c52036d2c9634080954232168d1d2cb62b8261ce6e182c3ccabab95"
+      "bytes": 26578,
+      "sha256": "a8b58059ddb2ba1bd20b4978074aee25d4fb5cbe29ffd62fcfe4dc81beeb5162"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 2 created, 1 closed/resolved, 4 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2398,18 +2398,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 18803,
-      "sha256": "c07333bbbea4b981ca402b921806110487cb9704b35b150bd3ee652be6977140"
+      "bytes": 18891,
+      "sha256": "09764f9c0f987b35f39a59ac2f7cd7dcc56fccfbb534e8d188ebac13eba5e780"
     },
     "txt": {
-      "bytes": 1319,
-      "sha256": "289aba783c4af27b659c6544bd0e0c1807b960a8f3120a1485d146bfd924b45f"
+      "bytes": 1407,
+      "sha256": "f56415aae7693bb84eb4f9c52a5119905d4b53f188a2d92d0263bb4844b76215"
     }
   },
   "group-filter/hostile/daily/D": {
     "eml": {
-      "bytes": 23458,
-      "sha256": "006d4772e45b1911dc3959fb47026dc3d60e8c78d82a42eddf0b09d544de68ac"
+      "bytes": 23576,
+      "sha256": "b48a4e0bc0d00b89f261cbadee14893c8ef722a7bd89de3c3d6564c3bfa71a51"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 2 created, 1 closed/resolved, 4 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2417,12 +2417,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 16610,
-      "sha256": "d793e4a2f9d652a7782e27b5dc1cd7e85eec731ae07d8fd0dcba1324f8c6a417"
+      "bytes": 16698,
+      "sha256": "d541ed3ebf389744cb1e1dc3a804fc77781cab943172a738a7f606eacbdd74cc"
     },
     "txt": {
-      "bytes": 1319,
-      "sha256": "289aba783c4af27b659c6544bd0e0c1807b960a8f3120a1485d146bfd924b45f"
+      "bytes": 1407,
+      "sha256": "f56415aae7693bb84eb4f9c52a5119905d4b53f188a2d92d0263bb4844b76215"
     }
   },
   "group-filter/hostile/daily/legacy": {
@@ -2440,8 +2440,8 @@
       "sha256": "4db1e2c9c5a5e40c3a36d288c18b6d512790b79947c32e7a1e9fc802ac06e3a8"
     },
     "txt": {
-      "bytes": 1319,
-      "sha256": "289aba783c4af27b659c6544bd0e0c1807b960a8f3120a1485d146bfd924b45f"
+      "bytes": 1407,
+      "sha256": "f56415aae7693bb84eb4f9c52a5119905d4b53f188a2d92d0263bb4844b76215"
     }
   },
   "group-filter/hostile/monthly/A": {
@@ -2909,8 +2909,8 @@
   },
   "grouped-newest/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2918,18 +2918,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-newest/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2937,18 +2937,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-newest/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2956,18 +2956,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-newest/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -2975,12 +2975,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-newest/hostile/daily/legacy": {
@@ -2998,8 +2998,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-newest/hostile/monthly/A": {
@@ -3467,8 +3467,8 @@
   },
   "grouped-oldest/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -3476,18 +3476,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-oldest/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -3495,18 +3495,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-oldest/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -3514,18 +3514,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-oldest/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -3533,12 +3533,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-oldest/hostile/daily/legacy": {
@@ -3556,8 +3556,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "grouped-oldest/hostile/monthly/A": {
@@ -4025,8 +4025,8 @@
   },
   "intro-no-period/hostile/daily/A": {
     "eml": {
-      "bytes": 34390,
-      "sha256": "565392460f4be35c4fcfd8e0253a304b3e45091b2c1e914bb3bdf8575339b04b"
+      "bytes": 34508,
+      "sha256": "6d11f194c29a10d016e376e51f141a327236fea6d0a243d625fa1cc9c4109494"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4034,18 +4034,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24599,
-      "sha256": "a9c452aa5e818448905b38bb8fb02bf4456e5473a04aa1ac943c8f00992497de"
+      "bytes": 24687,
+      "sha256": "3629130377e4133e5c52f9aab6a20ac8ed725944e3c9d3c71d31ffae403bc27b"
     },
     "txt": {
-      "bytes": 1886,
-      "sha256": "613b42eef185d5f3765f9fac5f6850041777a70f4ae7b8d6facff33ade57a747"
+      "bytes": 1974,
+      "sha256": "18abb74a053446ad513b59cb667b212033af7af03fe3f1611195c4d113d882fb"
     }
   },
   "intro-no-period/hostile/daily/B": {
     "eml": {
-      "bytes": 33556,
-      "sha256": "8650562e8207b8cb1ee5ad4a1ea77001a12b2a10353718b4f5688780c2469add"
+      "bytes": 33680,
+      "sha256": "607b4bf72d6a6cbd2290024bbb87c15ee284f4b3fbbfce6188322e9782bf31fd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4053,18 +4053,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23992,
-      "sha256": "a32bbdc7b88eb5f3a616a761aac5b44a4536f17ade997bdd9271b372249a7c9f"
+      "bytes": 24080,
+      "sha256": "b9e0546d4b43ed4539fd0a2c79210c63ca0df1d9453cfaa2224ca490d0f97194"
     },
     "txt": {
-      "bytes": 1886,
-      "sha256": "613b42eef185d5f3765f9fac5f6850041777a70f4ae7b8d6facff33ade57a747"
+      "bytes": 1974,
+      "sha256": "18abb74a053446ad513b59cb667b212033af7af03fe3f1611195c4d113d882fb"
     }
   },
   "intro-no-period/hostile/daily/C": {
     "eml": {
-      "bytes": 37034,
-      "sha256": "72f5fb2fe92469a5b1db0a12d7777236c67ea8615e4092a271bd57ae39c7d1b2"
+      "bytes": 37152,
+      "sha256": "1b5530e148d3eb0d527a6acc49f8bd438e281c5be3298742d2cee8a485ad0b76"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4072,18 +4072,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26531,
-      "sha256": "c1aafda0a5c7ec0a408030d63971c6587ce565752b30d16f0a489b009bdec4cb"
+      "bytes": 26619,
+      "sha256": "9eda441ca4ea5b4547c6c256bf321f3c7cce425d43d12d112d76387c274eba3c"
     },
     "txt": {
-      "bytes": 1886,
-      "sha256": "613b42eef185d5f3765f9fac5f6850041777a70f4ae7b8d6facff33ade57a747"
+      "bytes": 1974,
+      "sha256": "18abb74a053446ad513b59cb667b212033af7af03fe3f1611195c4d113d882fb"
     }
   },
   "intro-no-period/hostile/daily/D": {
     "eml": {
-      "bytes": 32744,
-      "sha256": "d1ff26f1e6f123c5053ba3ac72453c415f0459c9ca7e58ec462a7530dfc5235d"
+      "bytes": 32862,
+      "sha256": "114cab28c732b40c2472d7def466f04816aa5a3baa070d2a141e979f183bb5a2"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4091,12 +4091,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23396,
-      "sha256": "96b1c191c926051d055f3d63b11d18a914d1a62a62b02c9dd2811da8601237a2"
+      "bytes": 23484,
+      "sha256": "a0965b8c9abdbcb040cbb9635cc6a690373852c73a7cbdde271825987e8ef319"
     },
     "txt": {
-      "bytes": 1886,
-      "sha256": "613b42eef185d5f3765f9fac5f6850041777a70f4ae7b8d6facff33ade57a747"
+      "bytes": 1974,
+      "sha256": "18abb74a053446ad513b59cb667b212033af7af03fe3f1611195c4d113d882fb"
     }
   },
   "intro-no-period/hostile/daily/legacy": {
@@ -4114,8 +4114,8 @@
       "sha256": "0b88c7c0e06c4dfa8d916675ebae26eb243de6251807ca6a02e465c4794ba6a4"
     },
     "txt": {
-      "bytes": 1886,
-      "sha256": "613b42eef185d5f3765f9fac5f6850041777a70f4ae7b8d6facff33ade57a747"
+      "bytes": 1974,
+      "sha256": "18abb74a053446ad513b59cb667b212033af7af03fe3f1611195c4d113d882fb"
     }
   },
   "intro-no-period/hostile/monthly/A": {
@@ -4583,8 +4583,8 @@
   },
   "no-age-reference/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4592,18 +4592,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-age-reference/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4611,18 +4611,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-age-reference/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4630,18 +4630,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-age-reference/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -4649,12 +4649,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-age-reference/hostile/daily/legacy": {
@@ -4672,8 +4672,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-age-reference/hostile/monthly/A": {
@@ -5029,8 +5029,8 @@
   },
   "no-header-logo/hostile/daily/A": {
     "eml": {
-      "bytes": 33758,
-      "sha256": "2cb4711e3683377a471e3e4813adc6e66869d04492a896f191bb916d6522e973"
+      "bytes": 33878,
+      "sha256": "7b0e325c749c261e33230c1eee193961cab6908dc6d7f787eac01ea80d9e221a"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5038,18 +5038,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24248,
-      "sha256": "2a9bcb6ab89ac77f803aa5953fc064b922df0c6a462819836b48bc7cd677e740"
+      "bytes": 24336,
+      "sha256": "ba22e95e3b9363aee7bcbbc1a71f90dca2a417170cadbeb147efbadc92762ea5"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-header-logo/hostile/daily/B": {
     "eml": {
-      "bytes": 32930,
-      "sha256": "70327e5ac103ae97ffcec03d4568d394753d05809dd6325681421cea46d9a983"
+      "bytes": 33048,
+      "sha256": "8ff6b4608ad077354e1013da92bb5c4424f01f9fc3c701e31287c4c2b3da754e"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5057,18 +5057,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23641,
-      "sha256": "8e52bd0728a6e70bf58f386825148b37ae2349cb25564db01ec7d8dbed60c6e2"
+      "bytes": 23729,
+      "sha256": "1bc973239763ed825aaed17cd206c5139dca744d16ba68807f07615c9c44fe2b"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-header-logo/hostile/daily/C": {
     "eml": {
-      "bytes": 36776,
-      "sha256": "b6d3911460d5e4ebc401932660e4c1733d8b0e16d92fa6cce4bc030fa5ec29ec"
+      "bytes": 36896,
+      "sha256": "3e86a635dc7b11a0b5eba64c53dabfc3fb7623c2abf84483b32c7429677e180a"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5076,18 +5076,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26453,
-      "sha256": "f691554465674f3e1e261ee42132593692a93cd0e4dda486eae5f46795738fbc"
+      "bytes": 26541,
+      "sha256": "aae584cc10ae3b0af027546a1abc354dc3db410b9b8adfaae120c5f70c5a2855"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-header-logo/hostile/daily/D": {
     "eml": {
-      "bytes": 32112,
-      "sha256": "4495eb4ed892ba3e6a7bef4135986d03c3eee9caed487919be5f87bcdcece76f"
+      "bytes": 32232,
+      "sha256": "445cd2b53af8866a7742ef5ef3b6b05c17577ab5611c0f152c9c308b841655a9"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5095,12 +5095,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23045,
-      "sha256": "d667c70549dd3eb3b89162fde4d30e3563ad97cc115674cf6e823784bb209101"
+      "bytes": 23133,
+      "sha256": "1d1fe2a6c2f82909030daab5400c3ebd7b724e640db34ed2c02b2723890e5f17"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-header-logo/hostile/daily/legacy": {
@@ -5118,8 +5118,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-header-logo/hostile/monthly/A": {
@@ -5587,8 +5587,8 @@
   },
   "no-recipients/hostile/daily/A": {
     "eml": {
-      "bytes": 34389,
-      "sha256": "4eba97a284feb3405dc566bc3c249bde6359bbea2685cbe4fb1aae90c9414d8c"
+      "bytes": 34507,
+      "sha256": "ecb2d0b3742e80c7524862aee044872ae4ab189171c260355959de81381d3248"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: (not configured)\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5596,18 +5596,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-recipients/hostile/daily/B": {
     "eml": {
-      "bytes": 33555,
-      "sha256": "42483562f871390ad256256b5fb47a8d8e0ab071830a62f38c9cfda62ca1f9dc"
+      "bytes": 33677,
+      "sha256": "cc9b61a30ba7319df03170cb29bedd79d6b58f8514355687dfbac39f45ef41cb"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: (not configured)\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5615,18 +5615,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-recipients/hostile/daily/C": {
     "eml": {
-      "bytes": 37031,
-      "sha256": "fbdcc6f770a4c7f7793ca27cef7b888e41575a6338f895cf32e8cb407719641b"
+      "bytes": 37151,
+      "sha256": "65079b44d1715b1417ef857ab52988ba8ef0494ad887493ade9947d725da87c5"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: (not configured)\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5634,18 +5634,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-recipients/hostile/daily/D": {
     "eml": {
-      "bytes": 32741,
-      "sha256": "51fe403142a1db931c50d69803859f2f5990b4140977f9a00520d5b3a94f8c85"
+      "bytes": 32861,
+      "sha256": "8584bfb930fa7f5a1964716431096befe27709e45bb8b5e806f6f22188d73d97"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: (not configured)\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -5653,12 +5653,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-recipients/hostile/daily/legacy": {
@@ -5676,8 +5676,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-recipients/hostile/monthly/A": {
@@ -6145,8 +6145,8 @@
   },
   "no-sender/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6154,18 +6154,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-sender/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6173,18 +6173,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-sender/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6192,18 +6192,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-sender/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6211,12 +6211,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-sender/hostile/daily/legacy": {
@@ -6234,8 +6234,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "no-sender/hostile/monthly/A": {
@@ -6703,8 +6703,8 @@
   },
   "no-signature/hostile/daily/A": {
     "eml": {
-      "bytes": 34414,
-      "sha256": "352e841b36e79f9b3f5c7749b76732aecf12985f4163a76a5e8b327071d78c88"
+      "bytes": 34536,
+      "sha256": "7c3f68350259343e70be80e5d951f724096f27fc822e73fe8709032c21badad2"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6712,18 +6712,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24730,
-      "sha256": "d86a8a859cc1ca4ce5a581e5b29239db2a22a7b3c141b32ae24b6cc68aba7cab"
+      "bytes": 24818,
+      "sha256": "e54a4243e8d6e3f835c02d9f3133ada6f69aa876d1f7ec61138b32f8c278dce2"
     },
     "txt": {
-      "bytes": 1974,
-      "sha256": "526bbea6c485e2a1bbb6f5fe7b5377ccd1a4bc4cdd7419d6b64cdee80c10dab8"
+      "bytes": 2062,
+      "sha256": "29c2f735bd0fd01a17da529f2b0ddf68afc07e2f1b5049bd7dae3800da449496"
     }
   },
   "no-signature/hostile/daily/B": {
     "eml": {
-      "bytes": 33584,
-      "sha256": "a5e10935c15d5889a26efec7a90c8635586aa3610ddc0b4c62f596c6cd5fcfca"
+      "bytes": 33702,
+      "sha256": "d24dc462307a5ad6a741d7ac01bcfbd3f1c164e1503cb4fcb07b84ef893b2fe5"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6731,18 +6731,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24123,
-      "sha256": "e05f15b9397cfbb8e3e05b63c52723d4c3a3974d1587a99085b2df431e26a334"
+      "bytes": 24211,
+      "sha256": "cebcbaca53153d7ab13d20429af7e9d8d40c704911092fb9809cf6c085803d6c"
     },
     "txt": {
-      "bytes": 1974,
-      "sha256": "526bbea6c485e2a1bbb6f5fe7b5377ccd1a4bc4cdd7419d6b64cdee80c10dab8"
+      "bytes": 2062,
+      "sha256": "29c2f735bd0fd01a17da529f2b0ddf68afc07e2f1b5049bd7dae3800da449496"
     }
   },
   "no-signature/hostile/daily/C": {
     "eml": {
-      "bytes": 37056,
-      "sha256": "b8c2780d1f2157eb66479d76caa8c69c94c11e381c23621392429ff11343698a"
+      "bytes": 37180,
+      "sha256": "2219fc5fcb5c27f382ed7f1adf2268ffab63c21203a2453622549051e6a28502"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6750,18 +6750,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26662,
-      "sha256": "34d6cfd3649a79ec790bf3fa01f037c9f4cf0fbc91119a8ab4041ed796db81c1"
+      "bytes": 26750,
+      "sha256": "7530f96e91bb44229ceb0e87c2780a4989abf212b306b81bbd9afde7e35ebf10"
     },
     "txt": {
-      "bytes": 1974,
-      "sha256": "526bbea6c485e2a1bbb6f5fe7b5377ccd1a4bc4cdd7419d6b64cdee80c10dab8"
+      "bytes": 2062,
+      "sha256": "29c2f735bd0fd01a17da529f2b0ddf68afc07e2f1b5049bd7dae3800da449496"
     }
   },
   "no-signature/hostile/daily/D": {
     "eml": {
-      "bytes": 32766,
-      "sha256": "9385111ccfc089e0902d94275299c004af58439277b4fac5f3fa390ec33be4d2"
+      "bytes": 32890,
+      "sha256": "4b4db25bc2cf6783e0e3c3284342fbb4af922dbd2570bc293bb45a2abc179830"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -6769,12 +6769,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23527,
-      "sha256": "ddb03594f2ece70018dbc46c46433b74f73ec89bba9e5471ed678cdd05048428"
+      "bytes": 23615,
+      "sha256": "68d607e9dcb413cf7e6400ee9f1e2f302a670fe8158e9614e2802bfff475d0eb"
     },
     "txt": {
-      "bytes": 1974,
-      "sha256": "526bbea6c485e2a1bbb6f5fe7b5377ccd1a4bc4cdd7419d6b64cdee80c10dab8"
+      "bytes": 2062,
+      "sha256": "29c2f735bd0fd01a17da529f2b0ddf68afc07e2f1b5049bd7dae3800da449496"
     }
   },
   "no-signature/hostile/daily/legacy": {
@@ -6792,8 +6792,8 @@
       "sha256": "c475f7ef47f624ed233f2992897dcf90dea6ddf0a96bfb48590fe12cbdb31b5d"
     },
     "txt": {
-      "bytes": 1974,
-      "sha256": "526bbea6c485e2a1bbb6f5fe7b5377ccd1a4bc4cdd7419d6b64cdee80c10dab8"
+      "bytes": 2062,
+      "sha256": "29c2f735bd0fd01a17da529f2b0ddf68afc07e2f1b5049bd7dae3800da449496"
     }
   },
   "no-signature/hostile/monthly/A": {
@@ -7261,8 +7261,8 @@
   },
   "order-oldest/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7270,18 +7270,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "order-oldest/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7289,18 +7289,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "order-oldest/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7308,18 +7308,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "order-oldest/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7327,12 +7327,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "order-oldest/hostile/daily/legacy": {
@@ -7350,8 +7350,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "order-oldest/hostile/monthly/A": {
@@ -7819,8 +7819,8 @@
   },
   "plain-signature/hostile/daily/A": {
     "eml": {
-      "bytes": 33790,
-      "sha256": "4ab08d2084b6effef9d4345aea4690c7e7dedec2a5ba8e97da2b3d4f4f3119fb"
+      "bytes": 33908,
+      "sha256": "611dfb96371b4db4c730834d55e7b0f6d24f20d9d82e84de56730a88533ad3c3"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7828,18 +7828,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24273,
-      "sha256": "74cb1a81c0e1f37eebfae6dce0eb274e794ef44ad06f57e76fd4c6e13c94199d"
+      "bytes": 24361,
+      "sha256": "17d4b384325b215c371156d2d4b7bd610f1b10614291cc2d0cc72ce2d216ad84"
     },
     "txt": {
-      "bytes": 1931,
-      "sha256": "6b8f38d1093a91200a9a603c69151cf719e270369a4922dfcb1de727e4d564d4"
+      "bytes": 2019,
+      "sha256": "b2fb8026f662ca9475123006367701334339b23259db82484838d7784129a927"
     }
   },
   "plain-signature/hostile/daily/B": {
     "eml": {
-      "bytes": 32960,
-      "sha256": "7539193078d549dfbdb2687aee5a0dafdb7a3f3a29091e7a40ecb153027cfbae"
+      "bytes": 33078,
+      "sha256": "7ca03012c48da93b5bd2faa5834193c54660c2a946d168569fc46a455c58433a"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7847,18 +7847,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23666,
-      "sha256": "1c64e019f9547cdcd3cc82e5cf6f064ed18f78f26e03fb403a349b6ffea77e62"
+      "bytes": 23754,
+      "sha256": "0caffcd8433757ecbd6b2197c5ef3cac21d55336276bce76d25cda6d0c1842b4"
     },
     "txt": {
-      "bytes": 1931,
-      "sha256": "6b8f38d1093a91200a9a603c69151cf719e270369a4922dfcb1de727e4d564d4"
+      "bytes": 2019,
+      "sha256": "b2fb8026f662ca9475123006367701334339b23259db82484838d7784129a927"
     }
   },
   "plain-signature/hostile/daily/C": {
     "eml": {
-      "bytes": 36432,
-      "sha256": "b58b92eba976be410361746c0b363fb17dbea35689f57fa6edbb3686fddadf3f"
+      "bytes": 36552,
+      "sha256": "af4ee55dd4b94816727c28383932df751cd48e5ed4bd3f2980b3bf5846025b49"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7866,18 +7866,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26205,
-      "sha256": "044f872d8b6a3edc0f4fd995475bbc22b0e4b1a820ccffc52982f95676a89bd2"
+      "bytes": 26293,
+      "sha256": "b10dfa20629112ac834235474771e3eda207d214078e0fa949458e662dd87ab3"
     },
     "txt": {
-      "bytes": 1931,
-      "sha256": "6b8f38d1093a91200a9a603c69151cf719e270369a4922dfcb1de727e4d564d4"
+      "bytes": 2019,
+      "sha256": "b2fb8026f662ca9475123006367701334339b23259db82484838d7784129a927"
     }
   },
   "plain-signature/hostile/daily/D": {
     "eml": {
-      "bytes": 32142,
-      "sha256": "86f2bc7fc14aac603fdf26c799940acebdfaa78f06d1daf16fd4d53aefe0e144"
+      "bytes": 32262,
+      "sha256": "bf47d437361375fc34d7f50683964886b73099b212168dfc80a0dedea661d4f6"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -7885,12 +7885,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23070,
-      "sha256": "fb85ad4f1646e235ad274583b119977b3951659512721f2eed87e81485f91ec2"
+      "bytes": 23158,
+      "sha256": "e3c59426fab7dc05105b5cf997965aedaddbbe906914cc352254b55c533f837b"
     },
     "txt": {
-      "bytes": 1931,
-      "sha256": "6b8f38d1093a91200a9a603c69151cf719e270369a4922dfcb1de727e4d564d4"
+      "bytes": 2019,
+      "sha256": "b2fb8026f662ca9475123006367701334339b23259db82484838d7784129a927"
     }
   },
   "plain-signature/hostile/daily/legacy": {
@@ -7908,8 +7908,8 @@
       "sha256": "0c7905584e84d3a91fb7e54b32ee6cc78d1b54b902151d5150f13fb9de0dfb03"
     },
     "txt": {
-      "bytes": 1931,
-      "sha256": "6b8f38d1093a91200a9a603c69151cf719e270369a4922dfcb1de727e4d564d4"
+      "bytes": 2019,
+      "sha256": "b2fb8026f662ca9475123006367701334339b23259db82484838d7784129a927"
     }
   },
   "plain-signature/hostile/monthly/A": {
@@ -8377,8 +8377,8 @@
   },
   "show-engineer/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -8386,18 +8386,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "show-engineer/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -8405,18 +8405,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "show-engineer/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -8424,18 +8424,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "show-engineer/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -8443,12 +8443,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "show-engineer/hostile/daily/legacy": {
@@ -8466,8 +8466,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "show-engineer/hostile/monthly/A": {
@@ -8935,8 +8935,8 @@
   },
   "summary-only/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -8944,18 +8944,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "summary-only/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -8963,18 +8963,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "summary-only/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -8982,18 +8982,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "summary-only/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -9001,12 +9001,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "summary-only/hostile/daily/legacy": {
@@ -9024,8 +9024,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "summary-only/hostile/monthly/A": {
@@ -9493,8 +9493,8 @@
   },
   "types-statuses/hostile/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -9502,18 +9502,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "types-statuses/hostile/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -9521,18 +9521,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "types-statuses/hostile/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -9540,18 +9540,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "types-statuses/hostile/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -9559,12 +9559,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "types-statuses/hostile/daily/legacy": {
@@ -9582,8 +9582,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "types-statuses/hostile/monthly/A": {
@@ -10051,8 +10051,8 @@
   },
   "xlsx-path/daily/A": {
     "eml": {
-      "bytes": 34448,
-      "sha256": "82987e777ce537def9217a278b778afe7f1c770bb432075b9bfbe676da1a6672"
+      "bytes": 34566,
+      "sha256": "3ab3e87d24609df3003fa007ca256260d5ddafc1df5f3dcde06d34931232c87f"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -10060,18 +10060,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24641,
-      "sha256": "dda56094ec91b4073e6a9e524c036e2337bd1db7f01a7b64cd87c32720ba3fbb"
+      "bytes": 24729,
+      "sha256": "223652a5517e274d33b0f9947b8a5046aed18301e6e7b49bfa5fd248a26ed201"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "xlsx-path/daily/B": {
     "eml": {
-      "bytes": 33614,
-      "sha256": "f55b89acb970630cceed7cf33220e83f18a9060ace3338602a0d459875e3e85a"
+      "bytes": 33736,
+      "sha256": "aca3620bdc9e56111c56c5ad652fae402018a810e1cef2cc7e273b111d3e51cd"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -10079,18 +10079,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 24034,
-      "sha256": "d8d374b03ac2687f84ea31284de521f76b14c5d4538a3510a8e9d956d9c91d49"
+      "bytes": 24122,
+      "sha256": "6afb6fdd0c977313ca0f11cc06f852ffcdad0b49d981295670aa6160f3d5e603"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "xlsx-path/daily/C": {
     "eml": {
-      "bytes": 37090,
-      "sha256": "4625e3326080b6069223d005a233c6b70e41e03cf704828bbd2643b23a02e8c4"
+      "bytes": 37210,
+      "sha256": "b990aad8060845d3033b315fe12fef53dbe8a4bb15bc8618152e4d291df67a39"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -10098,18 +10098,18 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 26573,
-      "sha256": "f4fb33f685456d5940bc7ed3a49a099595ebdf1e7f4ae5e6e510c129e4a7562b"
+      "bytes": 26661,
+      "sha256": "f80ef932b653e15785cc8eee8b07ef15037467d0ce4fd64b01b25b288b99e50d"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "xlsx-path/daily/D": {
     "eml": {
-      "bytes": 32800,
-      "sha256": "dc7e6bae0f353ec5a83e0f260e6945c330266b25aaa36b666eef9bdeb062c609"
+      "bytes": 32920,
+      "sha256": "693692064883ba97e60b3dd171c851653e06bb600fb8a23717c7967315660d19"
     },
     "guards": {
       "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: All contracts (2 in this export, plus 1 ticket with no contract).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 8 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
@@ -10117,12 +10117,12 @@
       "workbookBlocked": null
     },
     "html": {
-      "bytes": 23438,
-      "sha256": "2da64175d91cd265d060b42102b057d05b81742e67febf71bac38cc10844876a"
+      "bytes": 23526,
+      "sha256": "cc6b37b8d2b91708e74cbd7749cf05584bca138e788a838fbf79efa2da323892"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "xlsx-path/daily/legacy": {
@@ -10140,8 +10140,8 @@
       "sha256": "f4043692306af54ddf1f463ab2de7db9632e5079380f9a8a95e9bb39e87e76de"
     },
     "txt": {
-      "bytes": 1928,
-      "sha256": "41f96f73dd5d84447ae7946a8931ba450a5d3126d9a5e210641cda796340a450"
+      "bytes": 2016,
+      "sha256": "73bb1de273fcde66657b4aa158250123f5df2687543299afe94ac4b272d57bcb"
     }
   },
   "xlsx-path/monthly/A": {

@@ -81,6 +81,8 @@ export function generateReport(allTickets,options) {
   const created=unique.filter(t=>t.created===reportDate);
   const closed=unique.filter(t=>completed.has(t.status.toLowerCase()) && t.resolved===reportDate);
   const pending=unique.filter(t=>!terminal.has(t.status.toLowerCase()));
+  // B20: true when the export has newer activity, so pending is not the figure of the report date.
+  const laterActivity=unique.some(t=>t.created>reportDate||t.resolved>reportDate);
   // Unknown statuses retain the existing pending-count behaviour but are now visible.
   const unknownByName=new Map();
   for(const ticket of unique){
@@ -107,7 +109,7 @@ export function generateReport(allTickets,options) {
   const byType=[...typeMap.values()].sort((a,b)=>a.group.localeCompare(b.group));
   created.sort((a,b)=>a.group.localeCompare(b.group)||a.id.localeCompare(b.id));
   closed.sort((a,b)=>a.group.localeCompare(b.group)||a.id.localeCompare(b.id));
-  return {reportDate,created,closed,pending,pivot,byType,totalUnique:unique.length,counts:{created:created.length,closed:closed.length,pending:pending.length},rawCount:allTickets.length,duplicateCount:allTickets.length-deduped.length,unknownStatuses};
+  return {reportDate,created,closed,pending,pivot,byType,totalUnique:unique.length,counts:{created:created.length,closed:closed.length,pending:pending.length},rawCount:allTickets.length,duplicateCount:allTickets.length-deduped.length,unknownStatuses,laterActivity};
 }
 /** Show out-of-scope/unknown status diagnostics without changing the report totals. */
 export function updateReportWarnings(banner, baseWarnings = [], unknownStatuses = []) {
