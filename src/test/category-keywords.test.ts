@@ -31,6 +31,12 @@ describe('B36 rules saved by an earlier version', () => {
     expect(loadConfig().categories).toEqual(defaultConfig.categories)
     expect(normalizeConfig(saved({ ...previous, Onboarding: ['onboarding', 'onboard', 'new joiner', 'joiner'] })).categories.Onboarding).toEqual(defaultConfig.categories.Onboarding)
   })
+  it('the new defaults only take matches away: every word in them was found before too', () => {
+    for (const [name, words] of Object.entries(previous)) {
+      const added = defaultConfig.categories[name as keyof typeof previous].filter((word) => !words.some((was) => word.includes(was)))
+      expect([name, added]).toEqual([name, []])
+    }
+  })
   it('a list someone changed stays as it is', () => {
     const own = { ...previous, Offboarding: ['offboarding', 'termination'] }
     expect(normalizeConfig(saved(own)).categories).toEqual({ ...defaultConfig.categories, Offboarding: ['offboarding', 'termination'] })

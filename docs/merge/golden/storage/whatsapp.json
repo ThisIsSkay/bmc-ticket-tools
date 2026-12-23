@@ -43,7 +43,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -128,7 +127,7 @@
     },
     "storageAfter": {
       "bmc-report:column-mapping:v2": "{\n  \"ticketId\": \"Display ID\",\n  \"assignedTo\": \"Assigned To\",\n  \"status\": \"Status\",\n  \"ticketType\": \"Ticket Type\",\n  \"summary\": \"Summary\",\n  \"createdDate\": \"Created Date\",\n  \"closedDate\": \"Closed Date\",\n  \"supportGroup\": \"Support Group\",\n  \"contract\": \"Contract\"\n}\n",
-      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\",\"Jamie Example\"],\"System\":[\"Sam Example\"],\"Network\":[\"Chris Example\"]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"new hire\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
+      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\",\"Jamie Example\"],\"System\":[\"Sam Example\"],\"Network\":[\"Chris Example\"]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
       "bmc-report:feedback:v1": "{\n  \"EUC\": 2,\n  \"System\": 0,\n  \"Network\": 1\n}\n",
       "bmc-report:theme:v1": "light"
     }
@@ -177,7 +176,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -254,7 +252,7 @@
       "value": true
     },
     "storageAfter": {
-      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"new hire\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
+      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
       "bmc-report:theme:v1": "light"
     }
   },
@@ -302,7 +300,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -387,7 +384,7 @@
     },
     "storageAfter": {
       "bmc-report:column-mapping:v1": "{\n  \"ticketId\": \"Display ID\",\n  \"assignedTo\": \"Assigned To\",\n  \"status\": \"Status\",\n  \"ticketType\": \"Ticket Type\",\n  \"summary\": \"Summary\",\n  \"createdDate\": \"Created Date\",\n  \"closedDate\": \"Closed Date\",\n  \"supportGroup\": \"Support Group\"\n}\n",
-      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\",\"Jamie Example\"],\"System\":[\"Sam Example\"],\"Network\":[\"Chris Example\"]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"new hire\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
+      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\",\"Jamie Example\"],\"System\":[\"Sam Example\"],\"Network\":[\"Chris Example\"]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
       "bmc-report:theme:v1": "light"
     }
   },
@@ -435,7 +432,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -516,7 +512,7 @@
     "storageAfter": {
       "bmc-report:column-mapping:v2": "{\n  \"ticketId\": \"Display ID\",\n  \"assignedTo\": \"Assigned To\",\n  \"status\": \"Status\",\n  \"ticketType\": \"Ticket Type\",\n  \"summary\": \"Summary\",\n  \"createdDate\": \"Created Date\",\n  \"closedDate\": \"Closed Date\",\n  \"supportGroup\": \"Support Group\",\n  \"contract\": \"Contract\"\n}\n",
       "bmc-report:config:v1": "{\n  \"teams\": {\n    \"EUC\": [\n      \"Alex Example\"\n    ],\n    \"System\": [],\n    \"Network\": []\n  },\n  \"statuses\": {\n    \"New\": [\n      \"new\",\n      \"assigned\",\n      \"created\"\n    ],\n    \"Pending\": [\n      \"pending\"\n    ],\n    \"Closed\": [\n      \"closed\",\n      \"resolved\",\n      \"cancelled\",\n      \"canceled\"\n    ],\n    \"Work in Progress\": [\n      \"work in progress\",\n      \"in progress\",\n      \"wip\"\n    ],\n    \"Waiting User Reply\": [\n      \"waiting user reply\",\n      \"awaiting user\",\n      \"pending user\",\n      \"waiting for user\"\n    ],\n    \"On Hold\": [\n      \"on hold\",\n      \"hold\"\n    ],\n    \"Cancelled\": [\n      \"cancelled\",\n      \"canceled\"\n    ],\n    \"Other\": []\n  },\n  \"categories\": {\n    \"Onboarding\": [\n      \"onboarding\",\n      \"onboard \",\n      \"new joiner\",\n      \"joiner\"\n    ],\n    \"Offboarding\": [\n      \"offboarding\",\n      \"terminate access\",\n      \"leaver\",\n      \"termination\",\n      \"resignation\"\n    ],\n    \"Schedule\": [\n      \"forward schedule\",\n      \"preventive maintenance\",\n      \"schedule\",\n      \"scheduling\",\n      \"planned work\"\n    ],\n    \"Incident\": [\n      \"incident\",\n      \"outage\",\n      \"unavailable\",\n      \"error\",\n      \"failure\"\n    ]\n  }\n}\n",
-      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\"],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"new hire\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
+      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\"],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
       "bmc-report:theme:v1": "light"
     }
   },
@@ -564,7 +560,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -643,7 +638,7 @@
     "storageAfter": {
       "bmc-report:column-mapping:v2": "{\n  \"ticketId\": \"Display ID\",\n  \"assignedTo\": \"Assigned To\",\n  \"status\": \"Status\",\n  \"ticketType\": \"Ticket Type\",\n  \"summary\": \"Summary\",\n  \"createdDate\": \"Created Date\",\n  \"closedDate\": \"Closed Date\",\n  \"supportGroup\": \"Support Group\",\n  \"contract\": \"Contract\"\n}\n",
       "bmc-report:config:v1": "{\n  \"teams\": {\n    \"EUC\": [\n      \"EUC Analyst\",\n      \"EUC Engineer\"\n    ],\n    \"System\": [\n      \"Systems Analyst\",\n      \"Systems Engineer\"\n    ],\n    \"Network\": [\n      \"Network Analyst\",\n      \"Network Engineer\"\n    ]\n  },\n  \"statuses\": {\n    \"New\": [\n      \"new\",\n      \"assigned\",\n      \"created\"\n    ],\n    \"Pending\": [\n      \"pending\"\n    ],\n    \"Closed\": [\n      \"closed\",\n      \"resolved\"\n    ],\n    \"Work in Progress\": [\n      \"work in progress\",\n      \"in progress\",\n      \"wip\"\n    ],\n    \"Waiting User Reply\": [\n      \"waiting user reply\",\n      \"awaiting user\",\n      \"pending user\",\n      \"waiting for user\"\n    ],\n    \"On Hold\": [\n      \"on hold\",\n      \"hold\"\n    ],\n    \"Cancelled\": [\n      \"cancelled\",\n      \"canceled\"\n    ],\n    \"Other\": []\n  },\n  \"categories\": {\n    \"Onboarding\": [\n      \"onboarding\",\n      \"onboard \",\n      \"new joiner\",\n      \"joiner\"\n    ],\n    \"Offboarding\": [\n      \"offboarding\",\n      \"terminate access\",\n      \"leaver\",\n      \"termination\",\n      \"resignation\"\n    ],\n    \"Schedule\": [\n      \"forward schedule\",\n      \"preventive maintenance\",\n      \"schedule\",\n      \"scheduling\",\n      \"planned work\"\n    ],\n    \"Incident\": [\n      \"incident\",\n      \"outage\",\n      \"unavailable\",\n      \"error\",\n      \"failure\"\n    ]\n  }\n}\n",
-      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"new hire\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
+      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
       "bmc-report:theme:v1": "light"
     }
   },
@@ -691,7 +686,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -769,7 +763,7 @@
     },
     "storageAfter": {
       "bmc-report:column-mapping:v2": "[1,",
-      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"new hire\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
+      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[],\"System\":[],\"Network\":[]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
       "bmc-report:feedback:v1": "undefined",
       "bmc-report:theme:v1": "light"
     }
@@ -818,7 +812,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -952,7 +945,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -1074,7 +1066,6 @@
             "onboarding",
             "new joiner",
             "joiner",
-            "new hire",
             "onboard staff",
             "onboard user",
             "onboard new staff",
@@ -1161,7 +1152,7 @@
       "bmc-report:column-mapping:v1": "{\n  \"ticketId\": \"Display ID\",\n  \"assignedTo\": \"Assigned To\",\n  \"status\": \"Status\",\n  \"ticketType\": \"Ticket Type\",\n  \"summary\": \"Summary\",\n  \"createdDate\": \"Created Date\",\n  \"closedDate\": \"Closed Date\",\n  \"supportGroup\": \"Support Group\"\n}\n",
       "bmc-report:column-mapping:v2": "{\n  \"ticketId\": \"Display ID\",\n  \"assignedTo\": \"Assigned To\",\n  \"status\": \"Status\",\n  \"ticketType\": \"Ticket Type\",\n  \"summary\": \"Summary\",\n  \"createdDate\": \"Created Date\",\n  \"closedDate\": \"Closed Date\",\n  \"supportGroup\": \"Support Group\",\n  \"contract\": \"Contract\"\n}\n",
       "bmc-report:config:v1": "{\n  \"teams\": {\n    \"EUC\": [\n      \"EUC Analyst\",\n      \"EUC Engineer\"\n    ],\n    \"System\": [\n      \"Systems Analyst\",\n      \"Systems Engineer\"\n    ],\n    \"Network\": [\n      \"Network Analyst\",\n      \"Network Engineer\"\n    ]\n  },\n  \"statuses\": {\n    \"New\": [\n      \"new\",\n      \"assigned\",\n      \"created\"\n    ],\n    \"Pending\": [\n      \"pending\"\n    ],\n    \"Closed\": [\n      \"closed\",\n      \"resolved\"\n    ],\n    \"Work in Progress\": [\n      \"work in progress\",\n      \"in progress\",\n      \"wip\"\n    ],\n    \"Waiting User Reply\": [\n      \"waiting user reply\",\n      \"awaiting user\",\n      \"pending user\",\n      \"waiting for user\"\n    ],\n    \"On Hold\": [\n      \"on hold\",\n      \"hold\"\n    ],\n    \"Cancelled\": [\n      \"cancelled\",\n      \"canceled\"\n    ],\n    \"Other\": []\n  },\n  \"categories\": {\n    \"Onboarding\": [\n      \"onboarding\",\n      \"onboard \",\n      \"new joiner\",\n      \"joiner\"\n    ],\n    \"Offboarding\": [\n      \"offboarding\",\n      \"terminate access\",\n      \"leaver\",\n      \"termination\",\n      \"resignation\"\n    ],\n    \"Schedule\": [\n      \"forward schedule\",\n      \"preventive maintenance\",\n      \"schedule\",\n      \"scheduling\",\n      \"planned work\"\n    ],\n    \"Incident\": [\n      \"incident\",\n      \"outage\",\n      \"unavailable\",\n      \"error\",\n      \"failure\"\n    ]\n  }\n}\n",
-      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\",\"Jamie Example\"],\"System\":[\"Sam Example\"],\"Network\":[\"Chris Example\"]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"new hire\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
+      "bmc-report:config:v2": "{\"teams\":{\"EUC\":[\"Alex Example\",\"Jamie Example\"],\"System\":[\"Sam Example\"],\"Network\":[\"Chris Example\"]},\"statuses\":{\"New\":[\"new\",\"assigned\",\"created\"],\"Pending\":[\"pending\"],\"Closed\":[\"closed\",\"resolved\"],\"Work in Progress\":[\"work in progress\",\"in progress\",\"wip\"],\"Waiting User Reply\":[\"waiting user reply\",\"awaiting user\",\"pending user\",\"waiting for user\"],\"On Hold\":[\"on hold\",\"hold\"],\"Cancelled\":[\"cancelled\",\"canceled\"],\"Other\":[]},\"categories\":{\"Onboarding\":[\"onboarding\",\"new joiner\",\"joiner\",\"onboard staff\",\"onboard user\",\"onboard new staff\",\"onboard new user\"],\"Offboarding\":[\"offboarding\",\"terminate access\",\"leaver\",\"resignation\",\"staff termination\",\"user termination\",\"account termination\",\"termination of access\"],\"Schedule\":[\"forward schedule\",\"preventive maintenance\",\"schedule\",\"scheduled\",\"scheduling\",\"planned work\"],\"Incident\":[\"incident\",\"outage\",\"unavailable\",\"error\",\"failure\"]}}",
       "bmc-report:feedback:v1": "{\n  \"EUC\": 2,\n  \"System\": 0,\n  \"Network\": 1\n}\n",
       "bmc-report:theme:v1": "light"
     }

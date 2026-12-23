@@ -32,7 +32,7 @@ export const defaultConfig: AppConfig = {
   },
   categories: {
     // Whole words and phrases (B36). "onboard" and "termination" alone also describe laptops and cables.
-    Onboarding: ['onboarding', 'new joiner', 'joiner', 'new hire', 'onboard staff', 'onboard user', 'onboard new staff', 'onboard new user'],
+    Onboarding: ['onboarding', 'new joiner', 'joiner', 'onboard staff', 'onboard user', 'onboard new staff', 'onboard new user'],
     Offboarding: ['offboarding', 'terminate access', 'leaver', 'resignation', 'staff termination', 'user termination', 'account termination', 'termination of access'],
     Schedule: ['forward schedule', 'preventive maintenance', 'schedule', 'scheduled', 'scheduling', 'planned work'],
     Incident: ['incident', 'outage', 'unavailable', 'error', 'failure'],
