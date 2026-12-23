@@ -4,8 +4,8 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 ## B02 regression: the surname comes from the Last Name column — 2026-12-23 (Claude)
 
-An independent review found it in the published `e6071db`. **On `integration/unified-app` only;
-waiting for the owner's review.**
+An independent review found it in the published `e6071db`. Fixed in `5e4650c`; the owner
+reviewed the findings and approved publishing the same day ("Publish B02 correction").
 
 - **Defect:** for First John, Middle Wei, Last Tan, the requester "Wei Tan John" was a Unique
   proposal, so Confirm all could put the wrong person in BCC.
