@@ -1,0 +1,233 @@
+// WhatsApp Report browser check (audit batch 3): settings, imports and earlier files cannot change
+// the figures without a warning. B03, B04, B10 to B14, B16 and B24, on the original page and in the app.
+//   npm run build:gh-pages && npm run stage:pages
+//   NODE_PATH=<dir containing playwright> node scripts/verify-whatsapp-setup.mjs
+import assert from 'node:assert/strict';
+import { inParallel, openSite } from './lib/site.mjs';
+
+const CONFIG = 'bmc-report:config:v2';
+const STATUSES = { New: ['new', 'assigned', 'created'], Pending: ['pending', 'waiting for user'], Closed: ['closed', 'resolved'], 'Work in Progress': ['in progress'], 'Waiting User Reply': [], 'On Hold': ['on hold'], Cancelled: ['cancelled', 'canceled'], Other: [] };
+const CATEGORIES = { Onboarding: ['onboarding'], Offboarding: ['offboarding'], Schedule: ['schedule'], Incident: ['incident'] };
+const COLUMNS = { ticketId: 'Ticket ID', assignedTo: 'Assigned Engineer', status: 'Status', ticketType: 'Incident Type', summary: 'Description', createdDate: 'Submit Date', closedDate: 'Resolved Date', supportGroup: 'Assigned Group', contract: '' };
+const saved = (extra = {}) => ({ [CONFIG]: { teams: { EUC: ['Alex Example'], System: ['Sam Example'], Network: [] }, statuses: STATUSES, categories: CATEGORIES, ...extra }, 'bmc-report:column-mapping:v2': COLUMNS });
+const NOW = '2026-12-23T10:00:00+08:00';
+
+const HEAD = ['Ticket ID', 'Assigned Engineer', 'Status', 'Incident Type', 'Description', 'Submit Date', 'Resolved Date', 'Assigned Group'];
+const csv = (rows, head = HEAD) => [head, ...rows].map((r) => r.join(',')).join('\n') + '\n';
+const row = (id, status, closed = '', who = 'Alex Example') => [id, who, status, 'Incident', 'Fictional ticket', '2026-12-23', closed, 'EXAMPLE_EUC'];
+const GOOD = csv([row('INC900000001', 'Assigned'), row('INC900000002', 'Pending'), row('INC900000003', 'Resolved', '2026-12-23'), row('INC900000004', 'Pending', '', 'Sam Example')]);
+
+const site = await openSite();
+let checks = 0;
+const ok = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1; };
+const match = (text, pattern, message) => { assert.match(text, pattern, message); checks += 1; };
+
+const tools = ({ page, L }) => {
+  let uploads = 0;
+  const nav = (name) => L('.sidebar-nav').getByRole('button', { name });
+  const upload = async (body, name = `fictional-${uploads += 1}.csv`) => { if (!await L('.app-content input[type="file"]').count()) await nav('Upload Data').click(); await L('.app-content input[type="file"]').first().setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(body) }); return name; };
+  return {
+    nav,
+    upload,
+    /** Loads a file and waits until the page shows it. */
+    load: async (body) => { const name = await upload(body); await L('.status-source .status-value').getByText(name, { exact: true }).waitFor(); return name; },
+    /** [EUC on/offboarding, pending, closed, System …, Network …] */
+    counts: async () => { await nav('Dashboard').click(); return (await L('.excel-pending-table tbody td').allTextContents()).map(Number); },
+    heading: () => L('.app-content h2').first().textContent(),
+    config: () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CONFIG),
+    notices: async () => (await L('.report-notice').allInnerTexts()).join('\n'),
+    /** The message of the next browser question or alert; ok answers it. */
+    asked: async (action, answer = true) => { const wait = page.waitForEvent('dialog'); const acting = action(); const dialog = await wait; const text = dialog.message(); await (answer ? dialog.accept() : dialog.dismiss()); await acting; return text; },
+    box: (label) => L('.app-content .panel, .app-content details > div > div').filter({ has: page.locator(`label:text-is("${label}")`) }).locator('textarea'),
+  };
+};
+const jobs = [];
+const job = (name, action, storage = saved()) => { for (const target of ['standalone', 'app']) jobs.push([`${name} (${target})`, async () => {
+  const profile = await site.profile({ storage, viewport: { width: 1500, height: 1000 } });
+  const tab = await profile.open('whatsapp', target, { now: NOW });
+  await tab.L('.app-content h2').first().waitFor();
+  await action({ ...tab, ...tools(tab), profile, target });
+  assert.deepEqual(tab.errors, [], `${name}: page errors`);
+  await profile.close();
+}]); };
+
+job('B03 wrong column as Ticket ID', async ({ L, page, load, counts, heading, reload, nav, target }) => {
+  const option = (label) => L('.app-content .panel').filter({ hasText: label }).locator('select').inputValue();
+  const renamed = (from, to) => csv(GOOD.trim().split('\n').slice(1).map((l) => l.split(',')), HEAD.map((h) => (h === from ? to : h)));
+  await load(renamed('Ticket ID', 'Ticket No'));
+  match(await heading(), /Column Mapping/, 'B03: an unknown layout stops at Column Mapping');
+  ok(await option('Ticket ID'), '', 'B03: no guess for Ticket ID');
+  ok(await nav('Dashboard').isDisabled(), true, 'B03: no report without a Ticket ID column');
+  await L('.app-content .panel').filter({ hasText: 'Ticket ID' }).locator('select').selectOption('Ticket No');
+  await L('button').getByText('Save Mapping').click();
+  ok((await counts()).slice(0, 3), [0, 2, 1], 'B03: the chosen column is used');
+  await reload();
+  await load(renamed('Ticket ID', 'Ticket No'));
+  ok((await counts()).slice(0, 3), [0, 2, 1], 'B03: and remembered for that layout');
+  await load(renamed('Ticket ID', 'Contract ID+'));
+  match(await heading(), /Column Mapping/, 'B03: a contract column is not a Ticket ID');
+  await load(GOOD);
+  ok((await counts()).slice(0, 3), [0, 2, 1], 'B03: the normal export is read correctly afterwards');
+  // The sample must not leave its column names behind.
+  await nav('Upload Data').click();
+  await L('button').getByText('Load bundled sample workbook').click();
+  await L('.status-source .status-value').getByText('sample-bmc-export.xlsx').waitFor();
+  await load(csv(GOOD.trim().split('\n').slice(1).map((l) => [...l.split(','), '']), [...HEAD, 'Closed Date']));
+  ok((await counts()).slice(0, 3), [0, 2, 1], 'B03: Closed still uses Resolved Date after the sample');
+  if (target === 'app') await page.locator('.tool-tabs').waitFor();
+});
+
+job('B04 typing in the rules and alias boxes', async ({ L, load, box, config, nav, counts, asked }) => {
+  await load(GOOD);
+  await nav('Rules').click();
+  await box('Pending').focus();
+  await box('Pending').press('Control+End');
+  await box('Pending').pressSequentially('\nawaiting vendor');
+  ok(await box('Pending').inputValue(), 'pending\nwaiting for user\nawaiting vendor', 'B04: the box holds what was typed');
+  await box('Closed').focus();
+  await box('Closed').press('Control+End');
+  await box('Closed').pressSequentially(', completed');
+  await box('Closed').blur();
+  const { statuses } = await config();
+  ok([statuses.Pending, statuses.Closed], [['pending', 'waiting for user', 'awaiting vendor'], ['closed', 'resolved', 'completed']], 'B04: and is saved as separate entries');
+  ok(await box('Closed').inputValue(), 'closed\nresolved\ncompleted', 'B04: then shown one per line');
+  match(await asked(() => L('button').getByText('Reset rules to defaults').click(), false), /default/i, 'B04: the reset asks first');
+  ok((await config()).statuses.Closed.includes('completed'), true, 'B04: Cancel keeps the rules');
+  await asked(() => L('button').getByText('Reset rules to defaults').click());
+  await L('textarea').first().waitFor();
+  ok([(await config()).statuses.Closed, (await config()).teams.EUC], [['closed', 'resolved'], ['Alex Example']], 'B04: reset changes the rules, not the engineers');
+  await nav('Engineer Selection').click();
+  await L('summary').getByText('Advanced').click();
+  await box('EUC aliases').focus();
+  await box('EUC aliases').press('Control+End');
+  await box('EUC aliases').pressSequentially('\nNew Person');
+  await box('EUC aliases').blur();
+  ok((await config()).teams.EUC, ['Alex Example', 'New Person'], 'B04: aliases');
+  ok((await counts()).slice(0, 3), [0, 2, 1], 'B04: the team keeps its tickets');
+});
+
+job('B10 a file that cannot be read', async ({ L, load, upload, counts, notices, nav, page, target }) => {
+  const good = await load(GOOD);
+  await counts();
+  ok(await notices(), '', 'B10: nothing to report at first');
+  await upload('PK not a workbook', 'damaged.xlsx');
+  await L('.app-content').getByText(/could not be read|Unsupported|corrupt/i).first().waitFor();
+  await counts();
+  match(await notices(), new RegExp(`damaged\\.xlsx[^]*still uses ${good}`), 'B10: the dashboard names both files');
+  await nav('Ticket Data').click();
+  match(await notices(), /damaged\.xlsx/, 'B10: and so does Ticket Data');
+  if (target === 'app') ok(await page.locator('.app-shell').count(), 1, 'B10: the section still works');
+  await load(GOOD);
+  await counts();
+  ok(await notices(), '', 'B10: gone once a file loads');
+});
+
+job('B11 imported settings', async ({ L, load, nav, asked, config, counts, page }) => {
+  await load(GOOD);
+  const teams = (await config()).teams;
+  const choose = (name, body) => () => L('.app-content input[type="file"]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)) });
+  await nav('Configuration').click();
+  match(await asked(choose('rules.json', { statuses: { ...STATUSES, Pending: ['pending', 'from the file'] }, categories: CATEGORIES })), /Imported: status rules, category rules/, 'B11: a rules file says what it changed');
+  await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).statuses.Pending.includes('from the file'), CONFIG);
+  ok((await config()).teams, teams, 'B11: and keeps the engineers');
+  const { Cancelled, ...older } = STATUSES; assert.ok(Cancelled);
+  await asked(choose('old.json', { version: 1, config: { teams, statuses: older, categories: CATEGORIES } }));
+  ok((await counts()).slice(0, 3), [0, 2, 1], 'B11: an old backup does not break the section');
+  await nav('Configuration').click();
+  match(await asked(choose('teams.json', { EUC: ['Alex Example'], System: [], Network: [] })), /Imported: engineers \(1\)/, 'B11: a teams file');
+  match(await asked(choose('other.json', { anything: 1 })), /nothing was changed/i, 'B11: another file is refused');
+  await nav('Engineer Selection').click();
+  match(await asked(choose('export.csv', 'Ticket ID,Status\nINC900000001,Assigned\n')), /nothing was changed/i, 'B11: an unrelated CSV is refused');
+  ok((await config()).teams.EUC, ['Alex Example'], 'B11: the teams stay');
+  const list = 'team,alias\nEUC,"Pat Example"\n';
+  match(await asked(choose('teams.csv', list), false), /replace/i, 'B11: replacing engineers asks first');
+  ok((await config()).teams.EUC, ['Alex Example'], 'B11: Cancel keeps them');
+  await asked(choose('teams.csv', list));
+  await L('.app-content').getByText('Pat Example').first().waitFor();
+  ok((await config()).teams.EUC, ['Pat Example'], 'B11: OK replaces them');
+});
+
+job('B12 no Resolved Date column', async ({ load, heading, nav, L, page, target }) => {
+  await load(csv(GOOD.trim().split('\n').slice(1).map((l) => l.split(',').filter((_, i) => i !== 6)), HEAD.filter((h) => h !== 'Resolved Date')));
+  match(await heading(), /Column Mapping/, 'B12: stops at Column Mapping');
+  match(await L('.app-content').innerText(), /Required mappings missing: Closed \/ Resolved date/, 'B12: and says what is missing');
+  ok(await nav('Dashboard').isDisabled(), true, 'B12: no report');
+  if (target === 'app') ok(await page.locator('.tool-tabs').isVisible(), true, 'B12: app');
+});
+
+job('B14 details of the last report', async ({ L, page, load, counts, setNow, reload, nav }) => {
+  const generated = async () => /Generated (\d\d:\d\d)/.exec(await L('.report-image-header').innerText())[1];
+  const feedback = () => L('.feedback-control input').evaluateAll((all) => all.map((i) => i.value));
+  await load(GOOD);
+  await counts();
+  ok(await generated(), '10:00', 'B14: first report');
+  await L('.feedback-control input').first().fill('4');
+  await L('.filter-search input').fill('INC900000001');
+  await setNow('2026-12-23T14:30:00+08:00');
+  await load(GOOD);
+  await counts();
+  ok(await generated(), '14:30', 'B14: a new file has its own time');
+  ok([await L('.filter-search input').inputValue(), (await counts())[1]], ['', 2], 'B14: and starts without the old filters');
+  ok(await feedback(), ['4', '0', '0'], 'B14: feedback stays during the day');
+  await setNow('2026-12-23T15:45:00+08:00');
+  await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]);
+  ok(await generated(), '15:45', 'B14: the image shows the time it was made');
+  // The page left open until the next morning, then a reload.
+  await setNow('2026-12-24T08:00:00+08:00');
+  await L('.feedback-control input').first().and(L('[value="0"]')).waitFor();
+  ok(await feedback(), ['0', '0', '0'], 'B14: feedback starts at 0 the next day');
+  await L('.feedback-control input').nth(1).fill('3');
+  await reload();
+  await load(GOOD);
+  await nav('Dashboard').click();
+  ok(await feedback(), ['0', '3', '0'], 'B14: and is remembered that day');
+});
+
+job('B16 engineers without tickets, and an older export', async ({ load, counts, notices, setNow }) => {
+  await load(csv([row('INC900000001', 'Assigned')]));
+  await counts();
+  match(await notices(), /No tickets in this file for: Sam Example/, 'B16: the engineer is named');
+  ok(/submitted or resolved today/.test(await notices()), false, 'D3: today has activity');
+  await setNow('2026-12-24T09:00:00+08:00');
+  await load(GOOD);
+  await counts();
+  match(await notices(), /no ticket submitted or resolved today/, 'D3: an export without activity today is reported');
+  ok(/No tickets in this file for/.test(await notices()), false, 'B16: everyone has tickets now');
+});
+
+job('B24 two windows', async ({ L, load, counts, nav, box, config, profile, target }) => {
+  await load(GOOD);
+  const tab = await profile.open('whatsapp', target, { now: NOW });
+  const second = { ...tab, ...tools(tab) };
+  await second.nav('Rules').click();
+  await second.box('Closed').fill('closed\nresolved\nassigned');
+  await second.box('Closed').blur();
+  await nav('Rules').click();
+  await L('.app-content').getByText('Status normalization').waitFor();
+  ok(await box('Closed').inputValue(), 'closed\nresolved\nassigned', 'B24: the first window shows the new rule');
+  await box('Pending').fill('pending');
+  await box('Pending').blur();
+  const { statuses } = await config();
+  ok([statuses.Closed, statuses.Pending], [['closed', 'resolved', 'assigned'], ['pending']], 'B24: both changes are kept');
+  // Another window's file must not change the columns of this report.
+  await second.load(csv([['1', 'Alex Example', 'Pending', 'x', 'y', '2026-12-23', '']], ['Ticket No', 'Engineer', 'Status', 'Kind', 'Summary', 'Created', 'Closed Date']));
+  ok((await counts())[2], 1, 'B24: columns stay with the file in each window');
+  assert.deepEqual(second.errors, []);
+});
+
+for (const target of ['standalone', 'app']) jobs.push([`B24 two Survey windows (${target})`, async () => {
+  const profile = await site.profile();
+  const [first, second] = [await profile.open('survey', target), await profile.open('survey', target)];
+  const type = async (tab, id, value) => { await tab.L(id).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, value); };
+  await second.L('#draftLink').waitFor({ state: 'attached' }); await first.L('#draftLink').waitFor({ state: 'attached' });
+  await type(second, '#draftLink', 'https://example.com/new-form');
+  await type(first, '#draftSubject', 'Fictional subject');
+  const draft = () => first.F().evaluate(() => JSON.parse(localStorage.getItem('bmc-customer-survey:settings:v1')).draft);
+  ok([(await draft()).link, (await draft()).subject], ['https://example.com/new-form', 'Fictional subject'], 'B24: both Survey changes are kept');
+  ok(await first.L('#draftLink').inputValue(), 'https://example.com/new-form', 'B24: the first Survey window uses the new link');
+  assert.deepEqual([...first.errors, ...second.errors], []);
+  await profile.close();
+}]);
+
+try { await inParallel(jobs, 5); } finally { await site.close(); }
+console.log(`PASS: ${checks} WhatsApp settings and import checks (original page and in the app), and Survey settings in two windows`);

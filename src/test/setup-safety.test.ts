@@ -1,0 +1,148 @@
+// Audit batch 3 (2026-12-23): settings and imports that changed WhatsApp figures without a warning.
+// Fictional data only.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defaultColumnMapping, defaultConfig, requiredColumnKeys } from '../config/defaults'
+import { autoDetectColumns } from '../lib/import'
+import { normalizeRows } from '../lib/normalize'
+import * as report from '../lib/report'
+import * as storage from '../lib/storage'
+import type { AppConfig, ColumnMapping, RawRow } from '../types'
+
+const NORMAL = ['Ticket ID', 'Assigned Engineer', 'Status', 'Incident Type', 'Description', 'Submit Date', 'Resolved Date', 'Assigned Group', 'Contract ID+']
+const TODAY = '2026-12-23'
+
+const memory = () => {
+  const data = new Map<string, string>()
+  return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, String(v)) }, removeItem: (k: string) => { data.delete(k) }, clear: () => data.clear(), key: () => null, length: 0 }
+}
+let store = memory()
+beforeEach(() => { store = memory(); vi.stubGlobal('localStorage', store) })
+
+describe('B03 column detection', () => {
+  it('stops for the required columns unless the heading is a known name', () => {
+    const mapping = autoDetectColumns(['Ticket No', 'Incident Type', 'Contract ID+', 'Assigned Engineer', 'Status', 'Description', 'Submit Date', 'Resolved Date'])
+    expect(mapping.ticketId).toBe('')
+    expect(mapping.assignedTo).toBe('Assigned Engineer')
+    expect(autoDetectColumns(['Status Reason', 'Created Date (UTC)']).status).toBe('')
+  })
+  it('remembers only what someone picked by hand, and never over another layout', () => {
+    const other = ['Ticket No', ...NORMAL.slice(1)]
+    storage.saveConfirmedMapping({ ...autoDetectColumns(other), ticketId: 'Ticket No' }, other)
+    expect(autoDetectColumns(other, storage.loadColumnChoices()).ticketId).toBe('Ticket No')
+    expect(autoDetectColumns(NORMAL, storage.loadColumnChoices())).toEqual(autoDetectColumns(NORMAL))
+    // Confirming the normal layout keeps the choice for the other one.
+    storage.saveConfirmedMapping(autoDetectColumns(NORMAL), NORMAL)
+    expect(autoDetectColumns(other, storage.loadColumnChoices()).ticketId).toBe('Ticket No')
+  })
+  it('keeps a deliberate choice between two known names', () => {
+    const both = ['Display ID', ...NORMAL]
+    expect(autoDetectColumns(both).ticketId).toBe('Display ID')
+    storage.saveConfirmedMapping({ ...autoDetectColumns(both), ticketId: 'Ticket ID' }, both)
+    expect(autoDetectColumns(both, storage.loadColumnChoices()).ticketId).toBe('Ticket ID')
+  })
+  it('does not trust a wrong column that an older version saved by itself', () => {
+    store.setItem('bmc-report:column-mapping:v2', JSON.stringify({ ...defaultColumnMapping, ticketId: 'Contract ID+', closedDate: 'Closed Date', summary: 'Notes' }))
+    const mapping = autoDetectColumns([...NORMAL, 'Closed Date', 'Notes'], storage.loadColumnChoices())
+    expect([mapping.ticketId, mapping.closedDate]).toEqual(['Ticket ID', 'Resolved Date'])
+    expect(mapping.summary).toBe('Notes') // only a person can have picked this one
+  })
+})
+
+it('B12: the resolved date is required, as in Email Reports', () => {
+  expect(requiredColumnKeys).toContain('closedDate')
+})
+
+const columns: ColumnMapping = { ...defaultColumnMapping, ticketId: 'id', assignedTo: 'who', status: 'status', ticketType: 'type', summary: 'text', createdDate: 'created', closedDate: 'closed', supportGroup: 'group' }
+const row = (id: string, status: string, closed = '', extra: RawRow = {}): RawRow => ({ id, who: 'Alex Example', status, type: '', text: 'Fictional', created: '2026-12-01', closed, group: 'EXAMPLE_EUC', ...extra })
+const withTeams = (config: Partial<AppConfig> = {}): AppConfig => ({ ...defaultConfig, teams: { EUC: ['Alex Example'], System: ['Sam Example'], Network: [] }, ...config })
+
+describe('B13 one Closed rule for both figures', () => {
+  const rows = [row('INC900000001', 'Resolved', TODAY), row('INC900000002', 'Completed', TODAY)]
+  const count = (closed: string[]) => {
+    const metrics = report.aggregateTickets(normalizeRows(rows, columns, withTeams({ statuses: { ...defaultConfig.statuses, Closed: closed } })), TODAY)
+    return [metrics.summaryBuckets.EUC.pending, metrics.pendingClosed.EUC.closed]
+  }
+  it('default rules: an unknown status stays Pending', () => expect(count(['closed', 'resolved'])).toEqual([1, 1]))
+  it('a status added to Closed is counted as Closed, not lost', () => expect(count(['closed', 'resolved', 'completed'])).toEqual([0, 2]))
+  it('a status taken out of Closed is counted once, as Pending', () => expect(count(['closed'])).toEqual([2, 0]))
+  it('the ticket list shows the same tickets as the figure', () => {
+    const tickets = normalizeRows(rows, columns, withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['completed'] } }))
+    expect(report.closedOnReportDateTickets(tickets, TODAY).map((t) => t.id)).toEqual(['INC900000002'])
+  })
+})
+
+describe('B14 feedback numbers belong to one day', () => {
+  it('come back on the same day and start at 0 on the next', () => {
+    storage.saveFeedback({ EUC: 2, System: 0, Network: 1 }, TODAY)
+    expect(storage.loadFeedback(TODAY)).toEqual({ EUC: 2, System: 0, Network: 1 })
+    expect(storage.loadFeedback('2026-12-24')).toEqual({ EUC: 0, System: 0, Network: 0 })
+  })
+  it('numbers saved by the older version, without a date, are still read once', () => {
+    store.setItem('bmc-report:feedback:v1', JSON.stringify({ EUC: 5, System: 1, Network: 0 }))
+    expect(storage.loadFeedback(TODAY)).toEqual({ EUC: 5, System: 1, Network: 0 })
+  })
+})
+
+describe('B16 and yesterday’s export', () => {
+  const tickets = normalizeRows([row('INC900000001', 'Assigned')], columns, withTeams())
+  it('names selected engineers who have no ticket in the file', () => {
+    expect(report.engineersWithoutTickets(tickets, withTeams().teams)).toEqual(['Sam Example'])
+    expect(report.engineersWithoutTickets(tickets, { EUC: ['  alex   EXAMPLE '], System: [], Network: [] })).toEqual([])
+  })
+  it('tells whether anything happened on the report date', () => {
+    expect(report.hasActivityOn(tickets, '2026-12-01')).toBe(true)
+    expect(report.hasActivityOn(tickets, TODAY)).toBe(false)
+    expect(report.hasActivityOn(normalizeRows([row('INC900000001', 'Resolved', TODAY)], columns, withTeams()), TODAY)).toBe(true)
+  })
+})
+
+describe('B11 imported files are checked first', async () => {
+  const load = () => import('../lib/configImport')
+  const current = withTeams({ statuses: { ...defaultConfig.statuses, Pending: ['pending', 'awaiting vendor'] } })
+  it('the bundled rules file changes the rules and keeps the engineers', async () => {
+    const { readConfiguration } = await load()
+    const result = readConfiguration(JSON.stringify({ statuses: defaultConfig.statuses, categories: defaultConfig.categories }), current, TODAY)
+    expect(result.config).toEqual({ ...defaultConfig, teams: current.teams })
+    expect(result.imported).toEqual(['status rules', 'category rules'])
+  })
+  it('a teams file changes the engineers only', async () => {
+    const { readConfiguration } = await load()
+    const result = readConfiguration(JSON.stringify({ EUC: ['Pat Example'], System: [], Network: [] }), current, TODAY)
+    expect(result.config).toEqual({ ...current, teams: { EUC: ['Pat Example'], System: [], Network: [] } })
+    expect(result.imported).toEqual(['engineers (1)'])
+  })
+  it('an old backup without Cancelled is filled in', async () => {
+    const { readConfiguration } = await load()
+    const { Cancelled, ...older } = defaultConfig.statuses
+    const { config } = readConfiguration(JSON.stringify({ version: 1, config: { ...current, statuses: older } }), current, TODAY)
+    expect(config?.statuses.Cancelled).toEqual(Cancelled)
+  })
+  it('refuses files that hold no settings', async () => {
+    const { readConfiguration } = await load()
+    for (const text of ['{}', '[]', '"text"', 'null', '{"version":1,"settings":{"to":"team@example.com"}}', '{"config":"x"}', '{"EUC":"Alex Example"}', 'not json'])
+      expect(() => readConfiguration(text, current, TODAY), text).toThrow(/nothing was changed/i)
+  })
+  it('drops unknown columns and values of the wrong kind', async () => {
+    const { readConfiguration } = await load()
+    const result = readConfiguration(JSON.stringify({ columnMapping: { ticketId: 'Ticket ID', other: 'x', status: 5 }, feedback: { EUC: '3', System: 2 } }), current, TODAY)
+    expect(result.columnMapping).toEqual({ ...defaultColumnMapping, ticketId: 'Ticket ID' })
+    expect(result.feedback).toEqual({ EUC: 0, System: 2, Network: 0 })
+  })
+  it('does not bring back feedback numbers from another day', async () => {
+    const { readConfiguration } = await load()
+    const backup = (exportedAt: string) => readConfiguration(JSON.stringify({ exportedAt, config: current, feedback: { EUC: 4, System: 0, Network: 0 } }), current, TODAY).feedback
+    expect(backup(new Date(2026, 11, 22, 10).toISOString())).toBeUndefined()
+    expect(backup(new Date(2026, 11, 23, 10).toISOString())).toEqual({ EUC: 4, System: 0, Network: 0 })
+  })
+  it('an engineer list must hold teams and names', async () => {
+    const { readTeams } = await load()
+    expect(readTeams('team,alias\nEUC,"Example, Alex"\nsystem,Sam Example\n', 'teams.csv')).toEqual({ EUC: ['Example, Alex'], System: ['Sam Example'], Network: [] })
+    expect(readTeams('{"EUC":["Alex Example"]}', 'teams.json')).toEqual({ EUC: ['Alex Example'], System: [], Network: [] })
+    for (const [text, name] of [['Ticket ID,Status\nINC900000001,Assigned\n', 'export.csv'], ['', 'empty.csv'], ['{"a":1}', 'x.json'], ['[1]', 'x.json'], ['{"EUC":"Alex"}', 'x.json']])
+      expect(() => readTeams(text, name), name + text).toThrow(/nothing was changed/i)
+  })
+  it('a cancelled status moved into Closed stays there after a reload', () => {
+    storage.saveConfig(withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['closed', 'resolved', 'cancelled'], Cancelled: ['canceled'] } }))
+    expect(storage.loadConfig().statuses.Closed).toEqual(['closed', 'resolved', 'cancelled'])
+  })
+})

@@ -35,10 +35,12 @@ export async function openSite({ hold } = {}) {
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await playwright.chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
 
-  /** One browser profile: pages opened in it share saved settings, as two windows do. */
-  const profile = async (options = {}) => {
+  /** One browser profile: pages opened in it share saved settings, as two windows do.
+   *  storage: settings saved before the first page opens. */
+  const profile = async ({ storage, ...options } = {}) => {
     const context = await browser.newContext({ acceptDownloads: true, timezoneId: 'Asia/Singapore', ...options });
     await context.route((u) => !u.href.startsWith(origin) && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), (route) => route.abort());
+    if (storage) await context.addInitScript((entries) => { if (localStorage.getItem('check-seeded')) return; localStorage.setItem('check-seeded', '1'); for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, JSON.stringify(value)); }, storage);
     /** target: 'app' or 'standalone'. now: a fixed clock, as an ISO time. */
     const open = async (section, target = 'standalone', { now, query = '' } = {}) => {
       const { hash, page: path, frame, part } = SECTIONS[section];
