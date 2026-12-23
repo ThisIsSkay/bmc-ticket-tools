@@ -35,11 +35,16 @@ export function exportGuard({tickets = [], contracts = null, hasContractColumn =
   if (Array.isArray(contracts) && contracts.length === 0) return {block: EMPTY_SCOPE_MESSAGE, confirm: null};
   if (mode === 'monthly' && dayNumber(asAt) === null) return {block: 'Choose the monthly reporting date.', confirm: null};
   if (mode !== 'daily' && scopeError) return {block: scopeError, confirm: null};
-  if (contracts !== null && hasContractColumn) return {block: null, confirm: null};
   const summary = contractSummary(tickets);
+  // B33: ticking every contract by hand mixes customers just as All contracts does.
+  const everyContract = Array.isArray(contracts) && dedupeTickets(tickets).every(ticket => !ticket.contract || contracts.includes(ticket.contract))
+    && (summary.contracts > 1 || (summary.contracts > 0 && summary.blank > 0 && contracts.includes('')));
+  if (contracts !== null && hasContractColumn && !everyContract) return {block: null, confirm: null};
+  const blank = summary.blank && (contracts === null || contracts.includes('')) ? `, plus ${summary.blank} ticket${summary.blank === 1 ? '' : 's'} with no contract` : '';
   const scope = !hasContractColumn
     ? 'Contracts: this export has no Contract column, so tickets cannot be limited to one customer.'
-    : `Contracts: All contracts (${summary.contracts} in this export${summary.blank ? `, plus ${summary.blank} ticket${summary.blank === 1 ? '' : 's'} with no contract` : ''}).`;
+    : contracts === null ? `Contracts: All contracts (${summary.contracts} in this export${blank}).`
+    : `Contracts: every contract in this export is selected (${summary.contracts}${blank}).`;
   const recipients = String(to || '').trim() || '(not configured)';
   const confirm = [
     'Check the customer scope before exporting.',

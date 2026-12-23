@@ -81,7 +81,7 @@ export function draftProblem({recipients = [], customers = [], to = '', subject 
 export function messageText(message, link) {
   const text = String(message ?? '').replace(/\r\n?/g, '\n');
   const url = String(link ?? '').trim();
-  if (text.includes('{link}')) return text.replaceAll('{link}', url);
+  if (text.includes('{link}')) return text.replaceAll('{link}', () => url); // a function: $& in a link is just text (B34)
   return url ? text.replace(/\s*$/, '') + '\n\n' + url : text;
 }
 
@@ -92,7 +92,7 @@ export function messageHtml(message, link, subject = '') {
   let text = String(message ?? '').replace(/\r\n?/g, '\n');
   if (!text.includes('{link}') && url) text = text.replace(/\s*$/, '') + '\n\n{link}';
   const paragraphs = text.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean)
-    .map((block) => `<p style="margin:0 0 14px 0;${F}font-size:14px;line-height:21px;color:#1F2933;">${escapeHtml(block).replaceAll('{link}', anchor).replace(/\n/g, '<br />')}</p>`);
+    .map((block) => `<p style="margin:0 0 14px 0;${F}font-size:14px;line-height:21px;color:#1F2933;">${escapeHtml(block).replaceAll('{link}', () => anchor).replace(/\n/g, '<br />')}</p>`);
   return `<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>${escapeHtml(subject)}</title></head><body style="margin:0;padding:0;background-color:#FFFFFF;"><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;border-collapse:collapse;"><tbody><tr><td style="padding:16px 24px;${F}font-size:14px;line-height:21px;color:#1F2933;">${paragraphs.join('')}</td></tr></tbody></table></body></html>`;
 }
 

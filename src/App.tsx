@@ -71,6 +71,8 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const [error, setError] = useState('')
   // B10 (2026-12-23): a file that could not be read while an earlier report is still on screen.
   const [failed, setFailed] = useState<{ name: string; reason: string } | null>(null)
+  // B35: the file being read now. Until it is loaded the report on screen is the earlier one.
+  const [reading, setReading] = useState('')
   // Counts every import attempt, so the unified app hears back even when the same file is loaded again.
   const [importCount, setImportCount] = useState(0)
   // CX-6 (2026-12-15): only the newest file chosen may load; a slower, older read is dropped.
@@ -147,6 +149,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const openFile = async (file: File) => {
     const seq = ++importSeq.current
     setError('')
+    setReading(file.name)
     try {
       const [next, sig] = await Promise.all([parseWorkbookFile(file), fileSignature(file)])
       if (seq !== importSeq.current) return
@@ -161,6 +164,8 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       setFailed({ name: file.name, reason })
       setScreen('upload')
       setImportCount((n) => n + 1)
+    } finally {
+      if (seq === importSeq.current) setReading('')
     }
   }
 
@@ -195,6 +200,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const loadSample = async (directToDashboard = false) => {
     const seq = ++importSeq.current
     setError('')
+    setReading('sample-bmc-export.xlsx')
     try {
       const response = await fetch(`${import.meta.env.BASE_URL}sample-bmc-export.xlsx`)
       if (!response.ok) throw new Error('Bundled sample workbook could not be loaded.')
@@ -211,8 +217,11 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       if (directToDashboard) setScreen('dashboard')
       else setScreen('columns')
     } catch (err) {
+      if (seq !== importSeq.current) return // B32: a file chosen meanwhile stays
       setError(err instanceof Error ? err.message : 'Sample data could not be loaded.')
       setScreen('upload')
+    } finally {
+      if (seq === importSeq.current) setReading('')
     }
   }
 
@@ -360,7 +369,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
           {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={setColumnMapping} onContinue={saveMappingAndContinue} />}
           {screen === 'teams' && <TeamMappingScreen config={config} tickets={tickets} onConfig={setConfig} onContinue={() => setScreen('rules')} />}
           {screen === 'rules' && <RulesScreen config={config} onConfig={setConfig} onContinue={() => setScreen(hasData ? 'dashboard' : 'upload')} />}
-          {screen === 'dashboard' && <DashboardScreen tickets={tickets} filters={filters} onFilters={setFilters} feedback={feedback} onFeedback={setFeedback} validation={validation} fileName={fileName} teamMapping={config.teams} />}
+          {screen === 'dashboard' && <DashboardScreen tickets={tickets} filters={filters} onFilters={setFilters} feedback={feedback} onFeedback={setFeedback} validation={validation} fileName={fileName} reading={reading} teamMapping={config.teams} />}
           {screen === 'details' && <DetailScreen tickets={tickets} filters={filters} rawHeaders={headers} />}
           {screen === 'config' && <ConfigScreen config={config} columnMapping={columnMapping} feedback={feedback} onImport={importSettings} />}
         </main>

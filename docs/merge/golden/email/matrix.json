@@ -5,7 +5,7 @@
       "sha256": "85aaee3b8c0da893b37b456ec24885e40dc27942c39340765d81b0a6a5035db6"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -24,7 +24,7 @@
       "sha256": "5503cadc9d17e4b472d63881006aa51235cd611a5004bd9d46fbe716e9b5cdf0"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -43,7 +43,7 @@
       "sha256": "99c74d37ee57ffade17931b734d3b2d06d682243c9ffc42ea3f2a348c77011ef"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -62,7 +62,7 @@
       "sha256": "9d834cfe62af294a59b80c89a6715fe1ef4efa2993bc12fd4f15dda9f2e2e32e"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -81,7 +81,7 @@
       "sha256": "e3b45c26b01c235fa8bdf5c3846f447c0c92893aeb06a2cb9244e5ca0970dbe7"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Daily activity · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 5 created, 2 closed/resolved, 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -100,7 +100,7 @@
       "sha256": "42abbc3516d0bc41dc1aa5ff06fcdc6c0fb33e3253548a6cd161a127fadb27c9"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Monthly pending tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -114,7 +114,7 @@
     },
     "workbook": {
       "bytes": 13006,
-      "sha256": "d1ab96abc5c00f9957d7ab724fa8addea72af8c0d3d0353c60fb0d5912a0cb89"
+      "sha256": "e0907c17042532576362fef9fb318f69224996680e2f8cfbe8dafb2033bcf257"
     }
   },
   "contract-multi/hostile/monthly/B": {
@@ -123,7 +123,7 @@
       "sha256": "34ba2212e29d572cd40757ebce29f780f37e2d6a47542608a15ad3c1ddd32fbc"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Monthly pending tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -137,7 +137,7 @@
     },
     "workbook": {
       "bytes": 13006,
-      "sha256": "d1ab96abc5c00f9957d7ab724fa8addea72af8c0d3d0353c60fb0d5912a0cb89"
+      "sha256": "e0907c17042532576362fef9fb318f69224996680e2f8cfbe8dafb2033bcf257"
     }
   },
   "contract-multi/hostile/monthly/C": {
@@ -146,7 +146,7 @@
       "sha256": "6ccd89a3b38786a7b009bb90d2c26e1185ad1f2f608621d5172aca6bd2037669"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Monthly pending tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -160,7 +160,7 @@
     },
     "workbook": {
       "bytes": 13006,
-      "sha256": "d1ab96abc5c00f9957d7ab724fa8addea72af8c0d3d0353c60fb0d5912a0cb89"
+      "sha256": "e0907c17042532576362fef9fb318f69224996680e2f8cfbe8dafb2033bcf257"
     }
   },
   "contract-multi/hostile/monthly/D": {
@@ -169,7 +169,7 @@
       "sha256": "279465f40b3dece67856b51f895426e8085582c9cbb711ac5ddd30363c78ff70"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Monthly pending tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -183,7 +183,7 @@
     },
     "workbook": {
       "bytes": 13006,
-      "sha256": "d1ab96abc5c00f9957d7ab724fa8addea72af8c0d3d0353c60fb0d5912a0cb89"
+      "sha256": "e0907c17042532576362fef9fb318f69224996680e2f8cfbe8dafb2033bcf257"
     }
   },
   "contract-multi/hostile/pending/A": {
@@ -192,7 +192,7 @@
       "sha256": "e50ec9f4315a9e61a28bc2f143784a056a6e8c08828d3fe43335d7d1a61b2989"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Outstanding tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -206,7 +206,7 @@
     },
     "workbook": {
       "bytes": 12988,
-      "sha256": "2751fecb3b5dd409aed1bc3a80a5d18e01362b5935fcd67a113bf8fd6a13d99f"
+      "sha256": "9448324552ae3cec8e4b3f84e19543c550079e51cd92458d1aba154dcfba19e7"
     }
   },
   "contract-multi/hostile/pending/B": {
@@ -215,7 +215,7 @@
       "sha256": "82c561f547d7b51e23fef983e60c97b920dd95f7950c359ec6ae4eccc32cdab3"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Outstanding tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -229,7 +229,7 @@
     },
     "workbook": {
       "bytes": 12988,
-      "sha256": "2751fecb3b5dd409aed1bc3a80a5d18e01362b5935fcd67a113bf8fd6a13d99f"
+      "sha256": "9448324552ae3cec8e4b3f84e19543c550079e51cd92458d1aba154dcfba19e7"
     }
   },
   "contract-multi/hostile/pending/C": {
@@ -238,7 +238,7 @@
       "sha256": "fa15e764d96473951b11cf7ae4489414b1ea52a3b93df9ee9df43afe75eb456d"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Outstanding tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -252,7 +252,7 @@
     },
     "workbook": {
       "bytes": 12988,
-      "sha256": "2751fecb3b5dd409aed1bc3a80a5d18e01362b5935fcd67a113bf8fd6a13d99f"
+      "sha256": "9448324552ae3cec8e4b3f84e19543c550079e51cd92458d1aba154dcfba19e7"
     }
   },
   "contract-multi/hostile/pending/D": {
@@ -261,7 +261,7 @@
       "sha256": "c7853e016f075193feca4b49c7b921a4ddc599ec0c6e251fa1a01bd1d1d3b534"
     },
     "guards": {
-      "confirm": null,
+      "confirm": "Check the customer scope before exporting.\n\nReport: Outstanding tickets · 2026-11-10\nContracts: every contract in this export is selected (2).\nTo: team@example.com; lead@example.net\nTickets in this email: 7 outstanding.\n\nSelect OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.",
       "exportBlocked": null,
       "workbookBlocked": null
     },
@@ -275,7 +275,7 @@
     },
     "workbook": {
       "bytes": 12988,
-      "sha256": "2751fecb3b5dd409aed1bc3a80a5d18e01362b5935fcd67a113bf8fd6a13d99f"
+      "sha256": "9448324552ae3cec8e4b3f84e19543c550079e51cd92458d1aba154dcfba19e7"
     }
   },
   "contract-multi/sample/daily/A": {
@@ -900,7 +900,7 @@
     },
     "workbook": {
       "bytes": 10444,
-      "sha256": "87caeba5b8e52ce7853a5c119114fb3aaa8256a473f660b06aa3fbebf400347d"
+      "sha256": "5cc4496cb4c542b72dc2b300192827f0d2b06cf184b349c3200776874c8db4f2"
     }
   },
   "contract-single/hostile/monthly/B": {
@@ -923,7 +923,7 @@
     },
     "workbook": {
       "bytes": 10444,
-      "sha256": "87caeba5b8e52ce7853a5c119114fb3aaa8256a473f660b06aa3fbebf400347d"
+      "sha256": "5cc4496cb4c542b72dc2b300192827f0d2b06cf184b349c3200776874c8db4f2"
     }
   },
   "contract-single/hostile/monthly/C": {
@@ -946,7 +946,7 @@
     },
     "workbook": {
       "bytes": 10444,
-      "sha256": "87caeba5b8e52ce7853a5c119114fb3aaa8256a473f660b06aa3fbebf400347d"
+      "sha256": "5cc4496cb4c542b72dc2b300192827f0d2b06cf184b349c3200776874c8db4f2"
     }
   },
   "contract-single/hostile/monthly/D": {
@@ -969,7 +969,7 @@
     },
     "workbook": {
       "bytes": 10444,
-      "sha256": "87caeba5b8e52ce7853a5c119114fb3aaa8256a473f660b06aa3fbebf400347d"
+      "sha256": "5cc4496cb4c542b72dc2b300192827f0d2b06cf184b349c3200776874c8db4f2"
     }
   },
   "contract-single/hostile/pending/A": {
@@ -992,7 +992,7 @@
     },
     "workbook": {
       "bytes": 10426,
-      "sha256": "7af6507f8c64c22770a780b1420624fb5cb4bdfcffc8272aaae8bbc143c2cfa3"
+      "sha256": "e23dbf5b56f9131f896ed05a0d8d27c3f00467ae9357cdfe0f3604aa9fdbfedd"
     }
   },
   "contract-single/hostile/pending/B": {
@@ -1015,7 +1015,7 @@
     },
     "workbook": {
       "bytes": 10426,
-      "sha256": "7af6507f8c64c22770a780b1420624fb5cb4bdfcffc8272aaae8bbc143c2cfa3"
+      "sha256": "e23dbf5b56f9131f896ed05a0d8d27c3f00467ae9357cdfe0f3604aa9fdbfedd"
     }
   },
   "contract-single/hostile/pending/C": {
@@ -1038,7 +1038,7 @@
     },
     "workbook": {
       "bytes": 10426,
-      "sha256": "7af6507f8c64c22770a780b1420624fb5cb4bdfcffc8272aaae8bbc143c2cfa3"
+      "sha256": "e23dbf5b56f9131f896ed05a0d8d27c3f00467ae9357cdfe0f3604aa9fdbfedd"
     }
   },
   "contract-single/hostile/pending/D": {
@@ -1061,7 +1061,7 @@
     },
     "workbook": {
       "bytes": 10426,
-      "sha256": "7af6507f8c64c22770a780b1420624fb5cb4bdfcffc8272aaae8bbc143c2cfa3"
+      "sha256": "e23dbf5b56f9131f896ed05a0d8d27c3f00467ae9357cdfe0f3604aa9fdbfedd"
     }
   },
   "contract-single/sample/daily/A": {
@@ -1348,7 +1348,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "core/hostile/monthly/B": {
@@ -1371,7 +1371,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "core/hostile/monthly/C": {
@@ -1394,7 +1394,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "core/hostile/monthly/D": {
@@ -1417,7 +1417,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "core/hostile/pending/A": {
@@ -1440,7 +1440,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "core/hostile/pending/B": {
@@ -1463,7 +1463,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "core/hostile/pending/C": {
@@ -1486,7 +1486,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "core/hostile/pending/D": {
@@ -1509,7 +1509,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "core/sample/daily/A": {
@@ -1627,7 +1627,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "core/sample/monthly/B": {
@@ -1650,7 +1650,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "core/sample/monthly/C": {
@@ -1673,7 +1673,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "core/sample/monthly/D": {
@@ -1696,7 +1696,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "core/sample/pending/A": {
@@ -1719,7 +1719,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "core/sample/pending/B": {
@@ -1742,7 +1742,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "core/sample/pending/C": {
@@ -1765,7 +1765,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "core/sample/pending/D": {
@@ -1788,7 +1788,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "events-included/hostile/daily/A": {
@@ -1906,7 +1906,7 @@
     },
     "workbook": {
       "bytes": 15990,
-      "sha256": "74eb21a9f7f410831c135efa4f6187bb25951ee5a681413603c1dd0fbdd00593"
+      "sha256": "24357be859f48a7fc045338d66d2e83411f980db0595233dc4fd9cb4250c3984"
     }
   },
   "events-included/hostile/monthly/B": {
@@ -1929,7 +1929,7 @@
     },
     "workbook": {
       "bytes": 15990,
-      "sha256": "74eb21a9f7f410831c135efa4f6187bb25951ee5a681413603c1dd0fbdd00593"
+      "sha256": "24357be859f48a7fc045338d66d2e83411f980db0595233dc4fd9cb4250c3984"
     }
   },
   "events-included/hostile/monthly/C": {
@@ -1952,7 +1952,7 @@
     },
     "workbook": {
       "bytes": 15990,
-      "sha256": "74eb21a9f7f410831c135efa4f6187bb25951ee5a681413603c1dd0fbdd00593"
+      "sha256": "24357be859f48a7fc045338d66d2e83411f980db0595233dc4fd9cb4250c3984"
     }
   },
   "events-included/hostile/monthly/D": {
@@ -1975,7 +1975,7 @@
     },
     "workbook": {
       "bytes": 15990,
-      "sha256": "74eb21a9f7f410831c135efa4f6187bb25951ee5a681413603c1dd0fbdd00593"
+      "sha256": "24357be859f48a7fc045338d66d2e83411f980db0595233dc4fd9cb4250c3984"
     }
   },
   "events-included/hostile/pending/A": {
@@ -1998,7 +1998,7 @@
     },
     "workbook": {
       "bytes": 15972,
-      "sha256": "8f59230bb2fb04cc776351984698bbe2842de2f77d45e32f60b82651cc833e31"
+      "sha256": "772320d23d37058b573cd787e34fa320b05178f6a50cb006867a6709d21b2fbc"
     }
   },
   "events-included/hostile/pending/B": {
@@ -2021,7 +2021,7 @@
     },
     "workbook": {
       "bytes": 15972,
-      "sha256": "8f59230bb2fb04cc776351984698bbe2842de2f77d45e32f60b82651cc833e31"
+      "sha256": "772320d23d37058b573cd787e34fa320b05178f6a50cb006867a6709d21b2fbc"
     }
   },
   "events-included/hostile/pending/C": {
@@ -2044,7 +2044,7 @@
     },
     "workbook": {
       "bytes": 15972,
-      "sha256": "8f59230bb2fb04cc776351984698bbe2842de2f77d45e32f60b82651cc833e31"
+      "sha256": "772320d23d37058b573cd787e34fa320b05178f6a50cb006867a6709d21b2fbc"
     }
   },
   "events-included/hostile/pending/D": {
@@ -2067,7 +2067,7 @@
     },
     "workbook": {
       "bytes": 15972,
-      "sha256": "8f59230bb2fb04cc776351984698bbe2842de2f77d45e32f60b82651cc833e31"
+      "sha256": "772320d23d37058b573cd787e34fa320b05178f6a50cb006867a6709d21b2fbc"
     }
   },
   "events-included/sample/daily/A": {
@@ -2185,7 +2185,7 @@
     },
     "workbook": {
       "bytes": 10735,
-      "sha256": "f702aaba1e1e015330e084522ad6118287a44c424d2ed8c7fe8ff8dfe8b54195"
+      "sha256": "2b508ea606ca083d971e3e92f2fe7aab0e445ae7213be3d029176eee0cd376b6"
     }
   },
   "events-included/sample/monthly/B": {
@@ -2208,7 +2208,7 @@
     },
     "workbook": {
       "bytes": 10735,
-      "sha256": "f702aaba1e1e015330e084522ad6118287a44c424d2ed8c7fe8ff8dfe8b54195"
+      "sha256": "2b508ea606ca083d971e3e92f2fe7aab0e445ae7213be3d029176eee0cd376b6"
     }
   },
   "events-included/sample/monthly/C": {
@@ -2231,7 +2231,7 @@
     },
     "workbook": {
       "bytes": 10735,
-      "sha256": "f702aaba1e1e015330e084522ad6118287a44c424d2ed8c7fe8ff8dfe8b54195"
+      "sha256": "2b508ea606ca083d971e3e92f2fe7aab0e445ae7213be3d029176eee0cd376b6"
     }
   },
   "events-included/sample/monthly/D": {
@@ -2254,7 +2254,7 @@
     },
     "workbook": {
       "bytes": 10735,
-      "sha256": "f702aaba1e1e015330e084522ad6118287a44c424d2ed8c7fe8ff8dfe8b54195"
+      "sha256": "2b508ea606ca083d971e3e92f2fe7aab0e445ae7213be3d029176eee0cd376b6"
     }
   },
   "events-included/sample/pending/A": {
@@ -2277,7 +2277,7 @@
     },
     "workbook": {
       "bytes": 10717,
-      "sha256": "0f8b31ee51c0a83f3ef1d783fc457bf53e4af2e217f562f77d67bdebb107fe79"
+      "sha256": "f6b94b0f0b1ab63a12ab005c7d0710576b832abba581022af7ba504980a63d35"
     }
   },
   "events-included/sample/pending/B": {
@@ -2300,7 +2300,7 @@
     },
     "workbook": {
       "bytes": 10717,
-      "sha256": "0f8b31ee51c0a83f3ef1d783fc457bf53e4af2e217f562f77d67bdebb107fe79"
+      "sha256": "f6b94b0f0b1ab63a12ab005c7d0710576b832abba581022af7ba504980a63d35"
     }
   },
   "events-included/sample/pending/C": {
@@ -2323,7 +2323,7 @@
     },
     "workbook": {
       "bytes": 10717,
-      "sha256": "0f8b31ee51c0a83f3ef1d783fc457bf53e4af2e217f562f77d67bdebb107fe79"
+      "sha256": "f6b94b0f0b1ab63a12ab005c7d0710576b832abba581022af7ba504980a63d35"
     }
   },
   "events-included/sample/pending/D": {
@@ -2346,7 +2346,7 @@
     },
     "workbook": {
       "bytes": 10717,
-      "sha256": "0f8b31ee51c0a83f3ef1d783fc457bf53e4af2e217f562f77d67bdebb107fe79"
+      "sha256": "f6b94b0f0b1ab63a12ab005c7d0710576b832abba581022af7ba504980a63d35"
     }
   },
   "group-filter/hostile/daily/A": {
@@ -2464,7 +2464,7 @@
     },
     "workbook": {
       "bytes": 9761,
-      "sha256": "45c3165572e348ab9b98c928a1f175aa8c74c41bf31570e1b59d59029b6f10a0"
+      "sha256": "72aad73808feecd1cf143cfd19d3b51d1a42b05c5f47593c3b6e1ad7acb66d19"
     }
   },
   "group-filter/hostile/monthly/B": {
@@ -2487,7 +2487,7 @@
     },
     "workbook": {
       "bytes": 9761,
-      "sha256": "45c3165572e348ab9b98c928a1f175aa8c74c41bf31570e1b59d59029b6f10a0"
+      "sha256": "72aad73808feecd1cf143cfd19d3b51d1a42b05c5f47593c3b6e1ad7acb66d19"
     }
   },
   "group-filter/hostile/monthly/C": {
@@ -2510,7 +2510,7 @@
     },
     "workbook": {
       "bytes": 9761,
-      "sha256": "45c3165572e348ab9b98c928a1f175aa8c74c41bf31570e1b59d59029b6f10a0"
+      "sha256": "72aad73808feecd1cf143cfd19d3b51d1a42b05c5f47593c3b6e1ad7acb66d19"
     }
   },
   "group-filter/hostile/monthly/D": {
@@ -2533,7 +2533,7 @@
     },
     "workbook": {
       "bytes": 9761,
-      "sha256": "45c3165572e348ab9b98c928a1f175aa8c74c41bf31570e1b59d59029b6f10a0"
+      "sha256": "72aad73808feecd1cf143cfd19d3b51d1a42b05c5f47593c3b6e1ad7acb66d19"
     }
   },
   "group-filter/hostile/pending/A": {
@@ -2556,7 +2556,7 @@
     },
     "workbook": {
       "bytes": 9743,
-      "sha256": "f00a42c1d214948682b213bee5589b811c893ea74fbad9e917b37d6edf433684"
+      "sha256": "ca4a7859ec45b8dfddb1d324e1dacd1a80e135daea7e2fe7c7c2539735ada0c0"
     }
   },
   "group-filter/hostile/pending/B": {
@@ -2579,7 +2579,7 @@
     },
     "workbook": {
       "bytes": 9743,
-      "sha256": "f00a42c1d214948682b213bee5589b811c893ea74fbad9e917b37d6edf433684"
+      "sha256": "ca4a7859ec45b8dfddb1d324e1dacd1a80e135daea7e2fe7c7c2539735ada0c0"
     }
   },
   "group-filter/hostile/pending/C": {
@@ -2602,7 +2602,7 @@
     },
     "workbook": {
       "bytes": 9743,
-      "sha256": "f00a42c1d214948682b213bee5589b811c893ea74fbad9e917b37d6edf433684"
+      "sha256": "ca4a7859ec45b8dfddb1d324e1dacd1a80e135daea7e2fe7c7c2539735ada0c0"
     }
   },
   "group-filter/hostile/pending/D": {
@@ -2625,7 +2625,7 @@
     },
     "workbook": {
       "bytes": 9743,
-      "sha256": "f00a42c1d214948682b213bee5589b811c893ea74fbad9e917b37d6edf433684"
+      "sha256": "ca4a7859ec45b8dfddb1d324e1dacd1a80e135daea7e2fe7c7c2539735ada0c0"
     }
   },
   "group-filter/sample/daily/A": {
@@ -3022,7 +3022,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "2c6f8f962d359bf3ee8a22e1947aa512080cef57d658e76a616a65a2a59ef51b"
+      "sha256": "f86cd8382d5082507e56457321a47f7ad6fa1e2da94fbf50d6f52d41ad45b8cc"
     }
   },
   "grouped-newest/hostile/monthly/B": {
@@ -3045,7 +3045,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "2c6f8f962d359bf3ee8a22e1947aa512080cef57d658e76a616a65a2a59ef51b"
+      "sha256": "f86cd8382d5082507e56457321a47f7ad6fa1e2da94fbf50d6f52d41ad45b8cc"
     }
   },
   "grouped-newest/hostile/monthly/C": {
@@ -3068,7 +3068,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "2c6f8f962d359bf3ee8a22e1947aa512080cef57d658e76a616a65a2a59ef51b"
+      "sha256": "f86cd8382d5082507e56457321a47f7ad6fa1e2da94fbf50d6f52d41ad45b8cc"
     }
   },
   "grouped-newest/hostile/monthly/D": {
@@ -3091,7 +3091,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "2c6f8f962d359bf3ee8a22e1947aa512080cef57d658e76a616a65a2a59ef51b"
+      "sha256": "f86cd8382d5082507e56457321a47f7ad6fa1e2da94fbf50d6f52d41ad45b8cc"
     }
   },
   "grouped-newest/hostile/pending/A": {
@@ -3114,7 +3114,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "f40ae1aa614d1ee6d75ca793a7cced6b5499924ac506ce97e1140b790a1493e9"
+      "sha256": "6b609c1bf72b8410caafd76c954f77f8c9a8ab1838f6565f6b8d99c7ee414995"
     }
   },
   "grouped-newest/hostile/pending/B": {
@@ -3137,7 +3137,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "f40ae1aa614d1ee6d75ca793a7cced6b5499924ac506ce97e1140b790a1493e9"
+      "sha256": "6b609c1bf72b8410caafd76c954f77f8c9a8ab1838f6565f6b8d99c7ee414995"
     }
   },
   "grouped-newest/hostile/pending/C": {
@@ -3160,7 +3160,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "f40ae1aa614d1ee6d75ca793a7cced6b5499924ac506ce97e1140b790a1493e9"
+      "sha256": "6b609c1bf72b8410caafd76c954f77f8c9a8ab1838f6565f6b8d99c7ee414995"
     }
   },
   "grouped-newest/hostile/pending/D": {
@@ -3183,7 +3183,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "f40ae1aa614d1ee6d75ca793a7cced6b5499924ac506ce97e1140b790a1493e9"
+      "sha256": "6b609c1bf72b8410caafd76c954f77f8c9a8ab1838f6565f6b8d99c7ee414995"
     }
   },
   "grouped-newest/sample/daily/A": {
@@ -3301,7 +3301,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "855aa447f22f0e7723292c80ceb714f88babbb892bd0d8c4e9e34c24f58fc5fd"
+      "sha256": "0012a5f7f0af85d9f23897334f333832c237b4567bdde5d48dbc28b440e86dc0"
     }
   },
   "grouped-newest/sample/monthly/B": {
@@ -3324,7 +3324,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "855aa447f22f0e7723292c80ceb714f88babbb892bd0d8c4e9e34c24f58fc5fd"
+      "sha256": "0012a5f7f0af85d9f23897334f333832c237b4567bdde5d48dbc28b440e86dc0"
     }
   },
   "grouped-newest/sample/monthly/C": {
@@ -3347,7 +3347,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "855aa447f22f0e7723292c80ceb714f88babbb892bd0d8c4e9e34c24f58fc5fd"
+      "sha256": "0012a5f7f0af85d9f23897334f333832c237b4567bdde5d48dbc28b440e86dc0"
     }
   },
   "grouped-newest/sample/monthly/D": {
@@ -3370,7 +3370,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "855aa447f22f0e7723292c80ceb714f88babbb892bd0d8c4e9e34c24f58fc5fd"
+      "sha256": "0012a5f7f0af85d9f23897334f333832c237b4567bdde5d48dbc28b440e86dc0"
     }
   },
   "grouped-newest/sample/pending/A": {
@@ -3393,7 +3393,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "ac8ac0433860429df2bd776be224ad9bc0b6fcda6cf6eb6c6cfbf88af24ef49d"
+      "sha256": "c109bb99bba5bd42252e2b221e963db4d33074b66b3c4e39b6992aff0f646f2d"
     }
   },
   "grouped-newest/sample/pending/B": {
@@ -3416,7 +3416,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "ac8ac0433860429df2bd776be224ad9bc0b6fcda6cf6eb6c6cfbf88af24ef49d"
+      "sha256": "c109bb99bba5bd42252e2b221e963db4d33074b66b3c4e39b6992aff0f646f2d"
     }
   },
   "grouped-newest/sample/pending/C": {
@@ -3439,7 +3439,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "ac8ac0433860429df2bd776be224ad9bc0b6fcda6cf6eb6c6cfbf88af24ef49d"
+      "sha256": "c109bb99bba5bd42252e2b221e963db4d33074b66b3c4e39b6992aff0f646f2d"
     }
   },
   "grouped-newest/sample/pending/D": {
@@ -3462,7 +3462,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "ac8ac0433860429df2bd776be224ad9bc0b6fcda6cf6eb6c6cfbf88af24ef49d"
+      "sha256": "c109bb99bba5bd42252e2b221e963db4d33074b66b3c4e39b6992aff0f646f2d"
     }
   },
   "grouped-oldest/hostile/daily/A": {
@@ -3580,7 +3580,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "bbf06e772ac5201726b6f5695e5a5416ecbb8a75e20f60ced4c6bc0106231aa2"
+      "sha256": "9d0ac2650621338c98d974dee16d1607677ba3dcbe2634a18bffd077abfbfe02"
     }
   },
   "grouped-oldest/hostile/monthly/B": {
@@ -3603,7 +3603,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "bbf06e772ac5201726b6f5695e5a5416ecbb8a75e20f60ced4c6bc0106231aa2"
+      "sha256": "9d0ac2650621338c98d974dee16d1607677ba3dcbe2634a18bffd077abfbfe02"
     }
   },
   "grouped-oldest/hostile/monthly/C": {
@@ -3626,7 +3626,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "bbf06e772ac5201726b6f5695e5a5416ecbb8a75e20f60ced4c6bc0106231aa2"
+      "sha256": "9d0ac2650621338c98d974dee16d1607677ba3dcbe2634a18bffd077abfbfe02"
     }
   },
   "grouped-oldest/hostile/monthly/D": {
@@ -3649,7 +3649,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "bbf06e772ac5201726b6f5695e5a5416ecbb8a75e20f60ced4c6bc0106231aa2"
+      "sha256": "9d0ac2650621338c98d974dee16d1607677ba3dcbe2634a18bffd077abfbfe02"
     }
   },
   "grouped-oldest/hostile/pending/A": {
@@ -3672,7 +3672,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "c0ee7cbe6de47f55063a8c55b287520ed85c9a4af6d18000302e6f733e55c0e2"
+      "sha256": "7a5a20e2e5f1fa53a5105f8907c865715cfffe6050318b8893abf5f0c3f9ee0f"
     }
   },
   "grouped-oldest/hostile/pending/B": {
@@ -3695,7 +3695,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "c0ee7cbe6de47f55063a8c55b287520ed85c9a4af6d18000302e6f733e55c0e2"
+      "sha256": "7a5a20e2e5f1fa53a5105f8907c865715cfffe6050318b8893abf5f0c3f9ee0f"
     }
   },
   "grouped-oldest/hostile/pending/C": {
@@ -3718,7 +3718,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "c0ee7cbe6de47f55063a8c55b287520ed85c9a4af6d18000302e6f733e55c0e2"
+      "sha256": "7a5a20e2e5f1fa53a5105f8907c865715cfffe6050318b8893abf5f0c3f9ee0f"
     }
   },
   "grouped-oldest/hostile/pending/D": {
@@ -3741,7 +3741,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "c0ee7cbe6de47f55063a8c55b287520ed85c9a4af6d18000302e6f733e55c0e2"
+      "sha256": "7a5a20e2e5f1fa53a5105f8907c865715cfffe6050318b8893abf5f0c3f9ee0f"
     }
   },
   "grouped-oldest/sample/daily/A": {
@@ -3859,7 +3859,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "64e9775fa097f1578d0d3cf51952bdfb9d99b6c5540b9d10ee9c504ff3c7a2fa"
+      "sha256": "cd6beeb2861d0f8e73a67edb977e15ba8ffc9e2554ca6550edb3dc73b6072616"
     }
   },
   "grouped-oldest/sample/monthly/B": {
@@ -3882,7 +3882,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "64e9775fa097f1578d0d3cf51952bdfb9d99b6c5540b9d10ee9c504ff3c7a2fa"
+      "sha256": "cd6beeb2861d0f8e73a67edb977e15ba8ffc9e2554ca6550edb3dc73b6072616"
     }
   },
   "grouped-oldest/sample/monthly/C": {
@@ -3905,7 +3905,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "64e9775fa097f1578d0d3cf51952bdfb9d99b6c5540b9d10ee9c504ff3c7a2fa"
+      "sha256": "cd6beeb2861d0f8e73a67edb977e15ba8ffc9e2554ca6550edb3dc73b6072616"
     }
   },
   "grouped-oldest/sample/monthly/D": {
@@ -3928,7 +3928,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "64e9775fa097f1578d0d3cf51952bdfb9d99b6c5540b9d10ee9c504ff3c7a2fa"
+      "sha256": "cd6beeb2861d0f8e73a67edb977e15ba8ffc9e2554ca6550edb3dc73b6072616"
     }
   },
   "grouped-oldest/sample/pending/A": {
@@ -3951,7 +3951,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "e15dee3302c9e3c8ea2da1d9db7e0fcf5e4a75db3a377862fbca30fceb0ed7a7"
+      "sha256": "8e6ef4beb2505d5d51fe698abd09920a475131439c88e8e34a390ecebbfc0042"
     }
   },
   "grouped-oldest/sample/pending/B": {
@@ -3974,7 +3974,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "e15dee3302c9e3c8ea2da1d9db7e0fcf5e4a75db3a377862fbca30fceb0ed7a7"
+      "sha256": "8e6ef4beb2505d5d51fe698abd09920a475131439c88e8e34a390ecebbfc0042"
     }
   },
   "grouped-oldest/sample/pending/C": {
@@ -3997,7 +3997,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "e15dee3302c9e3c8ea2da1d9db7e0fcf5e4a75db3a377862fbca30fceb0ed7a7"
+      "sha256": "8e6ef4beb2505d5d51fe698abd09920a475131439c88e8e34a390ecebbfc0042"
     }
   },
   "grouped-oldest/sample/pending/D": {
@@ -4020,7 +4020,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "e15dee3302c9e3c8ea2da1d9db7e0fcf5e4a75db3a377862fbca30fceb0ed7a7"
+      "sha256": "8e6ef4beb2505d5d51fe698abd09920a475131439c88e8e34a390ecebbfc0042"
     }
   },
   "intro-no-period/hostile/daily/A": {
@@ -4138,7 +4138,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "intro-no-period/hostile/monthly/B": {
@@ -4161,7 +4161,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "intro-no-period/hostile/monthly/C": {
@@ -4184,7 +4184,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "intro-no-period/hostile/monthly/D": {
@@ -4207,7 +4207,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "intro-no-period/hostile/pending/A": {
@@ -4230,7 +4230,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "intro-no-period/hostile/pending/B": {
@@ -4253,7 +4253,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "intro-no-period/hostile/pending/C": {
@@ -4276,7 +4276,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "intro-no-period/hostile/pending/D": {
@@ -4299,7 +4299,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "intro-no-period/sample/daily/A": {
@@ -4417,7 +4417,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "intro-no-period/sample/monthly/B": {
@@ -4440,7 +4440,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "intro-no-period/sample/monthly/C": {
@@ -4463,7 +4463,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "intro-no-period/sample/monthly/D": {
@@ -4486,7 +4486,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "intro-no-period/sample/pending/A": {
@@ -4509,7 +4509,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "intro-no-period/sample/pending/B": {
@@ -4532,7 +4532,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "intro-no-period/sample/pending/C": {
@@ -4555,7 +4555,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "intro-no-period/sample/pending/D": {
@@ -4578,7 +4578,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-age-reference/hostile/daily/A": {
@@ -5142,7 +5142,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-header-logo/hostile/monthly/B": {
@@ -5165,7 +5165,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-header-logo/hostile/monthly/C": {
@@ -5188,7 +5188,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-header-logo/hostile/monthly/D": {
@@ -5211,7 +5211,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-header-logo/hostile/pending/A": {
@@ -5234,7 +5234,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-header-logo/hostile/pending/B": {
@@ -5257,7 +5257,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-header-logo/hostile/pending/C": {
@@ -5280,7 +5280,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-header-logo/hostile/pending/D": {
@@ -5303,7 +5303,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-header-logo/sample/daily/A": {
@@ -5421,7 +5421,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-header-logo/sample/monthly/B": {
@@ -5444,7 +5444,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-header-logo/sample/monthly/C": {
@@ -5467,7 +5467,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-header-logo/sample/monthly/D": {
@@ -5490,7 +5490,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-header-logo/sample/pending/A": {
@@ -5513,7 +5513,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-header-logo/sample/pending/B": {
@@ -5536,7 +5536,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-header-logo/sample/pending/C": {
@@ -5559,7 +5559,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-header-logo/sample/pending/D": {
@@ -5582,7 +5582,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-recipients/hostile/daily/A": {
@@ -5700,7 +5700,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-recipients/hostile/monthly/B": {
@@ -5723,7 +5723,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-recipients/hostile/monthly/C": {
@@ -5746,7 +5746,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-recipients/hostile/monthly/D": {
@@ -5769,7 +5769,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-recipients/hostile/pending/A": {
@@ -5792,7 +5792,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-recipients/hostile/pending/B": {
@@ -5815,7 +5815,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-recipients/hostile/pending/C": {
@@ -5838,7 +5838,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-recipients/hostile/pending/D": {
@@ -5861,7 +5861,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-recipients/sample/daily/A": {
@@ -5979,7 +5979,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-recipients/sample/monthly/B": {
@@ -6002,7 +6002,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-recipients/sample/monthly/C": {
@@ -6025,7 +6025,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-recipients/sample/monthly/D": {
@@ -6048,7 +6048,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-recipients/sample/pending/A": {
@@ -6071,7 +6071,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-recipients/sample/pending/B": {
@@ -6094,7 +6094,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-recipients/sample/pending/C": {
@@ -6117,7 +6117,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-recipients/sample/pending/D": {
@@ -6140,7 +6140,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-sender/hostile/daily/A": {
@@ -6258,7 +6258,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-sender/hostile/monthly/B": {
@@ -6281,7 +6281,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-sender/hostile/monthly/C": {
@@ -6304,7 +6304,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-sender/hostile/monthly/D": {
@@ -6327,7 +6327,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-sender/hostile/pending/A": {
@@ -6350,7 +6350,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-sender/hostile/pending/B": {
@@ -6373,7 +6373,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-sender/hostile/pending/C": {
@@ -6396,7 +6396,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-sender/hostile/pending/D": {
@@ -6419,7 +6419,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-sender/sample/daily/A": {
@@ -6537,7 +6537,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-sender/sample/monthly/B": {
@@ -6560,7 +6560,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-sender/sample/monthly/C": {
@@ -6583,7 +6583,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-sender/sample/monthly/D": {
@@ -6606,7 +6606,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-sender/sample/pending/A": {
@@ -6629,7 +6629,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-sender/sample/pending/B": {
@@ -6652,7 +6652,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-sender/sample/pending/C": {
@@ -6675,7 +6675,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-sender/sample/pending/D": {
@@ -6698,7 +6698,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-signature/hostile/daily/A": {
@@ -6816,7 +6816,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-signature/hostile/monthly/B": {
@@ -6839,7 +6839,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-signature/hostile/monthly/C": {
@@ -6862,7 +6862,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-signature/hostile/monthly/D": {
@@ -6885,7 +6885,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "no-signature/hostile/pending/A": {
@@ -6908,7 +6908,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-signature/hostile/pending/B": {
@@ -6931,7 +6931,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-signature/hostile/pending/C": {
@@ -6954,7 +6954,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-signature/hostile/pending/D": {
@@ -6977,7 +6977,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "no-signature/sample/daily/A": {
@@ -7095,7 +7095,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-signature/sample/monthly/B": {
@@ -7118,7 +7118,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-signature/sample/monthly/C": {
@@ -7141,7 +7141,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-signature/sample/monthly/D": {
@@ -7164,7 +7164,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "no-signature/sample/pending/A": {
@@ -7187,7 +7187,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-signature/sample/pending/B": {
@@ -7210,7 +7210,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-signature/sample/pending/C": {
@@ -7233,7 +7233,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "no-signature/sample/pending/D": {
@@ -7256,7 +7256,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "order-oldest/hostile/daily/A": {
@@ -7374,7 +7374,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "61f52d3866c31f03a3c450f18588f1db4dbfc0e997dec4836b34a6a2f9666c93"
+      "sha256": "c02cce3feb2854fb7610b3a5db070d0ae9e5f255b13e1fb63017afaffeaaf377"
     }
   },
   "order-oldest/hostile/monthly/B": {
@@ -7397,7 +7397,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "61f52d3866c31f03a3c450f18588f1db4dbfc0e997dec4836b34a6a2f9666c93"
+      "sha256": "c02cce3feb2854fb7610b3a5db070d0ae9e5f255b13e1fb63017afaffeaaf377"
     }
   },
   "order-oldest/hostile/monthly/C": {
@@ -7420,7 +7420,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "61f52d3866c31f03a3c450f18588f1db4dbfc0e997dec4836b34a6a2f9666c93"
+      "sha256": "c02cce3feb2854fb7610b3a5db070d0ae9e5f255b13e1fb63017afaffeaaf377"
     }
   },
   "order-oldest/hostile/monthly/D": {
@@ -7443,7 +7443,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "61f52d3866c31f03a3c450f18588f1db4dbfc0e997dec4836b34a6a2f9666c93"
+      "sha256": "c02cce3feb2854fb7610b3a5db070d0ae9e5f255b13e1fb63017afaffeaaf377"
     }
   },
   "order-oldest/hostile/pending/A": {
@@ -7466,7 +7466,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "6c98c8b0df6579126fcdc19c59e4b3a2e8c778a87063a460137eca596adb834b"
+      "sha256": "870de6795bba1fda972e66648546aecf651331b346503b958fbd56cf76758acd"
     }
   },
   "order-oldest/hostile/pending/B": {
@@ -7489,7 +7489,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "6c98c8b0df6579126fcdc19c59e4b3a2e8c778a87063a460137eca596adb834b"
+      "sha256": "870de6795bba1fda972e66648546aecf651331b346503b958fbd56cf76758acd"
     }
   },
   "order-oldest/hostile/pending/C": {
@@ -7512,7 +7512,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "6c98c8b0df6579126fcdc19c59e4b3a2e8c778a87063a460137eca596adb834b"
+      "sha256": "870de6795bba1fda972e66648546aecf651331b346503b958fbd56cf76758acd"
     }
   },
   "order-oldest/hostile/pending/D": {
@@ -7535,7 +7535,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "6c98c8b0df6579126fcdc19c59e4b3a2e8c778a87063a460137eca596adb834b"
+      "sha256": "870de6795bba1fda972e66648546aecf651331b346503b958fbd56cf76758acd"
     }
   },
   "order-oldest/sample/daily/A": {
@@ -7653,7 +7653,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "b103893e01fa2d0bd0a0b0b5ad03865f3d041f7752441996503f0dc249894670"
+      "sha256": "38502f4250d87eb97ebf7f862bf1fc1900ea0c2b179465d5a08105fc9215b55e"
     }
   },
   "order-oldest/sample/monthly/B": {
@@ -7676,7 +7676,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "b103893e01fa2d0bd0a0b0b5ad03865f3d041f7752441996503f0dc249894670"
+      "sha256": "38502f4250d87eb97ebf7f862bf1fc1900ea0c2b179465d5a08105fc9215b55e"
     }
   },
   "order-oldest/sample/monthly/C": {
@@ -7699,7 +7699,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "b103893e01fa2d0bd0a0b0b5ad03865f3d041f7752441996503f0dc249894670"
+      "sha256": "38502f4250d87eb97ebf7f862bf1fc1900ea0c2b179465d5a08105fc9215b55e"
     }
   },
   "order-oldest/sample/monthly/D": {
@@ -7722,7 +7722,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "b103893e01fa2d0bd0a0b0b5ad03865f3d041f7752441996503f0dc249894670"
+      "sha256": "38502f4250d87eb97ebf7f862bf1fc1900ea0c2b179465d5a08105fc9215b55e"
     }
   },
   "order-oldest/sample/pending/A": {
@@ -7745,7 +7745,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "75d99c19520392ec309e6a9e3ced2e64fef489e1982e1683324fc4cd0d1d4e70"
+      "sha256": "6c19d7bc82d0bf64491b922096493fb18902ed52982f95b16890f5750d4257b3"
     }
   },
   "order-oldest/sample/pending/B": {
@@ -7768,7 +7768,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "75d99c19520392ec309e6a9e3ced2e64fef489e1982e1683324fc4cd0d1d4e70"
+      "sha256": "6c19d7bc82d0bf64491b922096493fb18902ed52982f95b16890f5750d4257b3"
     }
   },
   "order-oldest/sample/pending/C": {
@@ -7791,7 +7791,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "75d99c19520392ec309e6a9e3ced2e64fef489e1982e1683324fc4cd0d1d4e70"
+      "sha256": "6c19d7bc82d0bf64491b922096493fb18902ed52982f95b16890f5750d4257b3"
     }
   },
   "order-oldest/sample/pending/D": {
@@ -7814,7 +7814,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "75d99c19520392ec309e6a9e3ced2e64fef489e1982e1683324fc4cd0d1d4e70"
+      "sha256": "6c19d7bc82d0bf64491b922096493fb18902ed52982f95b16890f5750d4257b3"
     }
   },
   "plain-signature/hostile/daily/A": {
@@ -7932,7 +7932,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "plain-signature/hostile/monthly/B": {
@@ -7955,7 +7955,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "plain-signature/hostile/monthly/C": {
@@ -7978,7 +7978,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "plain-signature/hostile/monthly/D": {
@@ -8001,7 +8001,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "plain-signature/hostile/pending/A": {
@@ -8024,7 +8024,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "plain-signature/hostile/pending/B": {
@@ -8047,7 +8047,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "plain-signature/hostile/pending/C": {
@@ -8070,7 +8070,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "plain-signature/hostile/pending/D": {
@@ -8093,7 +8093,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "plain-signature/sample/daily/A": {
@@ -8211,7 +8211,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "plain-signature/sample/monthly/B": {
@@ -8234,7 +8234,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "plain-signature/sample/monthly/C": {
@@ -8257,7 +8257,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "plain-signature/sample/monthly/D": {
@@ -8280,7 +8280,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "plain-signature/sample/pending/A": {
@@ -8303,7 +8303,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "plain-signature/sample/pending/B": {
@@ -8326,7 +8326,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "plain-signature/sample/pending/C": {
@@ -8349,7 +8349,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "plain-signature/sample/pending/D": {
@@ -8372,7 +8372,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "show-engineer/hostile/daily/A": {
@@ -8490,7 +8490,7 @@
     },
     "workbook": {
       "bytes": 15126,
-      "sha256": "28a6d3a8a15df1ed2ca52daefb519fad817422328c84febf751ba237891ec258"
+      "sha256": "3edd8fbbd603b91d25f7a7c26dde113d50e713c7aa058aa6638dcd24e4663eb9"
     }
   },
   "show-engineer/hostile/monthly/B": {
@@ -8513,7 +8513,7 @@
     },
     "workbook": {
       "bytes": 15126,
-      "sha256": "28a6d3a8a15df1ed2ca52daefb519fad817422328c84febf751ba237891ec258"
+      "sha256": "3edd8fbbd603b91d25f7a7c26dde113d50e713c7aa058aa6638dcd24e4663eb9"
     }
   },
   "show-engineer/hostile/monthly/C": {
@@ -8536,7 +8536,7 @@
     },
     "workbook": {
       "bytes": 15126,
-      "sha256": "28a6d3a8a15df1ed2ca52daefb519fad817422328c84febf751ba237891ec258"
+      "sha256": "3edd8fbbd603b91d25f7a7c26dde113d50e713c7aa058aa6638dcd24e4663eb9"
     }
   },
   "show-engineer/hostile/monthly/D": {
@@ -8559,7 +8559,7 @@
     },
     "workbook": {
       "bytes": 15126,
-      "sha256": "28a6d3a8a15df1ed2ca52daefb519fad817422328c84febf751ba237891ec258"
+      "sha256": "3edd8fbbd603b91d25f7a7c26dde113d50e713c7aa058aa6638dcd24e4663eb9"
     }
   },
   "show-engineer/hostile/pending/A": {
@@ -8582,7 +8582,7 @@
     },
     "workbook": {
       "bytes": 15108,
-      "sha256": "7955f39ef4140af0c5c17cf542620ed583c4b1687fee0e1fd68be90dfba763fb"
+      "sha256": "9ac929061b4e58c2b7d83c6bf1dde45292035b35e408262dc58e4d0bdea9fc13"
     }
   },
   "show-engineer/hostile/pending/B": {
@@ -8605,7 +8605,7 @@
     },
     "workbook": {
       "bytes": 15108,
-      "sha256": "7955f39ef4140af0c5c17cf542620ed583c4b1687fee0e1fd68be90dfba763fb"
+      "sha256": "9ac929061b4e58c2b7d83c6bf1dde45292035b35e408262dc58e4d0bdea9fc13"
     }
   },
   "show-engineer/hostile/pending/C": {
@@ -8628,7 +8628,7 @@
     },
     "workbook": {
       "bytes": 15108,
-      "sha256": "7955f39ef4140af0c5c17cf542620ed583c4b1687fee0e1fd68be90dfba763fb"
+      "sha256": "9ac929061b4e58c2b7d83c6bf1dde45292035b35e408262dc58e4d0bdea9fc13"
     }
   },
   "show-engineer/hostile/pending/D": {
@@ -8651,7 +8651,7 @@
     },
     "workbook": {
       "bytes": 15108,
-      "sha256": "7955f39ef4140af0c5c17cf542620ed583c4b1687fee0e1fd68be90dfba763fb"
+      "sha256": "9ac929061b4e58c2b7d83c6bf1dde45292035b35e408262dc58e4d0bdea9fc13"
     }
   },
   "show-engineer/sample/daily/A": {
@@ -8769,7 +8769,7 @@
     },
     "workbook": {
       "bytes": 11139,
-      "sha256": "97e15fea59c1a8e1649d3894561e29936b8f6b31c04725da3a4efbd718cc20da"
+      "sha256": "b1eb3390c8a16c1142896fef5c69755be6c63fc8de4466fe01d48f0437196625"
     }
   },
   "show-engineer/sample/monthly/B": {
@@ -8792,7 +8792,7 @@
     },
     "workbook": {
       "bytes": 11139,
-      "sha256": "97e15fea59c1a8e1649d3894561e29936b8f6b31c04725da3a4efbd718cc20da"
+      "sha256": "b1eb3390c8a16c1142896fef5c69755be6c63fc8de4466fe01d48f0437196625"
     }
   },
   "show-engineer/sample/monthly/C": {
@@ -8815,7 +8815,7 @@
     },
     "workbook": {
       "bytes": 11139,
-      "sha256": "97e15fea59c1a8e1649d3894561e29936b8f6b31c04725da3a4efbd718cc20da"
+      "sha256": "b1eb3390c8a16c1142896fef5c69755be6c63fc8de4466fe01d48f0437196625"
     }
   },
   "show-engineer/sample/monthly/D": {
@@ -8838,7 +8838,7 @@
     },
     "workbook": {
       "bytes": 11139,
-      "sha256": "97e15fea59c1a8e1649d3894561e29936b8f6b31c04725da3a4efbd718cc20da"
+      "sha256": "b1eb3390c8a16c1142896fef5c69755be6c63fc8de4466fe01d48f0437196625"
     }
   },
   "show-engineer/sample/pending/A": {
@@ -8861,7 +8861,7 @@
     },
     "workbook": {
       "bytes": 11121,
-      "sha256": "6ec9c3d2c88a842df7018500902a7a7467b4846a1b0447c603697ef48013f558"
+      "sha256": "1d921c247b7dc3e817f95d65ebbe7659f501b77faed93e79bfda8903e547a3ed"
     }
   },
   "show-engineer/sample/pending/B": {
@@ -8884,7 +8884,7 @@
     },
     "workbook": {
       "bytes": 11121,
-      "sha256": "6ec9c3d2c88a842df7018500902a7a7467b4846a1b0447c603697ef48013f558"
+      "sha256": "1d921c247b7dc3e817f95d65ebbe7659f501b77faed93e79bfda8903e547a3ed"
     }
   },
   "show-engineer/sample/pending/C": {
@@ -8907,7 +8907,7 @@
     },
     "workbook": {
       "bytes": 11121,
-      "sha256": "6ec9c3d2c88a842df7018500902a7a7467b4846a1b0447c603697ef48013f558"
+      "sha256": "1d921c247b7dc3e817f95d65ebbe7659f501b77faed93e79bfda8903e547a3ed"
     }
   },
   "show-engineer/sample/pending/D": {
@@ -8930,7 +8930,7 @@
     },
     "workbook": {
       "bytes": 11121,
-      "sha256": "6ec9c3d2c88a842df7018500902a7a7467b4846a1b0447c603697ef48013f558"
+      "sha256": "1d921c247b7dc3e817f95d65ebbe7659f501b77faed93e79bfda8903e547a3ed"
     }
   },
   "summary-only/hostile/daily/A": {
@@ -9048,7 +9048,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "summary-only/hostile/monthly/B": {
@@ -9071,7 +9071,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "summary-only/hostile/monthly/C": {
@@ -9094,7 +9094,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "summary-only/hostile/monthly/D": {
@@ -9117,7 +9117,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "summary-only/hostile/pending/A": {
@@ -9140,7 +9140,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "summary-only/hostile/pending/B": {
@@ -9163,7 +9163,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "summary-only/hostile/pending/C": {
@@ -9186,7 +9186,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "summary-only/hostile/pending/D": {
@@ -9209,7 +9209,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "summary-only/sample/daily/A": {
@@ -9327,7 +9327,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "summary-only/sample/monthly/B": {
@@ -9350,7 +9350,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "summary-only/sample/monthly/C": {
@@ -9373,7 +9373,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "summary-only/sample/monthly/D": {
@@ -9396,7 +9396,7 @@
     },
     "workbook": {
       "bytes": 10737,
-      "sha256": "4cc4113c732fc300a18a3980aae1192fd85b068a680380bbdf756c20997310a9"
+      "sha256": "ea15e36fccb033bdf8354a8b58c471fc425f303a28ec22c17430c5013e02979c"
     }
   },
   "summary-only/sample/pending/A": {
@@ -9419,7 +9419,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "summary-only/sample/pending/B": {
@@ -9442,7 +9442,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "summary-only/sample/pending/C": {
@@ -9465,7 +9465,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "summary-only/sample/pending/D": {
@@ -9488,7 +9488,7 @@
     },
     "workbook": {
       "bytes": 10719,
-      "sha256": "0f4d2f894eb1f89614952639939343ad6a73d0d7f5316989536a21bfd5da8f42"
+      "sha256": "8268bfba3bf74d0abf051bb33c31630a80364fce664a7c0753c1107789c87727"
     }
   },
   "types-statuses/hostile/daily/A": {
@@ -9606,7 +9606,7 @@
     },
     "workbook": {
       "bytes": 10114,
-      "sha256": "83950551cca1dd2914ec98032bf4672ef35513f120c55797dc0fcc9b22f52f06"
+      "sha256": "5739afd3c76d2f250d80c7952ce0292b8fe7269ec91adf1c04f20df82cb5777f"
     }
   },
   "types-statuses/hostile/monthly/B": {
@@ -9629,7 +9629,7 @@
     },
     "workbook": {
       "bytes": 10114,
-      "sha256": "83950551cca1dd2914ec98032bf4672ef35513f120c55797dc0fcc9b22f52f06"
+      "sha256": "5739afd3c76d2f250d80c7952ce0292b8fe7269ec91adf1c04f20df82cb5777f"
     }
   },
   "types-statuses/hostile/monthly/C": {
@@ -9652,7 +9652,7 @@
     },
     "workbook": {
       "bytes": 10114,
-      "sha256": "83950551cca1dd2914ec98032bf4672ef35513f120c55797dc0fcc9b22f52f06"
+      "sha256": "5739afd3c76d2f250d80c7952ce0292b8fe7269ec91adf1c04f20df82cb5777f"
     }
   },
   "types-statuses/hostile/monthly/D": {
@@ -9675,7 +9675,7 @@
     },
     "workbook": {
       "bytes": 10114,
-      "sha256": "83950551cca1dd2914ec98032bf4672ef35513f120c55797dc0fcc9b22f52f06"
+      "sha256": "5739afd3c76d2f250d80c7952ce0292b8fe7269ec91adf1c04f20df82cb5777f"
     }
   },
   "types-statuses/hostile/pending/A": {
@@ -9698,7 +9698,7 @@
     },
     "workbook": {
       "bytes": 10096,
-      "sha256": "884ea80c47105860c636ae0e4a9525a8dc6c0315e94df425a561d4695ef96d55"
+      "sha256": "fd57c23f213a7f0a663265138f06094f421b38e11b95b4e6853e725551c79714"
     }
   },
   "types-statuses/hostile/pending/B": {
@@ -9721,7 +9721,7 @@
     },
     "workbook": {
       "bytes": 10096,
-      "sha256": "884ea80c47105860c636ae0e4a9525a8dc6c0315e94df425a561d4695ef96d55"
+      "sha256": "fd57c23f213a7f0a663265138f06094f421b38e11b95b4e6853e725551c79714"
     }
   },
   "types-statuses/hostile/pending/C": {
@@ -9744,7 +9744,7 @@
     },
     "workbook": {
       "bytes": 10096,
-      "sha256": "884ea80c47105860c636ae0e4a9525a8dc6c0315e94df425a561d4695ef96d55"
+      "sha256": "fd57c23f213a7f0a663265138f06094f421b38e11b95b4e6853e725551c79714"
     }
   },
   "types-statuses/hostile/pending/D": {
@@ -9767,7 +9767,7 @@
     },
     "workbook": {
       "bytes": 10096,
-      "sha256": "884ea80c47105860c636ae0e4a9525a8dc6c0315e94df425a561d4695ef96d55"
+      "sha256": "fd57c23f213a7f0a663265138f06094f421b38e11b95b4e6853e725551c79714"
     }
   },
   "types-statuses/sample/daily/A": {
@@ -9885,7 +9885,7 @@
     },
     "workbook": {
       "bytes": 7842,
-      "sha256": "a2db2db178a7e76b03cd2c1a85eddc94d9fd5dbc5c8ed47a0e13f75631a48b5e"
+      "sha256": "5b65029f697ab7d322d95718ccbe4fe5fcdaf29a238598867dfd83dac931144b"
     }
   },
   "types-statuses/sample/monthly/B": {
@@ -9908,7 +9908,7 @@
     },
     "workbook": {
       "bytes": 7842,
-      "sha256": "a2db2db178a7e76b03cd2c1a85eddc94d9fd5dbc5c8ed47a0e13f75631a48b5e"
+      "sha256": "5b65029f697ab7d322d95718ccbe4fe5fcdaf29a238598867dfd83dac931144b"
     }
   },
   "types-statuses/sample/monthly/C": {
@@ -9931,7 +9931,7 @@
     },
     "workbook": {
       "bytes": 7842,
-      "sha256": "a2db2db178a7e76b03cd2c1a85eddc94d9fd5dbc5c8ed47a0e13f75631a48b5e"
+      "sha256": "5b65029f697ab7d322d95718ccbe4fe5fcdaf29a238598867dfd83dac931144b"
     }
   },
   "types-statuses/sample/monthly/D": {
@@ -9954,7 +9954,7 @@
     },
     "workbook": {
       "bytes": 7842,
-      "sha256": "a2db2db178a7e76b03cd2c1a85eddc94d9fd5dbc5c8ed47a0e13f75631a48b5e"
+      "sha256": "5b65029f697ab7d322d95718ccbe4fe5fcdaf29a238598867dfd83dac931144b"
     }
   },
   "types-statuses/sample/pending/A": {
@@ -9977,7 +9977,7 @@
     },
     "workbook": {
       "bytes": 7824,
-      "sha256": "a37a4d3bb11b99770ec502a85341ce74edc6f20d54a0947167438f0a89380166"
+      "sha256": "09cd198eba69eeb7ab5489ba233b684c04fb01b1430f2ba9bebd7bb85b86e29b"
     }
   },
   "types-statuses/sample/pending/B": {
@@ -10000,7 +10000,7 @@
     },
     "workbook": {
       "bytes": 7824,
-      "sha256": "a37a4d3bb11b99770ec502a85341ce74edc6f20d54a0947167438f0a89380166"
+      "sha256": "09cd198eba69eeb7ab5489ba233b684c04fb01b1430f2ba9bebd7bb85b86e29b"
     }
   },
   "types-statuses/sample/pending/C": {
@@ -10023,7 +10023,7 @@
     },
     "workbook": {
       "bytes": 7824,
-      "sha256": "a37a4d3bb11b99770ec502a85341ce74edc6f20d54a0947167438f0a89380166"
+      "sha256": "09cd198eba69eeb7ab5489ba233b684c04fb01b1430f2ba9bebd7bb85b86e29b"
     }
   },
   "types-statuses/sample/pending/D": {
@@ -10046,7 +10046,7 @@
     },
     "workbook": {
       "bytes": 7824,
-      "sha256": "a37a4d3bb11b99770ec502a85341ce74edc6f20d54a0947167438f0a89380166"
+      "sha256": "09cd198eba69eeb7ab5489ba233b684c04fb01b1430f2ba9bebd7bb85b86e29b"
     }
   },
   "xlsx-path/daily/A": {
@@ -10164,7 +10164,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "xlsx-path/monthly/B": {
@@ -10187,7 +10187,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "xlsx-path/monthly/C": {
@@ -10210,7 +10210,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "xlsx-path/monthly/D": {
@@ -10233,7 +10233,7 @@
     },
     "workbook": {
       "bytes": 14589,
-      "sha256": "20ca8eabd6f4a6abdeb0665f6959c10ae8a08346bd01e5cc6badc8916e162c75"
+      "sha256": "25d66a2cc298c02a1b56f98b1a2efe2ba727e20dc2312b6f9a992f5e59c30b5d"
     }
   },
   "xlsx-path/pending/A": {
@@ -10256,7 +10256,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "xlsx-path/pending/B": {
@@ -10279,7 +10279,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "xlsx-path/pending/C": {
@@ -10302,7 +10302,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   },
   "xlsx-path/pending/D": {
@@ -10325,7 +10325,7 @@
     },
     "workbook": {
       "bytes": 14571,
-      "sha256": "181da59d5a85592de9955050ac5bc2a4552302afb1c09a4c09f3e0d8f4ad59b6"
+      "sha256": "d7365ea4f617001d18086623f2e576ccca0ddd495557811dda7cb56c60c1c71d"
     }
   }
 }

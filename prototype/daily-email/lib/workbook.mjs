@@ -10,7 +10,7 @@ export function workbookSheets(view,showEngineer=false){
 }
 export function buildWorkbook(view,showEngineer,XLSX){
  const book=XLSX.utils.book_new();
- for(const [name,rows] of Object.entries(workbookSheets(view,showEngineer))){const sheet=XLSX.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:'yyyy-mm-dd'});sheet['!cols']=rows[0].map(()=>({wch:24}));if(name==='Tickets')sheet['!autofilter']={ref:sheet['!ref']};XLSX.utils.book_append_sheet(book,sheet,name);}
+ for(const [name,rows] of Object.entries(workbookSheets(view,showEngineer))){const sheet=XLSX.utils.aoa_to_sheet(rows,{cellDates:true,UTC:true,dateNF:'yyyy-mm-dd'}); /* UTC: whole days, no hidden 08:00 (B30) */sheet['!cols']=rows[0].map(()=>({wch:24}));if(name==='Tickets')sheet['!autofilter']={ref:sheet['!ref']};XLSX.utils.book_append_sheet(book,sheet,name);}
  const bytes=XLSX.write(book,{type:'array',bookType:'xlsx',compression:true});
  if(bytes.byteLength>5*1024*1024)throw Error('Workbook exceeds 5 MB. Narrow the report scope.');
  return bytes;

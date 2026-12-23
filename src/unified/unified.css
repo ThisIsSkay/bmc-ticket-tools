@@ -91,6 +91,16 @@ html[data-tool="email"] body, html[data-tool="survey"] body { min-width: 0; }
 /* Phones and narrow windows, every section: two tool-bar rows (brand and theme
    toggle, then the tabs with short labels) instead of one 1180px-wide line.
    --tool-bar-h follows, so the frames still fill the screen exactly. */
+@media (max-width: 1100px) {
+  /* Tablets and half-width windows, Email and Survey: one line has no room left for the file name (B29).
+     The WhatsApp section keeps its 1180px desktop layout down to 760px. */
+  html:is([data-tool="email"], [data-tool="survey"]) { --tool-bar-h: 112px; }
+  html:is([data-tool="email"], [data-tool="survey"]) .tool-bar { flex-wrap: wrap; align-content: center; gap: 8px 14px; }
+  html:is([data-tool="email"], [data-tool="survey"]) .tool-brand { min-width: 0; }
+  html:is([data-tool="email"], [data-tool="survey"]) .shared-file { flex: 1 1 0; }
+  html:is([data-tool="email"], [data-tool="survey"]) .tool-tabs { order: 3; flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html:is([data-tool="email"], [data-tool="survey"]) .tool-tab { justify-content: center; min-height: 40px; white-space: nowrap; }
+}
 @media (max-width: 760px) {
   html[data-tool] { --tool-bar-h: 112px; }
   html[data-tool] .tool-bar { flex-wrap: wrap; align-content: center; gap: 8px 10px; padding: 8px 12px; }

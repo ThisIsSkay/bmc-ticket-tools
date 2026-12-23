@@ -193,6 +193,18 @@ are byte-identical. Details: HANDOFF.md, "Surname not known".
     "JosÃ©" is now "José".
   - Verified field by field: the previous code, with that one date corrected by hand in the fixture,
     gives the same JSON apart from the last two points, and the same image bytes.
+- **Batch 5, Excel dates, customer question and keyword lists (2026-12-23, waiting for the owner's
+  review):** five email records and one storage record changed.
+  - `email/core/{sample,hostile}/{pending,monthly}-workbook.json`, and the workbook hashes in
+    `email/matrix.json`: dates in the Excel details are whole days. They held 08:00, the time
+    difference of the computer, which the date format hid.
+  - `email/matrix.json`: in the 13 `contract-multi/hostile` combinations every contract of the file
+    is ticked, so `guards.confirm` now holds the customer question. It was `null`.
+  - `storage/whatsapp.json`: the three new default keyword lists, in 48 places. The older settings
+    key, and a browser that is full, keep what they held, as before.
+  - Verified: the previous code's complete output for 507 combinations, with only these changes
+    applied, equals the new output: 2,266 parts the same, 256 workbooks with only dates moved,
+    13 questions, nothing else. In the storage record nothing else differs either.
 
 - **Survey:**
   - CSV import: UTF-8 with quotes and multi-line values, UTF-8 BOM with

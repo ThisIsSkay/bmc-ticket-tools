@@ -1,7 +1,7 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 
-interface Props { name: string; children: ReactNode }
+interface Props { name: string; children: ReactNode; onError?: () => void }
 interface State { error: Error | null }
 
 // Keeps a crash inside one section: the tool bar and the other sections stay
@@ -15,6 +15,7 @@ export class SectionBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`${this.props.name} stopped working`, error, info.componentStack)
+    this.props.onError?.()
   }
 
   render() {

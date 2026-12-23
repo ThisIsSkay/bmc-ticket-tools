@@ -49,6 +49,18 @@ function isOldPlaceholderTeams(teams: Partial<AppConfig['teams']> | undefined): 
   return all.every((name) => expected.has(name))
 }
 
+// The keyword lists of earlier versions, which saved them by themselves. Someone who never changed a list
+// gets the current one (B36); a changed list stays.
+const PREVIOUS_KEYWORDS = {
+  Onboarding: ['onboarding', 'onboard', 'new joiner', 'joiner'],
+  Offboarding: ['offboarding', 'terminate access', 'leaver', 'termination', 'resignation'],
+  Schedule: ['forward schedule', 'preventive maintenance', 'schedule', 'scheduling', 'planned work'],
+}
+function keywords(category: keyof typeof PREVIOUS_KEYWORDS, value: unknown): string[] {
+  const list = strings(value, defaultConfig.categories[category])
+  return list.map((word) => word.trim()).join('\n') === PREVIOUS_KEYWORDS[category].join('\n') ? defaultConfig.categories[category] : list
+}
+
 export function loadConfig(): AppConfig {
   const raw = (readUnknown(KEYS.config) ?? readUnknown(KEYS.legacyConfig)) as Partial<AppConfig> | null
   return raw ? normalizeConfig(raw) : defaultConfig
@@ -77,9 +89,9 @@ export function normalizeConfig(raw: Partial<AppConfig>): AppConfig {
       Other: strings(raw.statuses?.Other, []),
     },
     categories: {
-      Onboarding: strings(raw.categories?.Onboarding, defaultConfig.categories.Onboarding),
-      Offboarding: strings(raw.categories?.Offboarding, defaultConfig.categories.Offboarding),
-      Schedule: strings(raw.categories?.Schedule, defaultConfig.categories.Schedule),
+      Onboarding: keywords('Onboarding', raw.categories?.Onboarding),
+      Offboarding: keywords('Offboarding', raw.categories?.Offboarding),
+      Schedule: keywords('Schedule', raw.categories?.Schedule),
       Incident: strings(raw.categories?.Incident, defaultConfig.categories.Incident),
     },
   }

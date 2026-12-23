@@ -12,7 +12,7 @@ export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfi
   }
   return (
     <div className="space-y-6">
-      <div><h2 className="text-2xl font-bold">Status and Category Rules</h2><p className="mt-1 text-sm text-gray-600">Source statuses use exact normalized matching. Category keywords use normalized substring matching against ticket type/category plus summary.</p></div>
+      <div><h2 className="text-2xl font-bold">Status and Category Rules</h2><p className="mt-1 text-sm text-gray-600">A status must match in full; capitals and extra spaces do not matter. A category keyword matches whole words in the description, so “schedule” is not found in “schedules”.</p></div>
 
       <section>
         <h3 className="mb-3 text-lg font-bold">Status normalization</h3>
@@ -27,7 +27,7 @@ export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfi
         <div className="grid grid-cols-2 gap-4">
           {categoryOrder.map((category) => <div className="panel p-4" key={category}><label className="label" htmlFor={`rule-${category}`}>{category}</label><ListField id={`rule-${category}`} className="field h-28 font-mono text-xs" value={config.categories[category]} onCommit={(value) => onConfig({ ...config, categories: { ...config.categories, [category]: value } })} /></div>)}
         </div>
-        <div className="mt-2 text-xs text-gray-500">The structured BMC Incident Type decides first: Incident → Incident, Forward Schedule / Preventive Maintenance → Schedule, Event → Other, and Service Request is classified by these description keywords (Onboarding → Offboarding → Schedule, otherwise Other). Unknown types fall back to keyword matching over type + description.</div>
+        <div className="mt-2 text-xs text-gray-500">The Ticket ID decides first: <strong>INC</strong> is always Incident, <strong>FSC</strong> is always Schedule, and <strong>EVT</strong> or an unknown prefix is Other. Only service requests (<strong>SRV</strong>) use these keywords: Onboarding first, then Offboarding, then Schedule, otherwise Other. A service request whose type is Forward Schedule or Preventive Maintenance is Schedule. The Incident box is not used.</div>
       </section>
 
       <div className="flex flex-wrap gap-2">

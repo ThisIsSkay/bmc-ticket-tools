@@ -22,7 +22,6 @@ const match = (text, pattern, message) => { assert.match(text, pattern, message)
 
 const file = (name, ...ids) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(csv(...ids)) });
 const share = (page, chosen) => page.locator('.shared-file input[type="file"]').setInputFiles(chosen);
-const badges = (page) => page.locator('.tool-tab-badge').evaluateAll((list) => list.map((b) => b.textContent).join(''));
 const settled = (page, marks) => page.waitForFunction((want) => [...document.querySelectorAll('.tool-tab-badge')].map((b) => b.textContent).join('') === want, marks);
 /** Every file chosen from now on is read only after release(). */
 const slowReads = async (frame) => {
@@ -72,13 +71,16 @@ job('B28 a section whose program is missing', ['app'], async ({ profile, open })
   let broken = true;
   await profile.context.route('**/daily-email/lib/mail.mjs', (route) => (broken ? route.fulfill({ status: 404, body: '' }) : route.continue()));
   const { page } = await open('whatsapp');
+  await page.clock.install({ time: new Date(NOW) });
   await share(page, file('fictional.csv', 'INC900000001'));
   await settled(page, '✓!✓');
-  match(await page.locator('.shared-file-status').innerText(), /^Check Email: Email Reports did not load/, 'the bar says which section failed');
+  match(await page.locator('.shared-file-status').innerText(), /^Check Email: Email Reports could not be loaded/, 'the bar says which section failed');
+  await page.clock.fastForward(25_000);
+  match(await page.locator('.shared-file-status').innerText(), /^Check Email: Email Reports could not be loaded/, 'and still says so after the time limit for slow sections');
   await page.locator('.tool-tab', { hasText: 'Email Reports' }).click();
-  match(await page.locator('.tool-error').innerText(), /Email Reports did not load/, 'the section says so too');
+  match(await page.locator('.tool-error').innerText(), /Email Reports could not be loaded/, 'the section says so too');
   broken = false;
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await settled(page, '✓✓✓');
   ok(await page.frameLocator('iframe[title="Email Reports"]').locator('#fileLabel').textContent(), 'fictional.csv', 'after Try again it has the file');
   ok(await page.locator('.tool-error').count(), 0, 'and the message is gone');
@@ -105,7 +107,7 @@ job('B28 the WhatsApp section', ['app'], async ({ profile, open }) => {
   const { page } = await open('survey');
   await share(page, file('fictional.csv', 'INC900000001'));
   await settled(page, '!✓✓');
-  match(await page.locator('.shared-file-status').innerText(), /^Check WhatsApp: WhatsApp Report did not load/, 'its failure is shown as well');
+  match(await page.locator('.shared-file-status').innerText(), /^Check WhatsApp: WhatsApp Report could not be loaded/, 'its failure is shown as well');
 });
 
 job('B29 the file button on narrow windows', ['app'], async ({ open }) => {
@@ -142,17 +144,18 @@ job('B32 a late, failed sample', BOTH, async ({ profile, open }) => {
 });
 
 job('B35 WhatsApp while a new file is being read', BOTH, async ({ open, target }) => {
-  const { page, L, errors } = await open('whatsapp');
+  const { page, L, errors, setNow } = await open('whatsapp');
   const input = target === 'app' ? '.shared-file input[type="file"]' : '.app-content input[type="file"]';
   await L(input).first().setInputFiles(file('first.csv', 'INC900000001'));
   await L('.report-canvas').waitFor();
   const release = await slowReads(page.mainFrame());
+  await setNow('2026-12-22T10:01:00+08:00'); // the app tells two uploads apart by their time
   if (target === 'standalone') await page.locator('.sidebar-nav').getByRole('button', { name: 'Upload Data' }).click();
   await L(input).first().setInputFiles(file('second.csv', 'INC900000001', 'INC900000002'));
   if (target === 'standalone') await page.locator('.sidebar-nav').getByRole('button', { name: 'Dashboard' }).click();
   const disabled = () => page.locator('.dashboard-actions button').evaluateAll((list) => list.map((b) => b.disabled));
-  ok(await disabled(), [true, true, true, true], 'no export of the earlier file');
-  match(await L('.dashboard-message').innerText(), /Reading second\.csv/, 'and the page says why');
+  match(await L('.dashboard-message').innerText(), /Reading second\.csv/, 'the page says a file is being read');
+  ok(await disabled(), [true, true, true, true], 'and does not export the earlier one');
   await release();
   await L('.status-source .status-value').getByText('second.csv', { exact: true }).waitFor();
   ok(await disabled(), [false, false, false, false], 'exports are back with the new file');

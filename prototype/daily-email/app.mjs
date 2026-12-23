@@ -172,14 +172,16 @@ function importRows(headers,rows,filename,meta){state.file=filename;state.rows=r
  fillPendingGroups();applySetup();restoreReferenceDate();
  $('latestBtn').disabled=!state.tickets.length;
  state.date=lastActivityDate(state.tickets)||dateDefault();$('dateInput').value=state.date;
- text('fileLabel',filename);text('sourceMeta',meta||`${rows.length.toLocaleString()} rows loaded`);reportTicketFile(!state.dataErrors.length&&state.tickets.length>0,state.dataErrors.length?state.dataWarnings[0]:`${filename} · ${rows.length.toLocaleString()} rows`);text('importInfo',`Source: ${filename} · ${rows.length.toLocaleString()} rows · ${headers.length} columns · ${state.tickets.length.toLocaleString()} records normalized`);
+ text('fileLabel',filename);text('sourceMeta',state.sourceInfo=meta||`${rows.length.toLocaleString()} rows loaded`);reportTicketFile(!state.dataErrors.length&&state.tickets.length>0,state.dataErrors.length?state.dataWarnings[0]:`${filename} · ${rows.length.toLocaleString()} rows`);text('importInfo',`Source: ${filename} · ${rows.length.toLocaleString()} rows · ${headers.length} columns · ${state.tickets.length.toLocaleString()} records normalized`);
  refreshReport();
 }
 // CX-6 (2026-12-15): only the newest file chosen may load; a slower, older read is dropped.
 let importSeq=0;
 // Fingerprint of the file's contents (CX-15); same rule as the unified app (src/lib/fileSignature.ts).
 async function contentSig(file){try{const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));return 'sha256:'+[...hash.slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch{return `${file.size}:${file.lastModified}`;}}
-async function importFile(file){const seq=++importSeq;try{if(!file) return; cancelScopeQuestion('A new file is loading, so the export was cancelled. Check the new report, then export again.');const name=file.name;let book;
+/** B35: until a new file has been read, the report on screen is the earlier one, so it cannot be exported. */
+function setReading(name){for(const id of ['copyHtml','openOutlook','downloadHtml','downloadEml','downloadWorkbook'])$(id).disabled=Boolean(name);text('sourceMeta',name?`Reading ${name}…`:state.sourceInfo);}
+async function importFile(file){if(!file)return;const seq=++importSeq;setReading(file.name);try{cancelScopeQuestion('A new file is loading, so the export was cancelled. Check the new report, then export again.');const name=file.name;let book;
  if(/\.csv$/i.test(name)){const text=decodeCsv(await file.arrayBuffer());if(seq!==importSeq)return;book=parseCsv(text);book.name='CSV';book.worksheets=[{name:'CSV',count:book.rows.length}];}
  else if(/\.xlsx$/i.test(name)){const buffer=await file.arrayBuffer();if(seq!==importSeq)return;book=parseXlsx(buffer);book=await book;if(seq!==importSeq)return;}
  else throw new Error('Choose an .xlsx or .csv file.');
@@ -192,7 +194,8 @@ async function importFile(file){const seq=++importSeq;try{if(!file) return; canc
   const reason=error?.message||'Could not read the selected file';
   state.importError=`Could not read ${file?.name||'the selected file'}: ${reason}${state.file?` The report below still uses ${state.file}.`:''}`;
   toast('Import failed.');reportTicketFile(false,state.importError,file?.name);
-  if(state.file)refreshReport();else{$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError]);}}}
+  if(state.file)refreshReport();else{$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError]);}
+ }finally{if(seq===importSeq)setReading('');}}
 // Unified app shared upload (owner, 2026-12-15): the shell loads one BMC export into every tab
 // and shows each tab's result. On the standalone page there is no parent, so nothing is sent.
 function reportTicketFile(ok,detail,name=state.file){if(window.parent===window)return;try{window.parent.postMessage({type:'bmc-ticket-file',name:name||'',sig:ok?state.fileSig||'':'',rows:state.rows.length,ok,detail},location.origin);}catch{}}
@@ -294,8 +297,9 @@ async function writeReport(){if(!state.report)throw Error('Load a report first.'
  if(navigator.clipboard?.writeText){await withCopyLimit(navigator.clipboard.writeText(plain));return 'plain';}
  throw Error('Clipboard unavailable. Download HTML instead.');}
 async function copyEmail(){try{if(!await confirmScope())return;toast(await writeReport()==='plain'?'Formatted clipboard unsupported: copied plain text.':'Formatted email copied.');}catch(err){toast(err.message||'Copy failed. Use Download HTML.',12000);}}
-async function loadDemo(){const seq=++importSeq;const res=await fetch('./samples/fictional-tickets.csv');if(seq!==importSeq)return;if(!res.ok)throw Error('Demo file unavailable');const text=await res.text();if(seq!==importSeq)return; // CX-17: a newer file chosen meanwhile wins
- state.importError='';state.fileSig='';const csv=parseCsv(text);importRows(csv.headers,csv.rows,'fictional-tickets.csv','Fictional sample only · contains no customer data');}
+async function loadDemo(){const seq=++importSeq;setReading('fictional-tickets.csv');try{const res=await fetch('./samples/fictional-tickets.csv');if(seq!==importSeq)return;if(!res.ok)throw Error('Demo file unavailable');const text=await res.text();if(seq!==importSeq)return; // CX-17: a newer file chosen meanwhile wins
+ state.importError='';state.fileSig='';const csv=parseCsv(text);importRows(csv.headers,csv.rows,'fictional-tickets.csv','Fictional sample only · contains no customer data');
+ }finally{if(seq===importSeq)setReading('');}}
 function validateAddresses(value){const parts=String(value||'').split(/[;,\n]+/).map(v=>v.trim()).filter(Boolean);return parts.every(v=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v));}
 function typeSelection(){return $('allPendingTypes').checked?null:[...$('pendingTypes').selectedOptions].map(o=>o.value);}
 function statusSelection(){return $('allPendingStatuses').checked?null:[...$('pendingStatuses').selectedOptions].map(o=>o.value);}
@@ -335,6 +339,7 @@ async function confirmScope(){
 }
 function workbookBytes(){if(dayNumber($('asAt').value)===null)throw Error('Choose an age reference date before exporting Excel.');return buildWorkbook(state.pendingView,state.settings.showEngineer,globalThis.XLSX);}
 function init(){
+ state.sourceInfo=$('sourceMeta').textContent;
  // B05: the page shows the saved scope before a file is loaded, so nothing can save an empty page over it.
  fillPendingGroups();applySetup();
  $('contractFilter').addEventListener('change',event=>{
@@ -392,7 +397,7 @@ function init(){
    if(url&&/^(https?:\/\/|mailto:)/i.test(url)){$('profileEditor').focus();document.execCommand('createLink',false,url);syncProfile();}
  });
  $('addSignature').addEventListener('click',()=>{const id='sig-'+Math.random().toString(36).slice(2,10);state.settings.signatures.push({id,name:'New signature',content:''});editingProfileId=id;profileOptions();$('profileName').focus();});
- $('removeSignature').addEventListener('click',()=>{state.settings.signatures=state.settings.signatures.filter(s=>s.id!==editingProfileId);if(state.settings.signatureId===editingProfileId)state.settings.signatureId='';profileOptions();updateSignatureSelector();});
+ $('removeSignature').addEventListener('click',()=>{state.settings.signatures=state.settings.signatures.filter(s=>s.id!==editingProfileId);if(state.settings.signatureId===editingProfileId)state.settings.signatureId='';profileOptions();updateSignatureSelector();storeSettings();refreshReport();});
  $('exportSettings').addEventListener('click',()=>{if(state.tickets.length)captureSetup();storeSettings();fileDownload(JSON.stringify({version:1,settings:state.settings},null,2),'bmc-daily-email-settings.json','application/json');});
  $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());const settings=data.settings;if(!settings||typeof settings!=='object'||!Array.isArray(settings.signatures))throw Error('Invalid settings file');if(settings.headerLogo&&!validHeaderLogo(settings.headerLogo))throw Error('Invalid or oversized header logo in settings file. Previous settings kept.');const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))},DEFAULTS);if(candidate.reportContent==='monthly'&&candidate.monthlyAsAt===undefined)candidate.monthlyAsAt=candidate.asAt||'';if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){updateLogoPanel(ex.message,true);toast(ex.message)}e.target.value='';});
  $('demoBtn').addEventListener('click',()=>loadDemo().catch(e=>toast(e.message)));

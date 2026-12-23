@@ -21,7 +21,10 @@ export function UnifiedApp() {
   const [theme, setTheme] = useState<AppTheme>(() => loadTheme())
   const frames = useRef<Partial<Record<ToolId, HTMLIFrameElement | null>>>({})
   const [themed, setThemed] = useState<Partial<Record<ToolId, boolean>>>({})
-  const [missing, setMissing] = useState<Partial<Record<ToolId, boolean>>>({})
+  // B28: why a section did not load, shown in the section, on its badge and in the file bar.
+  const [problems, setProblems] = useState<Partial<Record<ToolId, string>>>({})
+  const setProblem = useCallback((id: ToolId, text = '') => setProblems((state) => ((state[id] ?? '') === text ? state : { ...state, [id]: text })), [])
+  const [attempts, setAttempts] = useState<Partial<Record<ToolId, number>>>({})
 
   useEffect(() => { guardFileDrops(window) }, [])
 
@@ -37,14 +40,14 @@ export function UnifiedApp() {
   // Which shared file each page in a frame has had, keyed by its document: a reloaded
   // page is a new document and starts empty; the same page never gets the file twice.
   const delivered = useRef(new WeakMap<Document, number>())
-  const frameLoaded = useRef<Partial<Record<ToolId, boolean>>>({})
+  const loaded = useRef<Partial<Record<ToolId, boolean>>>({})
   const sharedInput = useRef<HTMLInputElement | null>(null)
   const deliver = useCallback((id: ToolId, file: SharedFile | null) => {
-    if (!file || !frameLoaded.current[id]) return
+    if (!file || !loaded.current[id]) return
     try {
       const frame = frames.current[id]
       const doc = frame?.contentDocument
-      const load = (frame?.contentWindow as (Window & { bmcLoadTicketFile?: (f: File) => unknown }) | null | undefined)?.bmcLoadTicketFile
+      const load = loaderOf(frame)
       if (!doc || !load || delivered.current.get(doc) === file.id) return
       delivered.current.set(doc, file.id)
       void load(file.file)
@@ -67,20 +70,21 @@ export function UnifiedApp() {
       const from = TOOLS.find((item) => item.frameSrc && frames.current[item.id]?.contentWindow === event.source)
       if (!from) return
       // A section's page announces it is ready: hand it the shared file if it has not had it.
-      if (event.data?.type === 'bmc-ready') { frameLoaded.current[from.id] = true; deliver(from.id, sharedRef.current); return }
+      if (event.data?.type === 'bmc-ready') { loaded.current[from.id] = true; setProblem(from.id); deliver(from.id, sharedRef.current); return }
       if (event.data?.type !== 'bmc-ticket-file') return
       const { name, ok, detail, sig, rows } = event.data as FileStatus
       setStatus((state) => ({ ...state, [from.id]: { name: String(name || ''), ok: Boolean(ok), detail: String(detail || ''), sig: typeof sig === 'string' ? sig : undefined, rows: typeof rows === 'number' ? rows : undefined } }))
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [deliver])
+  }, [deliver, setProblem])
   const onWhatsAppStatus = useCallback((value: FileStatus) => setStatus((state) => ({ ...state, whatsapp: value })), [])
 
   // Owner, 2026-12-15: ask "Leave this page?" before a reload or close would throw away
   // files loaded in any section. Nothing loaded: no question. Switching tabs never asks.
   const whatsappHasData = useRef(false)
-  const onWhatsAppData = useCallback((hasData: boolean) => { whatsappHasData.current = hasData }, [])
+  const onWhatsAppData = useCallback((hasData: boolean) => { whatsappHasData.current = hasData; loaded.current.whatsapp = true; setProblem('whatsapp') }, [setProblem])
+  const onWhatsAppError = useCallback(() => setProblem('whatsapp', loaded.current.whatsapp ? 'WhatsApp Report stopped working' : 'WhatsApp Report could not be loaded'), [setProblem])
   useEffect(() => {
     const hasLoadedData = () => whatsappHasData.current || TOOLS.some((item) => {
       try { return Boolean((frames.current[item.id]?.contentWindow as (Window & { bmcHasData?: () => boolean }) | null | undefined)?.bmcHasData?.()) } catch { return false }
@@ -115,7 +119,7 @@ export function UnifiedApp() {
     for (const item of TOOLS) themeFrame(frames.current[item.id], theme, item.id)
   }, [theme])
 
-  const states = shared && tabStates(shared, status)
+  const states = shared && tabStates(shared, status, problems)
 
   const select = (id: ToolId) => {
     if (id === tool) return
@@ -126,11 +130,27 @@ export function UnifiedApp() {
     const frame = frames.current[id]
     themeFrame(frame, theme, id)
     try { guardFileDrops(frame?.contentWindow) } catch { /* not same-origin */ }
-    setMissing((state) => ({ ...state, [id]: !frameHasPage(frame, TOOLS.find((item) => item.id === id)?.readySelector) }))
+    // A page can arrive without its program, when one of its files is missing: then it cannot take a file.
+    const item = TOOLS.find((entry) => entry.id === id)
+    const works = frameHasPage(frame, item?.readySelector) && Boolean(loaderOf(frame))
+    setProblem(id, works ? '' : `${item?.label} could not be loaded`)
     setThemed((state) => ({ ...state, [id]: true }))
-    frameLoaded.current[id] = true
+    loaded.current[id] = works
     deliver(id, sharedRef.current) // no-op if its 'bmc-ready' already got the file
-  }, [theme, deliver])
+  }, [theme, deliver, setProblem])
+  // A file that never arrives reports nothing at all, so waiting ends after a while. A known problem stays as it is.
+  useEffect(() => {
+    const timers = visited.filter((id) => !loaded.current[id]).map((id) => window.setTimeout(() => {
+      if (!loaded.current[id]) setProblems((state) => (state[id] ? state : { ...state, [id]: `${TOOLS.find((item) => item.id === id)?.label} is taking too long to load` }))
+    }, LOAD_LIMIT_MS))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [visited, attempts])
+  const retry = (id: ToolId) => {
+    loaded.current[id] = false
+    setProblem(id)
+    setThemed((state) => ({ ...state, [id]: false }))
+    setAttempts((state) => ({ ...state, [id]: (state[id] ?? 0) + 1 }))
+  }
 
   return (
     <div className="unified-app" data-tool={tool}>
@@ -181,7 +201,7 @@ export function UnifiedApp() {
       <div className="tool-panes">
         {visited.includes('whatsapp') && (
           <section className="tool-pane tool-pane-native" hidden={tool !== 'whatsapp'} aria-label="WhatsApp Report">
-            <SectionBoundary name="WhatsApp Report">
+            <SectionBoundary name="WhatsApp Report" onError={onWhatsAppError}>
               <Suspense fallback={<div className="tool-loading">Loading WhatsApp Report…</div>}>
                 <WhatsAppReport theme={theme} onThemeChange={setTheme} onDataChange={onWhatsAppData} sharedFile={shared} onFileStatus={onWhatsAppStatus} />
               </Suspense>
@@ -190,15 +210,18 @@ export function UnifiedApp() {
         )}
         {TOOLS.filter((item) => item.frameSrc && visited.includes(item.id)).map((item) => (
           <section key={item.id} className="tool-pane tool-pane-frame" hidden={tool !== item.id} aria-label={item.label}>
-            {missing[item.id] && (
+            {problems[item.id] && (
               <div className="tool-error" role="alert">
-                <h2>{item.label} could not be loaded</h2>
-                <p>This section's page was not found next to the app ({item.frameSrc}). On a new host, publish it with <code>npm run build:gh-pages &amp;&amp; npm run stage:pages</code>; under <code>npm run dev</code> it is served automatically.</p>
+                <h2>{problems[item.id]}</h2>
+                <p>Part of this section did not arrive. Check the connection, then try again. The other sections and their files are not affected.</p>
+                <p className="tool-error-detail">On a new host, publish the page {item.frameSrc} with <code>npm run build:gh-pages &amp;&amp; npm run stage:pages</code>.</p>
+                <button type="button" className="btn-primary" onClick={() => retry(item.id)}>Try again</button>
               </div>
             )}
             <iframe
+              key={attempts[item.id] ?? 0}
               ref={(element) => { frames.current[item.id] = element }}
-              className={themed[item.id] && !missing[item.id] ? 'tool-frame tool-frame-ready' : missing[item.id] ? 'tool-frame tool-frame-missing' : 'tool-frame'}
+              className={problems[item.id] ? 'tool-frame tool-frame-missing' : themed[item.id] ? 'tool-frame tool-frame-ready' : 'tool-frame'}
               title={item.label}
               src={item.frameSrc}
               allow="clipboard-read; clipboard-write"
@@ -215,6 +238,13 @@ interface SharedFile { file: File; id: number; at: Date; sig?: string }
 interface FileStatus { name: string; ok: boolean; detail: string; sig?: string; rows?: number }
 type TabState = { kind: 'busy' | 'ok' | 'warn'; text: string }
 
+/** How long a section may take to load before the bar stops saying "…". */
+const LOAD_LIMIT_MS = 20_000
+/** The section's own import; it exists only once the page's program has run. */
+const loaderOf = (frame: HTMLIFrameElement | null | undefined) => {
+  try { return (frame?.contentWindow as (Window & { bmcLoadTicketFile?: (file: File) => unknown }) | null | undefined)?.bmcLoadTicketFile } catch { return undefined }
+}
+
 const LABELS: Record<ToolId, string> = Object.fromEntries(TOOLS.map((item) => [item.id, item.short])) as Record<ToolId, string>
 
 /** What one section did with the shared file: still reading, loaded it, or something to check. */
@@ -228,8 +258,8 @@ function tabState(shared: SharedFile, value: FileStatus | undefined): TabState {
 }
 
 /** Every tab's result. B18: a tab that read fewer rows of the same file than another tab is marked too. */
-function tabStates(shared: SharedFile, status: Partial<Record<ToolId, FileStatus>>): Record<ToolId, TabState> {
-  const states = Object.fromEntries(TOOLS.map(({ id }) => [id, tabState(shared, status[id])])) as Record<ToolId, TabState>
+function tabStates(shared: SharedFile, status: Partial<Record<ToolId, FileStatus>>, problems: Partial<Record<ToolId, string>>): Record<ToolId, TabState> {
+  const states = Object.fromEntries(TOOLS.map(({ id }) => [id, problems[id] ? { kind: 'warn', text: `${problems[id]}. Open its tab to try again.` } : tabState(shared, status[id])])) as Record<ToolId, TabState>
   const loaded = TOOLS.filter(({ id }) => states[id].kind === 'ok').map(({ id }) => ({ id, rows: status[id]?.rows }))
   const most = Math.max(0, ...loaded.map(({ rows }) => rows ?? 0))
   for (const { id, rows } of loaded) {

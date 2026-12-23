@@ -16,6 +16,7 @@ export function DashboardScreen({
   feedback,
   onFeedback,
   fileName,
+  reading,
   teamMapping,
 }: {
   tickets: Ticket[]
@@ -25,6 +26,8 @@ export function DashboardScreen({
   onFeedback: (feedback: FeedbackValues) => void
   validation: ValidationSummary
   fileName: string
+  /** The file being read now, or ''. The report still shows the earlier one, so nothing can be exported (B35). */
+  reading: string
   teamMapping: TeamMapping
 }) {
   const reportRef = useRef<HTMLDivElement | null>(null)
@@ -104,10 +107,10 @@ export function DashboardScreen({
           <p className="dashboard-caption">Fixed 1800×950 report canvas • exports at 2700×1425 for WhatsApp readability.</p>
         </div>
         <div className="dashboard-actions">
-          <button className="btn-primary" disabled={Boolean(busy)} onClick={() => void run('JPEG export', (node) => saveReportAsJpeg(node, reportDate))}><FileImage className="h-4 w-4" /> Save as JPEG</button>
-          <button className="btn-secondary" disabled={Boolean(busy)} onClick={() => void run('PNG export', (node) => saveReportAsPng(node, reportDate))}><Download className="h-4 w-4" /> Save as PNG</button>
-          <button className="btn-secondary" disabled={Boolean(busy)} onClick={() => void run('Clipboard copy', copyReportToClipboard)}><Clipboard className="h-4 w-4" /> Copy image</button>
-          <button className="btn-secondary" disabled={Boolean(busy)} onClick={() => void run('Print', printReport)}><Printer className="h-4 w-4" /> Print / PDF</button>
+          <button className="btn-primary" disabled={Boolean(busy || reading)} onClick={() => void run('JPEG export', (node) => saveReportAsJpeg(node, reportDate))}><FileImage className="h-4 w-4" /> Save as JPEG</button>
+          <button className="btn-secondary" disabled={Boolean(busy || reading)} onClick={() => void run('PNG export', (node) => saveReportAsPng(node, reportDate))}><Download className="h-4 w-4" /> Save as PNG</button>
+          <button className="btn-secondary" disabled={Boolean(busy || reading)} onClick={() => void run('Clipboard copy', copyReportToClipboard)}><Clipboard className="h-4 w-4" /> Copy image</button>
+          <button className="btn-secondary" disabled={Boolean(busy || reading)} onClick={() => void run('Print', printReport)}><Printer className="h-4 w-4" /> Print / PDF</button>
         </div>
       </div>
 
@@ -135,7 +138,7 @@ export function DashboardScreen({
         </div>
       </div>
 
-      {(busy || message) && <div className="dashboard-message">{busy ? `${busy}…` : message}</div>}
+      {(reading || busy || message) && <div className="dashboard-message">{reading ? `Reading ${reading}… You can export when it has loaded.` : busy ? `${busy}…` : message}</div>}
 
       <div className="report-frame">
         <div className="report-scroll" ref={scrollRef}>

@@ -106,11 +106,12 @@ export function normalizeStatus(status: unknown, mappings: AppConfig['statuses']
   return 'Other'
 }
 
-const matchesAny = (haystack: string, keywords: string[]): boolean =>
-  keywords.some((keyword) => {
-    const normalizedKeyword = normalizeText(keyword)
-    return normalizedKeyword.length > 0 && haystack.includes(normalizedKeyword)
-  })
+// A keyword is a whole word or phrase: "schedule" is not found in "schedules" (B36). Punctuation counts as a space.
+const wordsOf = (value: string): string => ` ${normalizeText(value.replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))} `
+const matchesAny = (text: string, keywords: string[]): boolean => {
+  const words = wordsOf(text)
+  return keywords.some((keyword) => wordsOf(keyword).trim() !== '' && words.includes(wordsOf(keyword)))
+}
 
 const KIND_BY_PREFIX: Record<string, TicketKind> = {
   INC: 'Incident',
