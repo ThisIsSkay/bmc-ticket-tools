@@ -5,8 +5,8 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 ## Bug fix batch 1: wrong person or wrong report — 2026-12-23 (Claude)
 
 Owner: "Fix batch 1", after an investigate-only audit (36 defects, B01 to B36; this batch
-is B01, B02, B07, B21, B22, B23 plus the automatic browser checks). **Not published:** on
-`integration/unified-app` only, until the owner says so.
+is B01, B02, B07, B21, B22, B23 plus the automatic browser checks). Built in `3985fa1`; the
+owner approved publishing it the same day ("Publish batch 1").
 
 - **B01, Email: the previous report could be pasted.** The scope question was a native
   `confirm()`. Browsers allow a clipboard write for only about 5 seconds after a click, so
@@ -31,7 +31,7 @@ is B01, B02, B07, B21, B22, B23 plus the automatic browser checks). **Not publis
   `scripts/verify-*.mjs`. deploy.yml has a `browser` job, and `deploy` needs `build` and
   `browser`. GitHub's fonts differ, so there `SKIP_IMAGE_GOLDENS=1` compares only the
   format and size of the two WhatsApp images; the exact comparison stays local. The job's
-  steps passed in a clean copy here; it first runs on GitHub with the next push to `main`.
+  steps passed in a clean copy here; its first run on GitHub is the push that publishes this batch.
 - New: verify-delivery (B01, B02, B21, B22, B23), test/ticket-id-text.test.mjs (B07). Each fix
   was undone in turn to confirm that a check fails without it.
 - Goldens: two reason texts in `survey/match.json`, noted in BASELINE.md. Nothing else.
