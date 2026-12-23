@@ -1,7 +1,8 @@
 const TITLES=new Set(['mr','mrs','ms','mdm','dr','encik','puan','cik']);
 export const exact=value=>String(value??'').normalize('NFKC').replace(/[\u200B\u2060\uFEFF]/gu,'').trim().replace(/\s+/gu,' ').toLowerCase();
-// B02 (owner, 2026-12-23): a surname may stand first or last ("Tan Wei Ming", "Wei Ming Tan"), so one
-// word may move from one end of the name to the other. Any other order can be another person.
+// B02 (owner, 2026-12-23): a surname may stand first or last ("Tan Wei Ming", "Wei Ming Tan"). When nothing
+// says which word is the surname, one word may move from one end of the name to the other. Any other order
+// can be another person.
 const surnameMoved=words=>words.length<2?[]:[[...words.slice(1),words[0]],[words.at(-1),...words.slice(0,-1)]];
 export function keys(value){
  const original=exact(value),tokens=original.replace(/\p{P}/gu,' ').split(/\s+/u).filter(Boolean);
@@ -27,6 +28,22 @@ export function directoryName(row,map){
  const aliases=[...new Set([full,short].filter(n=>n&&exact(n)!==exact(name)))];
  return {name,aliases};
 }
+// The surname's words, when the directory has separate name columns: what is left of the person's name after
+// First and Middle Name. Undefined when it isn't known: one Name column, an empty First or Last Name, or a
+// company name that spilled into the columns.
+function surnameWords(row,map){
+ const given=keys(joinName(row[map.first],row[map.middle])).tokens,full=joinName(row[map.first],row[map.middle],row[map.last]);
+ const surname=keys(personPart(full)||full).tokens.slice(given.length);
+ return given.length&&surname.length?surname:undefined;
+}
+// The other order(s) in which the same person's name may be written. A known surname moves as a whole from the
+// end where it stands, so the given and middle names keep their order.
+function otherOrders(words,surname){
+ if(!surname)return surnameMoved(words);
+ if(!surname.length)return [];
+ const n=surname.length,front=words.slice(0,n),back=words.slice(-n),isSurname=part=>part.join(' ')===surname.join(' ');
+ return [...(isSurname(back)?[[...back,...words.slice(0,-n)]]:[]),...(isSurname(front)?[[...words.slice(n),...front]]:[])];
+}
 // Owner, 2026-12-15: some contact-list rows have no name, only the email (or the whole list
 // is emails). The name is then guessed from the address (john.tan@… → "John Tan"; separators
 // . _ - and digits split words, +tags dropped). Guessed names are marked and the evidence
@@ -50,28 +67,32 @@ export function personPart(name){
  return cut&&cut!==value&&/\p{L}/u.test(cut)?cut:'';
 }
 export function directory(rows,map){
- const entries=[],seen=new Set();let duplicates=0;
+ const entries=[],seen=new Map();let duplicates=0;
  for(const row of rows){const given=directoryName(row,map),guess=!given.name,named=guess?guessedName(normaliseEmail(row[map.email])):given,person=personPart(named.name);if(person&&!named.aliases.includes(person))named.aliases=[...named.aliases,person];const name=named.name,email=normaliseEmail(row[map.email]),company=row[map.company]||'',department=row[map.department]||'',aliases=[...new Set([...(row[map.alias]||'').split(/[;|]/).map(x=>x.trim()).filter(Boolean),...named.aliases])];
- const signature=JSON.stringify([exact(name),email.toLowerCase(),exact(company),exact(department),aliases]);if(seen.has(signature)){duplicates++;continue;}seen.add(signature);
- entries.push({id:entries.length,name,email,company,department,aliases,aliasKeys:aliases.map(keys),keys:keys(name),valid:/\p{L}/u.test(name)&&validEmail(email),warnings:[],...(guess?{guessed:true}:{})});}
+ const surname=surnameWords(row,map),signature=JSON.stringify([exact(name),email.toLowerCase(),exact(company),exact(department),aliases]),twin=seen.get(signature);
+ // A repeated row keeps the surname from whichever copy has it. If the copies disagree, no reordering can be checked: [].
+ if(twin){if(surname)twin.surname=!twin.surname||twin.surname.join(' ')===surname.join(' ')?surname:[];duplicates++;continue;}
+ const entry={id:entries.length,name,email,company,department,aliases,aliasKeys:aliases.map(keys),keys:keys(name),valid:/\p{L}/u.test(name)&&validEmail(email),warnings:[],...(guess?{guessed:true}:{}),...(surname?{surname}:{})};
+ entries.push(entry);seen.set(signature,entry);}
  const byName=new Map(),byEmail=new Map();for(const e of entries){for(const [map,key] of [[byName,exact(e.name)],[byEmail,e.email.toLowerCase()]]){if(!map.has(key))map.set(key,[]);map.get(key).push(e);}}
  const sharedEmails=new Set([...byEmail].filter(([,records])=>new Set(records.map(e=>exact(e.name))).size>1).map(([email])=>email));
  for(const e of entries){if(!e.valid)e.warnings.push('Missing name or invalid single email address');if(byName.get(exact(e.name)).length>1)e.warnings.push('Multiple directory records share this name');if(sharedEmails.has(e.email.toLowerCase()))e.warnings.push('Email shared by different names');}
  return {entries,duplicates,invalid:entries.filter(e=>!e.valid).length};
 }
 function oneEdit(a,b){if(a.length===b.length){const differences=[...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0);if(differences.length===2&&differences[1]===differences[0]+1&&a[differences[0]]===b[differences[1]]&&a[differences[1]]===b[differences[0]])return true;}if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,edits=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return edits+(i<a.length||j<b.length?1:0)===1;}
-// moved: the requester's name with the surname at the other end (surnameMoved), worked out once per requester.
-function tier(a,b,aliases,moved){
- const isMoved=k=>moved.names.includes(k.canonical),isMovedJoined=k=>moved.joined.includes(k.compact);
+// movedJoined: the requester's name with one end word moved, without spaces, worked out once per requester.
+function tier(a,b,aliases,movedJoined,{surname,guessed}){
+ const isMoved=k=>k.sorted===a.sorted&&otherOrders(k.tokens,surname).some(words=>words.join(' ')===a.canonical),isMovedJoined=k=>movedJoined.includes(k.compact);
  if(!a.exact||!b.exact)return null;
  if(a.exact===b.exact)return [1,'Same name after case and whitespace normalisation'];
  if(a.canonical===b.canonical)return [2,'Same name ignoring punctuation or Latin accents'];
  if(isMoved(b))return [3,'Same name with the surname at the other end'];
- if(aliases.some(alias=>alias.canonical===a.canonical||isMoved(alias)||alias.compact===a.compact))return [4,'Matches an alias supplied in the directory'];
+ // The aliases of a guessed name already are its other orders (guessedName); moving them again would move two words.
+ if(aliases.some(alias=>alias.canonical===a.canonical||(!guessed&&isMoved(alias))||alias.compact===a.compact))return [4,'Matches an alias supplied in the directory'];
  if(a.compact===b.compact)return [5,'Same name with different spacing'];
  // B02: listed so the right person is never hidden, but each needs its own Confirm.
- if(isMovedJoined(b)||aliases.some(isMovedJoined))return [6,'Surname at the other end and different spacing; review required'];
  if(a.sorted===b.sorted||aliases.some(k=>k.sorted===a.sorted))return [6,'Same words in a different order: may be another person; review required'];
+ if(isMovedJoined(b)||aliases.some(isMovedJoined))return [6,'Words in a different order and different spacing: may be another person; review required'];
  if(a.untitled&&a.untitled===b.untitled)return [6,'Same name without a leading title; review required'];
  const small=a.tokens.length<=b.tokens.length?a.tokens:b.tokens,big=small===a.tokens?b.tokens:a.tokens;
  if(small.length>=2&&small.every(t=>t.length>=2&&big.includes(t)))return [6,'Partial name; additional name parts differ'];
@@ -85,8 +106,8 @@ export function evidenceKey(value,kind){const normalized=keys(value).canonical;
 }
 export const identityKey=r=>JSON.stringify([exact(r.name),exact(r.company),exact(r.department)]);
 export function matchRequester(request,entries){
- const name=keys(request.name),orders=surnameMoved(name.tokens),moved={names:orders.map(t=>t.join(' ')),joined:orders.map(t=>t.join(''))};const candidates=[];
- for(const entry of entries){const result=tier(name,entry.keys,entry.aliasKeys||entry.aliases.map(keys),moved);if(!result)continue;const contradictions=['company','department'].filter(k=>exact(request[k])&&exact(entry[k])&&evidenceKey(request[k],k)!==evidenceKey(entry[k],k));candidates.push({entry,tier:result[0],reason:result[1]+(entry.guessed?'; name guessed from the email address':''),contradictions});}
+ const name=keys(request.name),movedJoined=surnameMoved(name.tokens).map(t=>t.join(''));const candidates=[];
+ for(const entry of entries){const result=tier(name,entry.keys,entry.aliasKeys||entry.aliases.map(keys),movedJoined,entry);if(!result)continue;const contradictions=['company','department'].filter(k=>exact(request[k])&&exact(entry[k])&&evidenceKey(request[k],k)!==evidenceKey(entry[k],k));candidates.push({entry,tier:result[0],reason:result[1]+(entry.guessed?'; name guessed from the email address':''),contradictions});}
  candidates.sort((a,b)=>a.tier-b.tier||a.entry.name.localeCompare(b.entry.name)||a.entry.id-b.entry.id);
  const strong=candidates.filter(c=>c.tier<=5),best=candidates[0];
  return {candidates,status:!name.exact?'Missing requester':!best?'No match':strong.length>1||candidates.filter(c=>c.tier===best.tier).length>1?'Ambiguous':!best.entry.valid||best.entry.warnings.length||best.contradictions.length?'Review required':best.tier<=5?(candidates.length>1?'Review required':'Unique proposal'):'Suggestion'};

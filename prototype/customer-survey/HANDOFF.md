@@ -1,5 +1,10 @@
 # Customer Survey handoff
 
+## B02 regression: the surname comes from the Last Name column — 2026-12-23 (Claude)
+
+"Wei Tan John" was a Unique proposal for First John, Middle Wei, Last Tan. Fixed in
+lib/match.mjs (`surnameWords`, `otherOrders`). Details: docs/merge/HANDOFF.md, "B02 regression".
+
 ## Bug fix batch 1 — 2026-12-23 (Claude)
 
 B02 (name order), B21 (double-click), B22 (apostrophe address in To), B23 (undecided count).

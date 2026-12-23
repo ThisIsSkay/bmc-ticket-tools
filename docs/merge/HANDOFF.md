@@ -1,6 +1,32 @@
-BATON: Claude — owner handed over all building and checking on 2026-12-15; work queue in "Claude takes over" below (standing instruction: push fixes live once the gate passes)
+BATON: Claude — owner handed over all building and checking on 2026-12-15; work queue in "Claude takes over" below (owner, 2026-12-23: publish only after the owner has reviewed and approved the change; this replaces the older standing instruction to push fixes live once the gate passes)
 
 # Unified app merge — handoff
+
+## B02 regression: the surname comes from the Last Name column — 2026-12-23 (Claude)
+
+An independent review found it in the published `e6071db`. **On `integration/unified-app` only;
+waiting for the owner's review.**
+
+- **Defect:** for First John, Middle Wei, Last Tan, the requester "Wei Tan John" was a Unique
+  proposal, so Confirm all could put the wrong person in BCC.
+- **Root cause:** `directory()` joined First, Middle and Last Name into one string and dropped
+  which words are the surname. `surnameMoved()` then accepted a word moved from either end.
+- **Fix (lib/match.mjs only):** `surnameWords` keeps the surname as `entry.surname`, and
+  `otherOrders` moves exactly those words, together, from the end where they stand. It applies
+  to the name and every alias. Rows listed twice keep the surname from either copy; if the
+  copies disagree, only the same order is unique. A company name that spilled into the columns
+  is not a surname (matches as before).
+- **Same family, also fixed:** a name guessed from a four-part address could have two words
+  moved (its aliases were moved a second time). The old text "Surname at the other end and
+  different spacing" claimed what the tool had not checked; it now says the words are in a
+  different order.
+- **Now also unique, by the owner's rule:** a surname of several words moved as a whole
+  ("Dela Cruz Maria Luz" for Maria / Luz / Dela Cruz). It used to be a Suggestion.
+- **Tests:** five unit tests and two browser runs (`surname`, `surnameApp` in verify-delivery,
+  files to the Bcc line), committed first and failing on the published code. Goldens unchanged.
+- **Open, owner's decision (nothing changed):** when the surname is not known (one Name column,
+  or a name guessed from the address) either end word may still move, so "Wei Tan John" is
+  still unique for a Name column holding "John Wei Tan".
 
 ## Bug fix batch 1: wrong person or wrong report — 2026-12-23 (Claude)
 
@@ -445,7 +471,7 @@ survey preview into one app, in phases 0–6 (see PLAN.md). Phase 0 records the
 
 - Only the baton holder pushes. Fetch and check the baton line before pushing;
   set the next holder in your last commit.
-- **Owner standing instruction (2026-11-27): push fixes live.** Commit on
+- **Owner standing instruction (2026-11-27; replaced 2026-12-23, see the top line): push fixes live.** Commit on
   `integration/unified-app`; once the full gate passes (all suites,
   `golden:check`, `build:gh-pages`, `stage:pages`, the `verify:*` browser
   checks), fast-forward `main` to it so the live site updates, and confirm
