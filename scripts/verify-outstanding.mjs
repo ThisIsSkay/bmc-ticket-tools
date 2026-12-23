@@ -67,7 +67,7 @@ try{
  'SRV000000000003,2026-11-12,,2026-11-12,Escalated,Alex Example,NCC_Application,Needs investigation,EXAMPLE-A,Medium',
  'INC000000000004,2026-11-12,,2026-11-12,Pending,Alex Example,NCC_Application,Other customer,EXAMPLE-B,Low',
  'INC000000000005,2026-11-12,2026-11-12,2026-11-12,Resolved,Alex Example,NCC_Application,Resolved,EXAMPLE-A,Low'].join('\n');
- await page.locator('#fileInput').setInputFiles({name:'fictional-outstanding.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+ await page.locator('#fileInput').setInputFiles({name:'fictional-outstanding.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.waitForFunction(()=>document.getElementById('fileLabel').textContent==='fictional-outstanding.csv');
  await page.selectOption('#reportContent','pending');await page.locator('#contractFilter').evaluate(el=>el.open=true);await page.locator('#contractChoices input[value="EXAMPLE-A"]').check();
  await page.locator('#allPendingGroups').uncheck();
  await page.locator('#pendingGroups input[value="NCC_EUC"]').uncheck();
@@ -90,7 +90,7 @@ try{
  check(await page.locator('#previewSubject').textContent()==='Customer outstanding','Custom pending subject');
  await page.locator('#settingsBtn').click();const backup=await download('#exportSettings');await page.locator('#modalClose').click();
  await page.selectOption('#reportContent','daily');
- await page.locator('#settingsBtn').click();await page.locator('#importSettings').setInputFiles({name:'settings.json',mimeType:'application/json',buffer:Buffer.from(backup.content)});await page.locator('#modalClose').click();
+ await page.locator('#settingsBtn').click();await page.locator('#importSettings').setInputFiles({name:'settings.json',mimeType:'application/json',buffer:Buffer.from(backup.content)});await page.waitForFunction(()=>document.getElementById('importSettings').value==='');await page.locator('#modalClose').click();
  check(await page.locator('#reportContent').inputValue()==='pending','Imported mode synchronized');
  check(await page.locator('#previewSubject').textContent()==='Customer outstanding','Imported pending subject');
  await page.reload();check(await page.locator('#reportContent').inputValue()==='pending','Mode survives reload');

@@ -31,7 +31,13 @@ owner approved publishing it the same day ("Publish batch 1").
   `scripts/verify-*.mjs`. deploy.yml has a `browser` job, and `deploy` needs `build` and
   `browser`. GitHub's fonts differ, so there `SKIP_IMAGE_GOLDENS=1` compares only the
   format and size of the two WhatsApp images; the exact comparison stays local. The job's
-  steps passed in a clean copy here; its first run on GitHub is the push that publishes this batch.
+  steps passed in a clean copy here; the first
+  run on GitHub (`f6690a8`) passed 11 of 12 and published nothing. verify-header-logo did not
+  wait for the settings import, so on a slower machine the import finished after saving was
+  allowed again: a fault in the check, not in the app. Slowing every file read by 40 and
+  150 ms showed the same weakness in outstanding, weekly, export-scope, unified and survey;
+  all six now wait until the page has read the file. After `setInputFiles`, always wait for a
+  sign that the new file was read, never for something the old file already shows.
 - New: verify-delivery (B01, B02, B21, B22, B23), test/ticket-id-text.test.mjs (B07). Each fix
   was undone in turn to confirm that a check fails without it.
 - Goldens: two reason texts in `survey/match.json`, noted in BASELINE.md. Nothing else.

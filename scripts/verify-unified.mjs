@@ -335,8 +335,8 @@ try {
     // WhatsApp workbook loaded.
     lp = await open('whatsapp');
     await lp.locator('.tool-pane-native input[type="file"]').setInputFiles({ name: fx.fileName, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: fx.bytes });
-    await lp.locator('.report-canvas, h1, h2').first().waitFor();
-    await lp.waitForFunction(() => !document.querySelector('input[type="file"]') || document.body.innerText.includes('Rows'), null, { timeout: 10000 }).catch(() => {});
+    // No saved setup here, so a workbook that has been read opens Column Mapping.
+    await lp.locator('.tool-pane-native h2', { hasText: 'Column Mapping' }).waitFor({ state: 'visible', timeout: 20000 });
     assert.equal(await asksOnClose(lp), true, 'WhatsApp: asks before closing with a loaded workbook');
     await lp.close();
     await lctx.close();

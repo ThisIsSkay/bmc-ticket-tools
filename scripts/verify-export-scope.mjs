@@ -54,7 +54,14 @@ async function run(target) {
   const F = () => (target === 'app' ? page.frames().find((f) => f.url().includes('/daily-email/')) : page.mainFrame());
   await L('#modal').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await L('#modalClose').isVisible()) await L('#modalClose').click();
-  const upload = async (csv) => { await L('#fileInput').setInputFiles({ name: 'fictional.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }); await L('#result').waitFor({ state: 'visible' }); };
+  // A new name each time, so the wait below can't be satisfied by the file before.
+  let uploads = 0;
+  const upload = async (csv) => {
+    const name = `fictional-${uploads += 1}.csv`;
+    await L('#fileInput').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await F().waitForFunction((n) => document.getElementById('fileLabel').textContent === n, name);
+    await L('#result').waitFor({ state: 'visible' });
+  };
   const setClipboard = () => F().evaluate(() => navigator.clipboard.writeText('SENTINEL'));
   const clipboard = () => F().evaluate(() => navigator.clipboard.readText());
   const deliver = async (kind) => {
