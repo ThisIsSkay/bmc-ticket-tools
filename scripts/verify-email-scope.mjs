@@ -1,0 +1,198 @@
+// Email Reports browser check (audit batch 2): the scope, dates and settings behind the customer
+// figures only change when someone changes them. B05, B08, B09, B20 and B24.
+//   npm run build:gh-pages && npm run stage:pages
+//   NODE_PATH=<dir containing playwright> node scripts/verify-email-scope.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { inParallel, openSite } from './lib/site.mjs';
+
+const KEY = 'bmc-daily-email-report:settings:v1';
+const HEAD = 'Submit Date,Resolved Date,Last Modified Date,Ticket ID,Description,Status,Incident Type,Assigned Engineer,Assigned Group,Contract Number,Priority';
+// [submitted, resolved, id, status, group]
+const csv = (...rows) => [HEAD, ...rows.map(([created, resolved, id, status, group]) => `${created},${resolved},${created},${id},Fictional ticket,${status},Incident,Alex Example,${group},CN-EXAMPLE-A,Low`)].join('\n') + '\n';
+const EUC = ['2026-11-10', '', 'INC900000001', 'Assigned', 'EXAMPLE_EUC'];
+const NET = ['2026-11-10', '', 'INC900000002', 'Pending', 'EXAMPLE_NETWORK'];
+const SRV = ['2026-11-10', '', 'SRV900000003', 'Pending', 'EXAMPLE_EUC'];
+const DONE = ['2026-11-09', '2026-11-10', 'INC900000004', 'Resolved', 'EXAMPLE_EUC'];
+
+const site = await openSite();
+let checks = 0;
+const ok = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1; };
+const match = (text, pattern, message) => { assert.match(text, pattern, message); checks += 1; };
+
+const tools = ({ page, L, F }) => {
+  let uploads = 0;
+  const file = async (selector, name, body, mimeType) => L(selector).setInputFiles({ name, mimeType, buffer: Buffer.from(body) });
+  return {
+    load: async (body) => {
+      const name = `fictional-${uploads += 1}.csv`;
+      await file('#fileInput', name, body, 'text/csv');
+      await F().waitForFunction((n) => document.getElementById('fileLabel').textContent === n, name);
+    },
+    mode: (value) => L('#reportContent').selectOption(value),
+    total: () => L('#outstandingTotal').textContent(),
+    saved: () => F().evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY),
+    /** Ticks only these assigned groups. */
+    groups: async (...names) => {
+      if (await L('#allPendingGroups').isChecked()) await L('#allPendingGroups').uncheck();
+      for (const box of await L('#pendingGroups input').all()) await box.setChecked(names.includes(await box.getAttribute('value')));
+    },
+    ticked: () => F().evaluate(() => (document.getElementById('allPendingGroups').checked ? 'all' : [...document.querySelectorAll('#pendingGroups input:checked')].map((i) => i.value))),
+    settings: async (action) => {
+      await L('#settingsBtn').click();
+      const result = await action();
+      if (await L('#modal').isVisible()) await L('#modalClose').click();
+      return result;
+    },
+    exported: async () => {
+      const [download] = await Promise.all([page.waitForEvent('download'), L('#exportSettings').click()]);
+      return JSON.parse(readFileSync(await download.path(), 'utf8'));
+    },
+    imported: async (backup) => { await file('#importSettings', 'backup.json', JSON.stringify(backup), 'application/json'); await L('#toast.show').waitFor(); },
+  };
+};
+
+const jobs = [];
+const job = (name, action, options) => { for (const target of ['standalone', 'app']) jobs.push([`${name} (${target})`, async () => {
+  const profile = await site.profile();
+  const tab = await profile.open('email', target, options);
+  await action({ ...tab, ...tools(tab), profile, target });
+  assert.deepEqual(tab.errors, [], `${name}: page errors`);
+  await profile.close();
+}]); };
+
+job('B05 export settings without a file', async ({ L, load, mode, groups, total, reload, settings, exported, imported, saved }) => {
+  await load(csv(EUC, NET, SRV, DONE));
+  await mode('pending');
+  await L('#pendingTypes').selectOption(['Service Request']);
+  await groups('EXAMPLE_EUC');
+  await L('#eventFilter').selectOption('include');
+  await L('#saveReportSetup').click();
+  const scope = (await saved()).reportSetup;
+  ok([scope.types, scope.groups, scope.events], [['Service Request'], ['EXAMPLE_EUC'], 'include'], 'B05: the scope to keep');
+  await reload();
+  const backup = await settings(exported);
+  ok(backup.settings.reportSetup, scope, 'B05: the backup holds the saved scope');
+  ok((await saved()).reportSetup, scope, 'B05: the browser keeps the saved scope');
+  await load(csv(EUC, NET, SRV, DONE));
+  ok(await total(), '1', 'B05: the next report uses the saved scope');
+  match(await L('#setupStatus').textContent(), /^Saved setup$/, 'B05: status');
+  // Another control used before a file is loaded must not widen the scope either.
+  await reload();
+  await L('#eventFilter').selectOption('exclude');
+  await load(csv(EUC, NET, SRV, DONE));
+  ok(await total(), '1', 'B05: a change made before loading a file keeps the other choices');
+  // A backup made with a report on screen still records what the screen shows.
+  await L('#allPendingTypes').check();
+  const screen = await settings(exported);
+  ok([screen.settings.reportSetup.types, screen.settings.reportSetup.groups], [null, ['EXAMPLE_EUC']], 'B05: with a report loaded the backup follows the screen');
+  await settings(() => imported(backup));
+  ok(await total(), '1', 'B05: importing the backup restores the scope');
+});
+
+job('B08 reporting date nobody chose', async ({ L, load, mode, saved, setNow, reload }) => {
+  await mode('monthly');
+  await load(csv(EUC, NET));
+  ok(await L('#asAt').inputValue(), '2026-11-30', 'B08: today by default');
+  ok(await L('#asAtNote').isVisible(), false, 'B08: no notice for today');
+  await L('#pendingStatuses').selectOption(['Assigned', 'Pending']);
+  await L('#pendingTypes').selectOption(['Incident']);
+  await setNow('2026-12-31T09:00:00+08:00');
+  await reload();
+  await load(csv(EUC, NET));
+  ok(await L('#asAt').inputValue(), '2026-12-31', 'B08: a new month uses the new date');
+  match(await L('#previewSubject').textContent(), /2026-12-31/, 'B08: subject date');
+  // A page left open until the next day also moves on when a new file is loaded.
+  await setNow('2027-01-01T09:00:00+08:00');
+  await load(csv(EUC, NET));
+  ok(await L('#asAt').inputValue(), '2027-01-01', 'B08: the page was left open overnight');
+  // A date someone chose is kept, and the page says so.
+  await L('#asAt').fill('2026-12-15'); await L('#asAt').dispatchEvent('change');
+  await reload();
+  await load(csv(EUC, NET));
+  ok(await L('#asAt').inputValue(), '2026-12-15', 'B08: a chosen date is kept');
+  match(await L('#asAtNote').innerText(), /2026-12-15, not today \(2027-01-01\)/, 'B08: notice for a kept date');
+  await L('#asAtToday').click();
+  ok([await L('#asAt').inputValue(), await L('#asAtNote').isVisible()], ['2027-01-01', false], 'B08: Use today');
+  ok((await saved()).monthlyAsAt || '', '', 'B08: monthly goes back to following today');
+  await mode('pending');
+  ok(await L('#asAt').inputValue(), '', 'B08: the outstanding report still starts without a date');
+}, { now: '2026-11-30T09:00:00+08:00' });
+
+job('B09 assigned groups', async ({ L, load, mode, groups, ticked, total, settings, exported, imported }) => {
+  await mode('pending');
+  await load(csv(EUC, NET, SRV));
+  const allGroups = await settings(exported);
+  // Case 1: a chosen group is missing from one file.
+  await groups('EXAMPLE_EUC', 'EXAMPLE_NETWORK');
+  await L('#saveReportSetup').click();
+  await load(csv(EUC));
+  match(await L('#exportScope').textContent(), /missing from this export: EXAMPLE_NETWORK/, 'B09: the missing group is named');
+  await L('#pendingStatuses').selectOption(['Assigned', 'Pending']);
+  ok(await ticked(), ['EXAMPLE_EUC', 'EXAMPLE_NETWORK'], 'B09: another filter keeps the missing group');
+  await load(csv(EUC, NET));
+  ok(await total(), '2', 'B09: the group counts again when it returns');
+  ok(/missing from this export/.test(await L('#exportScope').textContent()), false, 'B09: no message once it is back');
+  // The message can be answered by unticking the group.
+  await load(csv(EUC));
+  await L('#pendingGroups input[value="EXAMPLE_NETWORK"]').uncheck();
+  ok(/missing from this export/.test(await L('#exportScope').textContent()), false, 'B09: unticking the group clears the message');
+  // Case 3: a new group nobody ticked.
+  await load(csv(EUC, NET, ['2026-11-11', '', 'INC900000009', 'Pending', 'EXAMPLE_NEW']));
+  match(await L('#newScopeValues').textContent(), /EXAMPLE_NEW \(1\)/, 'B09: tickets in groups that are not ticked are reported');
+  ok(await total(), '1', 'B09: and stay out of the report');
+  // Case 4: a backup saved with All groups.
+  await settings(() => imported(allGroups));
+  ok([await ticked(), await total()], ['all', '3'], 'B09: a backup with All groups selects all groups');
+  // A backup with no saved scope means the default scope.
+  await groups('EXAMPLE_EUC');
+  const { reportSetup, ...plain } = allGroups.settings;
+  assert.ok(reportSetup);
+  await settings(() => imported({ version: 1, settings: plain }));
+  ok([await ticked(), await total()], ['all', '3'], 'B09: a backup without a scope selects all groups');
+  // Case 2: the daily report's single group.
+  await mode('daily');
+  await L('#groupFilter').selectOption('EXAMPLE_NETWORK');
+  await load(csv(EUC, SRV));
+  ok(await L('#groupFilter').inputValue(), 'EXAMPLE_NETWORK', 'B09: the daily group stays selected');
+  ok(await L('#uniqueCount').textContent(), '0', 'B09: other groups are not counted in');
+  match(await L('#fileWarning').innerText(), /EXAMPLE_NETWORK has no tickets in this export/, 'B09: daily notice');
+  await load(csv(EUC, NET));
+  ok([await L('#groupFilter').inputValue(), await L('#uniqueCount').textContent()], ['EXAMPLE_NETWORK', '1'], 'B09: and works with the next file');
+  ok(await L('#fileWarning').isVisible(), false, 'B09: no notice then');
+});
+
+job('B20 daily email for a past date', async ({ L, load }) => {
+  await load(csv(EUC, NET, DONE, ['2026-11-12', '', 'INC900000008', 'Assigned', 'EXAMPLE_EUC']));
+  const email = async () => (await L('#emailFrame').getAttribute('srcdoc')).replace(/&#8203;/g, '');
+  ok(/at time of export/.test(await email()), false, 'B20: the latest date needs no label');
+  await L('#dateInput').fill('2026-11-10'); await L('#dateInput').dispatchEvent('change');
+  match(await email(), />Outstanding \(at time of export\)</, 'B20: past date');
+  match(await L('#reportCaption').textContent(), /outstanding is counted at the time of the export/i, 'B20: on the page');
+});
+
+job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => {
+  const to = async (tab, value) => { await tab.L('#settingsBtn').click(); await tab.L('#toInput').fill(value); await tab.L('#saveSettings').click(); await tab.L('#modal').waitFor({ state: 'hidden' }); };
+  await load(csv(EUC, NET));
+  await to({ L }, 'old@example.com');
+  const second = await profile.open('email', target);
+  await to(second, 'new@example.com');
+  await L('#emailVariant').selectOption('C');
+  ok([(await saved()).to, (await saved()).emailVariant], ['new@example.com', 'C'], 'B24: both changes are kept');
+  ok(await settings(() => L('#toInput').inputValue()), 'new@example.com', 'B24: the first window shows the new address');
+  // Settings left open in one window while the other saves.
+  await L('#settingsBtn').click();
+  await to(second, 'newest@example.com');
+  await L('#ccInput').fill('copy@example.com');
+  await L('#saveSettings').click();
+  ok([(await saved()).to, (await saved()).cc], ['newest@example.com', 'copy@example.com'], 'B24: only the edited box is saved');
+  // What each window shows on screen stays its own.
+  await second.L('#reportContent').selectOption('monthly');
+  ok(await L('#reportContent').inputValue(), 'daily', 'B24: the report type on screen does not switch by itself');
+  await L('#reportContent').selectOption('pending');
+  ok(await second.L('#reportContent').inputValue(), 'monthly', 'B24: in either window');
+  assert.deepEqual(second.errors, []);
+});
+
+try { await inParallel(jobs, 4); } finally { await site.close(); }
+console.log(`PASS: ${checks} Email scope, date and settings checks (standalone and in the app)`);
