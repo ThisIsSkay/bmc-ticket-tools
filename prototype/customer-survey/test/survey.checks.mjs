@@ -95,7 +95,7 @@ test('Email-only contact lists (owner, 2026-12-15): names guessed from the addre
  assert.deepEqual(d.entries.map(e=>[e.name,e.guessed,e.valid]),[['John Tan',true,true],['Mei Example Lim',true,true],['J Lee',true,true],['',true,false]]);
  // A clear guessed match is proposed (owner: select by default); the reason says the name was guessed.
  let m=matchRequester({name:'Tan John'},d.entries);assert.equal(m.status,'Unique proposal');assert.match(m.candidates[0].reason,/name guessed from the email address/);
- m=matchRequester({name:'Lim Mei Example'},d.entries);assert.equal(m.status,'Unique proposal');
+ m=matchRequester({name:'Lim Mei Example'},d.entries);assert.equal(m.status,'Suggestion','three words, surname not known (owner, 2026-12-23)');
  // Weak guesses stay suggestions; strangers stay no match.
  assert.equal(matchRequester({name:'Jane Lee'},d.entries).status,'Suggestion');assert.equal(matchRequester({name:'Nobody Here'},d.entries).status,'No match');
  // Two addresses that give the same name are ambiguous.
@@ -111,9 +111,9 @@ test('Email-only contact lists (owner, 2026-12-15): names guessed from the addre
  assert.deepEqual(mixed.entries.map(e=>[e.name,Boolean(e.guessed),e.valid]),[['Example Kai Wen',false,true],['Example Jiahui',true,true],['Zhi Hao Example',false,true],['Lim Weiming',true,true]]);
  assert.equal(mixed.invalid,0);
  assert.equal(matchRequester({name:'Kai Wen Example'},mixed.entries).status,'Unique proposal','named rows behave as before');
- // The guessed row matches BMC names with the given name split, in either order, but needs a check.
- for(const bmc of ['Example Jia Hui','Jia Hui Example','EXAMPLE JIAHUI']){const r=matchRequester({name:bmc},mixed.entries);assert.equal(r.status,'Unique proposal',bmc);assert.equal(r.candidates[0].entry.email,'example.jiahui@example.com');}
- for(const bmc of ['Lim Wei Ming','Wei Ming Lim']){const r=matchRequester({name:bmc},mixed.entries);assert.equal(r.status,'Unique proposal',bmc);assert.equal(r.candidates[0].entry.email,'lim.weiming@example.com');}
+ // The guessed row matches BMC names with the given name split. In the other order a three-word name needs a check (owner, 2026-12-23).
+ for(const [bmc,status] of [['Example Jia Hui','Unique proposal'],['Jia Hui Example','Suggestion'],['EXAMPLE JIAHUI','Unique proposal']]){const r=matchRequester({name:bmc},mixed.entries);assert.equal(r.status,status,bmc);assert.equal(r.candidates[0].entry.email,'example.jiahui@example.com');}
+ for(const [bmc,status] of [['Lim Wei Ming','Unique proposal'],['Wei Ming Lim','Suggestion'],['Weiming Lim','Unique proposal']]){const r=matchRequester({name:bmc},mixed.entries);assert.equal(r.status,status,bmc);assert.equal(r.candidates[0].entry.email,'lim.weiming@example.com');}
  assert.equal(matchRequester({name:'Someone Else'},mixed.entries).status,'No match');
 });
 test('A company after the name in the directory (owner, 2026-12-15): the person part still matches',()=>{
@@ -134,12 +134,13 @@ test('CX-7: a duplicate Ticket ID is flagged even when its other copy is outside
  assert.deepEqual(requestsFromRows([all[0],all[2]],{ticket:'T',name:'N'}).map(r=>r.duplicateTicket),[false,false],'without the full list (old call) nothing is flagged');
 });
 
-// B02 (owner, 2026-12-23): only a surname moved from one end to the other may be confirmed in bulk.
-test('B02: only a surname moved to the other end is a unique proposal; other reorderings need a check',()=>{
+// B02 (owner, 2026-12-23): only a surname moved from one end to the other may be confirmed in bulk, and with
+// three or more words only when the contact list says which words are the surname (First / Last Name columns).
+test('B02: reorderings of a name in one column need a check, except two words changing places',()=>{
  const status=(name,rows)=>{const m=matchRequester(request(name),dir(rows));return [m.status,...m.candidates.map(c=>c.entry.email)];};
- // The surname first or last, in BMC or in the directory: still unique.
- assert.deepEqual(status('EXAMPLE Wei Ming',[['Wei Ming Example','right@example.com']]),['Unique proposal','right@example.com']);
- assert.deepEqual(status('Wei Ming Example',[['Example Wei Ming','right@example.com']]),['Unique proposal','right@example.com']);
+ // The surname may be first or last, but one column does not say which word it is: listed, not unique.
+ assert.deepEqual(status('EXAMPLE Wei Ming',[['Wei Ming Example','right@example.com']]),['Suggestion','right@example.com']);
+ assert.deepEqual(status('Wei Ming Example',[['Example Wei Ming','right@example.com']]),['Suggestion','right@example.com']);
  assert.deepEqual(status('Example, Jamie',[['Jamie Example','right@example.com']]),['Unique proposal','right@example.com']);
  // Swapped given names, and a parent's name against the child's: listed, never unique.
  for(const [name,other] of [['EXAMPLE Wei Ming','Ming Wei Example'],['Example Wei Ming','Example Ming Wei'],['Ahmad bin Example','Example bin Ahmad']]){
@@ -147,19 +148,21 @@ test('B02: only a surname moved to the other end is a unique proposal; other reo
  }
  // The same rule for names given as an alias.
  assert.equal(status('Example Wei Ming',[['W Example','other@example.com','','','Ming Wei Example']])[0],'Suggestion');
- assert.equal(status('Example Wei Ming',[['W Example','right@example.com','','','Wei Ming Example']])[0],'Unique proposal');
+ assert.equal(status('Example Wei Ming',[['W Example','right@example.com','','','Wei Ming Example']])[0],'Suggestion');
+ assert.equal(status('Wei Ming Example',[['W Example','right@example.com','','','Wei Ming Example']])[0],'Unique proposal');
 });
 test('B02: the right person is listed even when the surname moved and the spacing differs',()=>{
  const m=matchRequester(request('EXAMPLE Wei Ming'),dir([['Ming Wei Example','wrong@example.com'],['Weiming Example','right@example.com']]));
  assert.equal(m.status,'Ambiguous');assert.deepEqual(m.candidates.map(c=>c.entry.email).sort(),['right@example.com','wrong@example.com']);
  for(const [a,b] of [['Weiming Example','Example Wei Ming'],['Example Weiming','Wei Ming Example']])assert.equal(matchRequester(request(a),dir([[b,'one@example.com']])).status,'Suggestion',a);
- // A clear match with a close alternative goes to review.
- assert.equal(matchRequester(request('EXAMPLE Wei Ming'),dir([['Wei Ming Example','one@example.com'],['Ming Wei Example','two@example.com']])).status,'Review required');
+ // Two people whose names are only reordered: neither is better. A clear match with a close alternative goes to review.
+ assert.equal(matchRequester(request('EXAMPLE Wei Ming'),dir([['Wei Ming Example','one@example.com'],['Ming Wei Example','two@example.com']])).status,'Ambiguous');
+ assert.equal(matchRequester(request('Wei Ming Example'),dir([['Wei Ming Example','one@example.com'],['Ming Wei Example','two@example.com']])).status,'Review required');
 });
 test('B02: a name guessed from the address follows the same order rule',()=>{
  const d=directory([{E:'example.wei.ming@example.com'}],{email:'E'}).entries;
- for(const name of ['Example Wei Ming','Wei Ming Example'])assert.equal(matchRequester({name},d).status,'Unique proposal',name);
- assert.equal(matchRequester({name:'Ming Wei Example'},d).status,'Suggestion');
+ assert.equal(matchRequester({name:'Example Wei Ming'},d).status,'Unique proposal');
+ for(const name of ['Wei Ming Example','Ming Wei Example'])assert.equal(matchRequester({name},d).status,'Suggestion',name);
 });
 
 // B02 regression (independent review, 2026-12-23): with First / Middle / Last Name columns the surname is
@@ -205,6 +208,62 @@ test('B02 regression: the same person listed twice keeps the known surname; if t
  const two=[person('John','Wei','Tan'),person('Wei','Tan','John',{E:'two@example.com'})];
  for(const name of ['John Wei Tan','Wei Tan John','Tan John Wei'])assert.notEqual(reviewed(two,name),'Unique proposal',name);
 });
-test('B02 regression: a name guessed from the address may have one word moved, not two',()=>{
- expectEach([{E:'example.wei.ming.alex@example.com'}],{'Example Wei Ming Alex':'Unique proposal','Wei Ming Alex Example':'Unique proposal','Alex Example Wei Ming':'Unique proposal','Ming Alex Example Wei':'Suggestion'});
+test('B02 regression: a four-part name guessed from the address is unique only in its own order',()=>{
+ expectEach([{E:'example.wei.ming.alex@example.com'}],{'Example Wei Ming Alex':'Unique proposal','Wei Ming Alex Example':'Suggestion','Alex Example Wei Ming':'Suggestion','Ming Alex Example Wei':'Suggestion'});
+});
+
+// Owner, 2026-12-23: when the surname cannot be reliably established and a name has three or more words, any
+// reordered name needs its own Confirm. Same order, two words and a known surname stay as they were.
+const SIX=['John Wei Tan','John Tan Wei','Wei John Tan','Wei Tan John','Tan John Wei','Tan Wei John'];
+const onlyInOrder=(rows,own='John Wei Tan')=>expectEach(rows,Object.fromEntries(SIX.map(name=>[name,name===own?'Unique proposal':'Suggestion'])));
+test('Surname not known: all six orders of a three-word name, wherever the name comes from',()=>{
+ onlyInOrder([{N:'John Wei Tan',E:'one@example.com'}]); // one Name column
+ onlyInOrder([{N:'Tan, John Wei',E:'one@example.com'}],'Tan John Wei'); // a comma is not proof: "Tan Wei Ming, John" is also written
+ onlyInOrder([{E:'john.wei.tan@example.com'}]); // guessed from the address
+ onlyInOrder([{N:'John Wei Tan - Example Co',E:'one@example.com'}]); // the part before a company
+ onlyInOrder([{N:'J Tan',F:'John Wei Tan',E:'one@example.com'}]); // alias from the name columns, surname missing
+ onlyInOrder([person('John Wei Tan','','')]);onlyInOrder([person('','','John Wei Tan')]);onlyInOrder([person('John','Wei Tan','')]);onlyInOrder([person('','John Wei Tan','')]);
+ for(const name of SIX)assert.equal(matchRequester(request(name),dir([['J Tan','one@example.com','','','John Wei Tan']])).status,name==='John Wei Tan'?'Unique proposal':'Suggestion',name); // alias column
+});
+test('Surname not known: longer names and compound surnames',()=>{
+ expectEach([{N:'Tan Wei Ming Alex',E:'one@example.com'}],{'Tan Wei Ming Alex':'Unique proposal','Wei Ming Alex Tan':'Suggestion','Alex Tan Wei Ming':'Suggestion','Ming Alex Tan Wei':'Suggestion','Tan Alex Wei Ming':'Suggestion'});
+ expectEach([{N:'Maria Dela Cruz',E:'one@example.com'}],{'Maria Dela Cruz':'Unique proposal','Dela Cruz Maria':'Suggestion','Cruz Maria Dela':'Suggestion'});
+ expectEach([{N:'Maria Luz Dela Cruz',E:'one@example.com'}],{'Dela Cruz Maria Luz':'Suggestion','Cruz Maria Luz Dela':'Suggestion'});
+});
+test('Surname not known: a reordered name cannot get in through joined words',()=>{
+ // The address joins two of the words, so the names agree only without spaces.
+ expectEach([{E:'john.weitan@example.com'}],{'John Wei Tan':'Unique proposal','Wei Tan John':'Suggestion'});
+ expectEach([{E:'tan.wei.mingalex@example.com'}],{'Tan Wei Ming Alex':'Unique proposal','Wei Ming Alex Tan':'Suggestion','Ming Alex Tan Wei':'Suggestion'});
+ expectEach([{E:'tan.weiming.kaialex@example.com'}],{'Tan Wei Ming Kai Alex':'Unique proposal','Kai Alex Tan Wei Ming':'Suggestion'});
+ // Swapped words that spell the same without spaces are a different order, not different spacing.
+ expectEach([{N:'Li Lili Tan',E:'one@example.com'}],{'Li Lili Tan':'Unique proposal','Lilili Tan':'Unique proposal','Lili Li Tan':'Suggestion'});
+ expectEach([person('Li Lili','','Tan')],{'Tan Li Lili':'Unique proposal','Lili Li Tan':'Suggestion','Tan Lili Li':'Suggestion'});
+});
+test('Surname not known: two words may still change places, also with a hyphen or an apostrophe',()=>{
+ expectEach([{N:'John Tan',E:'one@example.com'}],{'John Tan':'Unique proposal','Tan John':'Unique proposal','Tan, John':'Unique proposal'});
+ expectEach([{E:'john.tan@example.com'}],{'John Tan':'Unique proposal','Tan John':'Unique proposal'});
+ expectEach([{N:'Li Lili',E:'one@example.com'}],{'Lili Li':'Unique proposal'});
+ expectEach([{N:"Pat O'Neil",E:'one@example.com'}],{"O'Neil Pat":'Unique proposal','O’Neil, Pat':'Unique proposal','Neil Pat O':'Suggestion'});
+ expectEach([{N:'Mei-Ling Tan',E:'one@example.com'}],{'Tan Mei-Ling':'Unique proposal','Tan Mei Ling':'Suggestion','Ling Tan Mei':'Suggestion'});
+ expectEach([{N:'Tan Mei Ling',E:'one@example.com'}],{'Tan Mei-Ling':'Unique proposal','Mei-Ling Tan':'Suggestion'}); // three words in the contact list
+ expectEach([{N:"Mei-Ling O'Neil",E:'one@example.com'}],{"Mei-Ling O'Neil":'Unique proposal',"O'Neil Mei-Ling":'Suggestion'}); // as before
+ expectEach([{E:'tan.meiling@example.com'}],{'Meiling Tan':'Unique proposal','Mei-Ling Tan':'Unique proposal','Mei Ling Tan':'Suggestion'});
+});
+test('Surname not known: the person stays listed and the reason says why a check is needed',()=>{
+ const listed=(row,name)=>{const m=matchRequester(request(name),directory([row],PARTS).entries);assert.equal(m.candidates.length,1,name);return m.candidates[0].reason;};
+ const why=/may be another person; the contact list does not clearly show which word is the surname; review required/;
+ assert.match(listed({N:'John Wei Tan',E:'one@example.com'},'Wei Tan John'),new RegExp('^Same words in a different order: '+why.source+'$'));
+ assert.match(listed({E:'john.wei.tan@example.com'},'Wei Tan John'),new RegExp('^Same words in a different order: '+why.source+'; name guessed from the email address$'));
+ assert.match(listed({E:'john.weitan@example.com'},'Wei Tan John'),new RegExp('^Words in a different order and different spacing: '+why.source+'; name guessed from the email address$'));
+ // With a known surname the order itself is the reason.
+ assert.equal(listed(person('John','Wei','Tan'),'Wei Tan John'),'Same words in a different order: may be another person; review required');
+});
+test('Surname not known: repeated contacts, several candidates and both orders in one export',()=>{
+ const one={N:'John Wei Tan',E:'one@example.com'},other={N:'Wei Tan John',E:'two@example.com'};
+ onlyInOrder([one,one]); // the same row twice is one contact
+ expectEach([one,{...one,E:'two@example.com'}],{'John Wei Tan':'Ambiguous','Wei Tan John':'Ambiguous'});
+ expectEach([one,other],{'John Wei Tan':'Review required','Wei Tan John':'Review required','Tan John Wei':'Ambiguous','Tan Wei John':'Ambiguous'});
+ // One copy without and one with the columns, not merged because an alias differs: always a check for a reordered name.
+ for(const name of ['Tan John Wei','Wei Tan John'])assert.notEqual(reviewed([one,person('John','Wei','Tan')],name),'Unique proposal',name);
+ assert.deepEqual(matchBatch(['John Wei Tan','Wei Tan John'].map(name=>request(name)),directory([one],PARTS).entries).map(r=>r.status),['Unique proposal','Suggestion']);
 });

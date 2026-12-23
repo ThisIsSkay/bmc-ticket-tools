@@ -1,7 +1,8 @@
 // Browser check for "wrong person or wrong report" (batch 1 of the 2026-12-23 bug investigation).
 //   Email  B01: a slowly answered scope question must not leave an older report on the clipboard.
 //   Survey B02, B21, B22, B23: matching order, double-click, To guard, undecided tickets.
-//   Surname B02 regression: with First / Middle / Last Name columns, Confirm all and the BCC list.
+//   Surname B02: who Confirm all may add to the BCC list, for a contact list with First / Middle / Last Name
+//          columns (surname known), with one Name column, and with addresses only (surname not known).
 // Fictional data only. Run after: npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-delivery.mjs
 import assert from 'node:assert/strict';
@@ -175,9 +176,31 @@ async function survey() {
   await page.context().close();
 }
 
-// B02 regression (independent review, 2026-12-23): when Last Name says which words are the surname, only
-// those may have moved. Followed from both files through Confirm all to the Bcc line of the draft.
-async function surname(target) {
+// B02 (independent review and owner's rule, 2026-12-23). A reordered name of three or more words may be part of
+// Confirm all only when the contact list says which words are the surname, and then only if those words moved.
+// Each contact list is followed from both files through Confirm all to the Bcc line of the draft.
+const UNKNOWN = 'the contact list does not clearly show which word is the surname';
+const CONTACTS = {
+  columns: {
+    people: 'First Name,Middle Name,Last Name,E-mail\nJohn,Wei,Tan,john@example.com\nAlex,Kai,Example,alex@example.com\nMaria,Luz,Dela Cruz,maria@example.com\nAna,,Dela Rosa,ana@example.com\nRobin,J,Sample,robin@example.com\n',
+    // Requester, and the address Confirm all may add ('' = needs its own Confirm).
+    asked: [['Wei Tan John', ''], ['Example Alex Kai', 'alex@example.com'], ['Dela Cruz Maria Luz', 'maria@example.com'], ['Rosa Ana Dela', ''], ['Robin J Sample', 'robin@example.com']],
+    byHand: 'john@example.com', reason: /Same words in a different order: may be another person; review required/,
+  },
+  'one Name column': {
+    people: 'Name,Email\nJohn Wei Tan,john@example.com\nAlex Example,alex@example.com\nMaria Luz Dela Cruz,maria@example.com\nLee Ann Sample - Example Co,lee@example.com\nRobin J Sample,robin@example.com\n',
+    asked: [['Wei Tan John', ''], ['Example Alex', 'alex@example.com'], ['Dela Cruz Maria Luz', ''], ['Sample Lee Ann', ''], ['Robin J Sample', 'robin@example.com']],
+    byHand: 'john@example.com', reason: new RegExp(`Same words in a different order: may be another person; ${UNKNOWN}`),
+  },
+  addresses: {
+    people: 'Email\njohn.weitan@example.com\nalex.example@example.com\nmaria.luz.sample@example.com\nrobin.j.sample@example.com\n',
+    asked: [['Wei Tan John', ''], ['Example Alex', 'alex.example@example.com'], ['Sample Maria Luz', ''], ['Robin J Sample', 'robin.j.sample@example.com']],
+    byHand: 'john.weitan@example.com', reason: new RegExp(`Words in a different order and different spacing: may be another person; ${UNKNOWN}`),
+  },
+};
+async function contacts(target, list) {
+  const { people, asked, byHand, reason } = CONTACTS[list];
+  const bulk = asked.map(([, address]) => address).filter(Boolean).sort(), rest = asked.length - bulk.length, say = `${target}, ${list}`;
   const page = await newPage();
   page.on('dialog', (d) => d.accept());
   await page.goto(`${origin}${BASE}${target === 'app' ? '#/survey' : 'legacy/customer-survey/'}`);
@@ -186,18 +209,15 @@ async function surname(target) {
   await L('#ticketFile').waitFor({ state: 'attached' });
   if (target === 'app') await page.frames().find((f) => f.url().includes('/customer-survey/')).waitForLoadState('load');
   const load = async (input, info, name, text) => { await L(input).setInputFiles(file(name, text)); await L(info).filter({ hasText: `${name} · ` }).waitFor(); };
-  const PEOPLE_IN_COLUMNS = 'First Name,Middle Name,Last Name,E-mail\nJohn,Wei,Tan,john@example.com\nAlex,Kai,Example,alex@example.com\nMaria,Luz,Dela Cruz,maria@example.com\nAna,,Dela Rosa,ana@example.com\nRobin,J,Sample,robin@example.com\n';
-  // Requester, and whether Confirm all may include it.
-  const asked = [['Wei Tan John', false], ['Example Alex Kai', true], ['Dela Cruz Maria Luz', true], ['Rosa Ana Dela', false], ['Robin J Sample', true]];
-  await load('#ticketFile', '#ticketInfo', 'columns-tickets.csv', 'Ticket ID,Customer Name,Status,Resolved Date,Assigned Group\n' + asked.map(([name], i) => `INC-EXAMPLE-${i + 1},${name},Resolved,2026-12-22,NCC_EUC\n`).join(''));
-  await load('#directoryFile', '#directoryInfo', 'columns-people.csv', PEOPLE_IN_COLUMNS);
+  await load('#ticketFile', '#ticketInfo', 'order-tickets.csv', 'Ticket ID,Customer Name,Status,Resolved Date,Assigned Group\n' + asked.map(([name], i) => `INC-EXAMPLE-${i + 1},${name},Resolved,2026-12-22,NCC_EUC\n`).join(''));
+  await load('#directoryFile', '#directoryInfo', 'order-people.csv', people);
   await L('[data-group="NCC_EUC"]').check();
   await L('#match').click();
   await L('#review').waitFor({ state: 'visible' });
   const statuses = await L('#reviewRows tr td:nth-child(2)').evaluateAll((cells) => cells.map((cell) => cell.firstChild.textContent));
-  same(statuses, asked.map(([, bulk]) => (bulk ? 'Unique proposal' : 'Suggestion')), `${target} surname: only a moved surname is a unique proposal`);
-  check(/Same words in a different order: may be another person/.test(await L('#reviewRows tr').first().innerText()), `${target} surname: the reason is shown`);
-  same(await L('#confirmUnique').innerText(), 'Confirm all unique proposals (3)', `${target} surname: three can be confirmed together`);
+  same(statuses, asked.map(([, address]) => (address ? 'Unique proposal' : 'Suggestion')), `${say}: who is a unique proposal`);
+  check(reason.test(await L('#reviewRows tr').first().innerText()), `${say}: the reason is shown`);
+  same(await L('#confirmUnique').innerText(), `Confirm all unique proposals (${bulk.length})`, `${say}: how many can be confirmed together`);
 
   const bcc = async () => {
     const download = page.waitForEvent('download');
@@ -207,19 +227,20 @@ async function surname(target) {
   };
   await L('#editDraft').click(); await L('#draftLink').fill('https://forms.example.com/r/survey'); await L('#draftDone').click();
   await L('#confirmUnique').click();
-  same(await L('#draftRecipients').innerText(), '3 recipients in BCC from 3 confirmed tickets. 2 tickets are still undecided and not included.', `${target} surname: step 5`);
-  same(await bcc(), ['alex@example.com', 'maria@example.com', 'robin@example.com'], `${target} surname: Confirm all adds nobody else to Bcc`);
+  same(await L('#draftRecipients').innerText(), `${bulk.length} recipients in BCC from ${bulk.length} confirmed tickets. ${rest} ticket${rest === 1 ? ' is' : 's are'} still undecided and not included.`, `${say}: step 5`);
+  same(await bcc(), bulk, `${say}: Confirm all adds nobody else to Bcc`);
 
   // The person is still offered, and one deliberate Confirm adds only that person.
   await L('#reviewRows tr').first().locator('[data-action=confirm]').click();
-  same(await bcc(), ['alex@example.com', 'john@example.com', 'maria@example.com', 'robin@example.com'], `${target} surname: a row confirmed by hand is added`);
-  same(page.errors, [], `${target} surname: no page errors`);
+  same(await bcc(), [...bulk, byHand].sort(), `${say}: a row confirmed by hand is added`);
+  same(page.errors, [], `${say}: no page errors`);
   await page.context().close();
 }
 
+const everyList = async (target) => { for (const list of Object.keys(CONTACTS)) await contacts(target, list); };
 const only = process.argv[2];
 try {
-  const jobs = { standalone: () => email('standalone'), app: () => email('app'), survey, surname: () => surname('standalone'), surnameApp: () => surname('app') };
+  const jobs = { standalone: () => email('standalone'), app: () => email('app'), survey, surname: () => everyList('standalone'), surnameApp: () => everyList('app') };
   const results = await Promise.allSettled(Object.entries(jobs).filter(([name]) => !only || only === name).map(([, run]) => run()));
   const failed = results.filter((r) => r.status === 'rejected');
   for (const { reason } of failed) console.error(reason.message);
