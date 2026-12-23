@@ -16,7 +16,7 @@ To start from a blank file, choose **Download CSV template** (headers
 
 1. Upload BMC CSV/TXT/XLSX and a customer directory CSV/TXT/XLSX, or use both
    fictional sample buttons. CSV supports UTF-8 and BOM-marked UTF-16, comma,
-   semicolon and tab separators. Maximum 20 MiB and 100,000 rows per file. Select Windows-1252 explicitly for older Windows Excel CSVs that are not UTF-8; decoding errors now explain this choice. Empty trailing columns are ignored. The first usable worksheet is selected automatically, and original logical row numbers are retained.
+   semicolon and tab separators. Maximum 20 MiB and 100,000 rows per file. Select Windows-1252 explicitly for older Windows Excel CSVs that are not UTF-8; decoding errors now explain this choice. Empty trailing columns are ignored. The worksheet with the most ticket columns is selected automatically, and original logical row numbers are retained.
 2. Select worksheet and header row. Map BMC Customer Name to Name, not Submitter
    or assigned engineer. Verify that it identifies the actual requester in your
    export. Map directory Name and Email.
@@ -28,7 +28,7 @@ To start from a blank file, choose **Download CSV template** (headers
    Assigned Group column before matching. The tool remembers your ticks and
    ignores older All groups and non-EUC selections. XLSX date cells are read from their stored
    value, so the display format does not matter; for CSV dates such as 03/04/2026
-   the page asks whether they are day-first or month-first unless the file shows it.
+   the page asks whether they are day-first or month-first unless the file shows it, which counts more than the remembered choice.
    Changing the day, groups or date order clears matches and decisions.
 4. Find matches. A **Unique proposal** (the name matches exactly one directory person;
    a surname may be at the other end when the directory shows which words it is, or when

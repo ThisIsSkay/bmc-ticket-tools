@@ -10,6 +10,7 @@ Choose **Monthly pending tickets** under Report content, upload that day's raw
 export and confirm **Reporting / export date**. This includes older outstanding
 tickets, subject to your selected scope; it does not filter to tickets created
 that month. Monthly subject and introduction are separate fields in Email settings.
+The date is today unless you choose another one. A date you chose earlier is kept and named, with a **Use today** button.
 The outstanding/monthly ticket list is **newest submitted first** by default (same day: higher Ticket ID first; no submit date last). **Ticket list order** switches to oldest first, and **Group tickets by assigned group** lists each group together (A to Z) with a heading row such as "NCC_EUC · 12 tickets" in the email and plain text. The dashboard, email, plain text and Excel all use the same order; totals and summaries do not change. Both choices are remembered. Use **All ticket types** / **All outstanding statuses** to include new values on later uploads. Selecting a list narrows scope; excluded values are shown with counts. Use **Save report setup** to persist scope. The monthly reporting date is preserved across uploads and is separate from the weekly age reference date. Manual scope edits remain active across
 uploads. The header logo panel supports square PNGs as well as wide logos and is
 visible at the top of every report (daily, outstanding, monthly) in every theme: in theme C's logo slot, otherwise in a row above the greeting.
@@ -49,7 +50,10 @@ reappear under an older group. Selecting no groups produces an empty report.
 
 The outstanding subject and introduction have separate fields in **Email settings**.
 Mode, engineer visibility and these fields are saved locally and in settings backups.
-Group selections reset to All when a new file is loaded. The scope notice is a
+Group and contract choices stay when a new file is loaded. A chosen group or contract that
+the file does not have is named and stops the export until you untick it; tickets in groups
+you have not ticked are listed. When all contracts are selected, with the box or one by one,
+every export first asks you to check the customer. The scope notice is a
 reminder to check the intended customer; a contract is not assumed to identify a
 customer automatically. Drafts remain unsent until reviewed and sent in your client.
 
@@ -63,10 +67,8 @@ since submission, with separate unknown/future categories. This does not show
 historical backlog or time spent in a status.
 
 Weekly setup enables **Email summaries only**; full details are in **Download
-Excel details**. The Classic Outlook helper attaches that workbook automatically
-when creating the unsent draft. For EML or clipboard, download Excel and attach
-it manually. A reference date is required for workbook and pending Outlook-helper
-exports. Workbooks over 5 MB require a narrower scope.
+Excel details**: download it and attach it to the email yourself. The workbook needs an
+age reference date. Workbooks over 5 MB require a narrower scope.
 
 Use Email settings to upload a PNG/JPEG header logo; it appears at the top of every report in every theme.
 The saved thumbnail and status remain visible after the filename clears. Files
@@ -74,8 +76,8 @@ must be at most 8 MiB and are resized to fit 360×120; a roughly 3:1 image works
 best in the 120×40 header slot. Failed saves retain your previous logo.
 Other themes keep their approved header designs. Save settings, then **Export
 settings** to save one report setup including current filters and recipients.
-Import restores it; missing saved scope values block export until you explicitly
-**Clear saved scope** and review the new selection. Multiple named report presets
+Import restores it; a saved group or contract that the file does not have stops the
+export until you untick it or choose **Clear saved scope**. Multiple named report presets
 are deferred. Imported tickets are never stored in the settings file.
 
 ## Run
@@ -107,6 +109,9 @@ Both screens should share the normalized import data and configuration. The curr
 - Pending = current status is not Closed, Resolved or Cancelled. This is a **current snapshot**, not a historical as-of backlog.
 - Ticket IDs deduplicate by Last Modified Date, then last row order in exported file.
 - EVT events excluded by default; can be included.
+- A completed ticket without a readable Resolved Date, or any ticket without a readable Submit Date, is in no daily figure; a notice says how many there are.
+- A daily email for a date before the newest activity says **Outstanding at export**, because that count is a current snapshot.
+- The file is read by the same rules as in the other tabs: docs/whatsapp-report.md, "How the file is read".
 - If the Resolved Date column is missing, reporting is blocked rather than showing an incorrect zero.
 
 **Snapshot limitation:** a reopened ticket with a current status of Pending does not count as closed on an earlier date based on its old Resolved Date. Historical throughput requires BMC lifecycle audit data. Duplicate ordering can also be wrong if export rows aren't chronological and lack a modified timestamp; audit before operational use.

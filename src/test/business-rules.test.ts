@@ -215,8 +215,9 @@ describe('pending diagnostic splits the chart population by ticket kind', () => 
     expect(network.incident).toBe(metrics.summaries.Network.pendingIncidents)
   })
 
-  it('moves outstanding FSC work into the Schedule bucket rather than the Pending bar', () => {
+  it('counts outstanding FSC work as Pending in the image, and as Schedule only in the internal totals', () => {
     const metrics = aggregateTickets(tickets, '2026-09-09')
+    expect(metrics.summaryBuckets.Network).toEqual({ onOffBoarding: 1, pending: 5 }) // what the image shows
     expect(metrics.pendingClosed.Network.scheduledOnOffBoarding).toBe(2)
     expect(metrics.summaries.Network.scheduleRequests).toBe(1)
     expect(metrics.summaries.Network.onboarding).toBe(1)

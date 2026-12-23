@@ -2,12 +2,12 @@
 
 Reference for the **WhatsApp Report** tab of [BMC Ticket Tools](../README.md), which is also the original standalone page.
 
-These sections moved here unchanged from the README (December 2026).
+These sections moved here from the README in December 2026 and were corrected against the app on 2026-12-23.
 
 ## Daily workflow
 
 1. Upload the fresh BMC `.xlsx`, `.xls`, or `.csv` export.
-2. The app automatically recommends the worksheet containing the largest data table. This is useful for the supplied **AsiaPac All Tickets Report - Dynamic Preview** workbook, where the raw ticket table is not the first worksheet.
+2. The app recommends the worksheet with the ticket columns: the one with the most of Ticket ID, Submit Date, Status and Assigned Engineer, then the one with the most rows. This is useful for the supplied **AsiaPac All Tickets Report - Dynamic Preview** workbook, where the raw ticket table is not the first worksheet.
 3. Confirm the automatically detected BMC columns.
 4. Select the engineers who belong to **EUC**, **System**, and **Network**.
 5. Confirm/edit status and category rules.
@@ -43,10 +43,10 @@ The dashboard contains a live device clock. The clock automatically determines t
 
 The exported report uses these daily rules:
 
-- **New Tickets** = unique tickets whose **Submit Date** is the report day, regardless of current BMC status. A ticket may therefore count as both New and Closed if it is raised and resolved on the same day.
-- **Closed** = unique tickets whose raw BMC status is **Closed** or **Resolved** and whose **Resolved Date** is the report day. Cancelled/Canceled tickets are never Closed throughput.
+- **New Tickets** = unique tickets whose **Submit Date** is the report day, except tickets that are now **Cancelled**. A ticket may count as both New and Closed if it is raised and resolved on the same day.
+- **Closed** = unique tickets whose status counts as Closed (**Closed**, **Resolved** and any status you add to the Closed rule) and whose **Resolved Date** is the report day. Cancelled/Canceled tickets are never Closed throughput.
 - **On/Offboarding** = all active/non-terminal tickets categorized as **Onboarding** or **Offboarding** only.
-- **Pending** = every other active/non-terminal ticket after Onboarding and Offboarding are separated. This includes Schedule/FSC work, Pending, Work in Progress/In Progress, Waiting User Reply, On Hold, and other active tickets.
+- **Pending** = every other active/non-terminal ticket after Onboarding and Offboarding are separated. This includes New, Schedule/FSC work, Pending, Work in Progress/In Progress, Waiting User Reply, On Hold, and statuses the app does not know.
 - **Closed** and **Cancelled** are terminal and never contribute to the current Pending bucket.
 
 ### Exported Pending Breakdown
@@ -63,7 +63,7 @@ For each team:
 
 The separate Report Dashboard diagnostic can still split the same Pending population by ticket kind (INC / SRV / other) and Assigned Group. That diagnostic is UI-only and is never included in the exported image.
 
-All dashboard blocks use the same normalized ticket records. Duplicate Ticket IDs are counted once in report metrics — deterministically keeping the row with the most recent lifecycle information (latest Resolved Date, then latest Submit Date, then the later export row) — while every raw row remains visible in the detail screen.
+All dashboard blocks use the same normalized ticket records. Duplicate Ticket IDs are counted once in report metrics: the row with the latest **Last Modified Date** counts, or the later row in the export when that column is missing or the dates are equal. IDs that differ only in capital letters are the same ticket. This is settled before the dashboard filters, and every raw row stays visible in the detail screen. Email Reports uses the same rule.
 
 ## BMC raw export compatibility
 
@@ -81,7 +81,15 @@ The column detector is tuned for the supplied AsiaPac raw export and recognizes 
 | Support group | `Assigned Group` |
 | Contract | `Contract Number` / `Contract ID+` |
 
-The mapping screen remains available in case BMC changes column names in a future export.
+The mapping screen remains available in case BMC changes column names in a future export. Ticket ID, Assigned To, Status, Created date and Closed date are required. The app fills a required column only when it knows the heading; otherwise you choose the column once, and the choice is remembered. `Last Modified Date` needs no mapping.
+
+### How the file is read
+
+WhatsApp, Email and Survey read an export by the same rules:
+
+- **Rows:** all rows in the sheet count, also when the file records a smaller sheet size.
+- **Dates:** real Excel dates are read as they are. A date typed as text, such as `10/11/2026`, follows the order that other dates in the file prove (`13/11/2026` can only be day first). Without proof the day comes first and a notice says so. The Survey asks instead.
+- **CSV:** UTF-8, UTF-16 and older Windows text, with commas, semicolons or tabs. Leading zeros stay. A quotation mark inside a value, such as `24" monitor`, is ordinary text; one that opens a value and never closes stops the import, because rows would be lost. (Email reads comma-separated CSV only; the Survey refuses a quotation mark inside a value.)
 
 ## Ticket type and category classification
 
@@ -99,11 +107,11 @@ Prefix matching is case-insensitive and ignores surrounding whitespace.
 
 An INC ticket stays an Incident even when its description contains words such as "onboarding", "offboarding" or "schedule". Schedule work comes from either an `FSC` ticket or an SRV ticket that matches the schedule rules; only SRV tickets can become Onboarding or Offboarding.
 
-Default description keyword rules for service requests (editable in the UI):
+Default description keyword rules for service requests (editable in the UI). A keyword matches whole words, so `schedule` is not found in `schedules`; capitals and punctuation do not matter:
 
-- **Onboarding:** onboarding, onboard, new joiner, joiner
-- **Offboarding:** offboarding, terminate access, leaver, termination, resignation
-- **Schedule:** forward schedule, preventive maintenance, schedule, scheduling, planned work
+- **Onboarding:** onboarding, new joiner, joiner, onboard staff, onboard user, onboard new staff, onboard new user
+- **Offboarding:** offboarding, terminate access, leaver, resignation, staff termination, user termination, account termination, termination of access
+- **Schedule:** forward schedule, preventive maintenance, schedule, scheduled, scheduling, planned work
 - **Incident:** incident, outage, unavailable, error, failure (retained for configuration; the INC prefix decides incidents)
 
 An SRV ticket whose structured Incident Type is `Forward Schedule / Preventive Maintenance` is also classified as Schedule regardless of its description.
@@ -112,14 +120,14 @@ An SRV ticket whose structured Incident Type is `Forward Schedule / Preventive M
 
 - **New:** new, assigned, created
 - **Pending:** pending
-- **Closed:** closed, resolved
+- **Closed:** closed, resolved (these two always count as Closed; you can add more)
 - **Work in Progress:** work in progress, in progress, wip
 - **Waiting User Reply:** waiting user reply, awaiting user, pending user, waiting for user
 - **On Hold:** on hold, hold
-- **Cancelled:** cancelled, canceled — a separate status that never contributes to Closed throughput or outstanding backlog
+- **Cancelled:** cancelled, canceled (always) — a separate status that never contributes to Closed throughput or outstanding backlog
 - Anything else becomes **Other** until mapped.
 
-Configurations saved by earlier versions that listed cancelled/canceled under Closed are migrated automatically on load.
+Configurations saved by earlier versions that listed cancelled/canceled under Closed are migrated automatically on load. Keyword lists that nobody changed get the current defaults; changed lists stay. **Reset rules to defaults** restores every list.
 
 The supplied AsiaPac raw workbook currently contains BMC values such as Closed, Cancelled, Pending, and Resolved; the editable mapping remains in place for future exports that contain additional states.
 
@@ -163,10 +171,13 @@ The report canvas is the only DOM section captured. Buttons, filters, browser co
 
 ## Validation behavior
 
-- Empty and invalid workbooks show a clear import error.
-- The most likely data worksheet is selected automatically, but can be changed manually.
+- Empty and invalid workbooks show a clear import error. An earlier report stays on screen, with a notice that the new file was not read.
+- The worksheet with the ticket columns is selected automatically, but can be changed manually.
 - Missing required columns block processing.
 - Invalid dates are flagged.
+- A notice above the report says when the export has no ticket submitted or resolved today, when selected engineers have no ticket in the file, and when dates can be read two ways.
+- The four export buttons are off while a new file is being read.
+- Filters clear with each new file, and the feedback numbers start at 0 each day.
 - Blank Assigned Engineer values remain unclassified.
 - Duplicate engineer aliases across teams block the report until resolved.
 - Unknown statuses become Other.

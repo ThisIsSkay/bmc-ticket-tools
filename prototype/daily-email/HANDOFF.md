@@ -1,5 +1,12 @@
 # HANDOFF — email-theme bug-fix effort
 
+## Bug fix batches 2 to 5 — 2026-12-23 (Claude), waiting for the owner's review
+
+Email part: B05, B08, B09, B20, B24 (saved scope, dates, two windows), B19, B25, B31 (missing dates,
+CSV quotation marks, repeated headings), B27, B30, B33, B35 (deleted signature, whole-day Excel dates,
+customer question, no export while a file is being read). Details: docs/merge/HANDOFF.md, "Bug fix
+batches 2 to 5".
+
 ## Bug fix batch 1 — 2026-12-23 (Claude)
 
 B01 (scope question in the page; Outlook opens only after the copy), B07 (no hidden characters in ticket IDs).

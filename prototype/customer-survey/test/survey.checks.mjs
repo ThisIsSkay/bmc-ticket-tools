@@ -82,7 +82,7 @@ test('First / Middle / Last Name directories (owner, 2026-12-15): full name, ali
  // Two-column directories behave exactly as before.
  assert.deepEqual(directoryName({Name:'Alex Example'},{name:'Name'}),{name:'Alex Example',aliases:[]});
 });
-test('Email-only contact lists (owner, 2026-12-15): names guessed from the address, never proposed as unique',()=>{
+test('Email-only contact lists (owner, 2026-12-15): names guessed from the address; a clear match is proposed and says it was guessed',()=>{
  assert.equal(nameFromEmail('john.tan@example.com'),'John Tan');
  assert.equal(nameFromEmail('Mei_Example-LIM2+survey@example.com'),'Mei Example Lim');
  assert.equal(nameFromEmail('jtan@example.com'),'Jtan');assert.equal(nameFromEmail('12345@example.com'),'');

@@ -2,6 +2,57 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
+## Bug fix batches 2 to 5 — 2026-12-23 (Claude), waiting for the owner's review
+
+Owner: "can you fix all of them for me?" The 30 findings left from the audit are fixed on
+`integration/unified-app`. **Nothing of this is published.** Each batch has one commit with
+failing tests and one with the fix, so it can be reviewed or reverted by itself.
+
+| Batch | Commits | Findings |
+|---|---|---|
+| 2 Email scope and dates | `bce1b4c`, `30cad27` | B05, B08, B09, B20, B24 |
+| 3 WhatsApp silent errors | `4318b02`, `32ad22f` | B03, B04, B10 to B14, B16, B24 |
+| 4 Reading the file | `b675670`, `c46ced1` | B06, B15, B17 to B19, B25, B26, B31 |
+| 5 Smaller findings | `47e8865`, `3ef6afe`, `918b971` | B27 to B30, B32 to B36 |
+
+The commit messages say what changed per finding. The reading rules that the three tabs now
+share are in docs/whatsapp-report.md, "How the file is read".
+
+**Four choices for the owner to confirm.** They were open, so the recommended answer is built in:
+
+1. WhatsApp feedback numbers start at 0 each day.
+2. When a ticket is in the file more than once, the row with the latest Last Modified Date counts.
+3. WhatsApp warns when the export has no activity today. It does not block.
+4. A date typed as text, such as 10/11/2026, is read day first unless the file proves otherwise.
+
+**Works differently on purpose:**
+
+- B03: a required column with a heading the app does not know must be chosen once. A choice
+  saved by an older version may be asked for once more.
+- B09: a chosen group that the file does not have stops the outstanding and monthly export and
+  is named; unticking it clears that. The daily report keeps the group and shows a notice.
+- B12: WhatsApp needs a Resolved Date column, as Email does.
+- B13: Closed, Resolved and Cancelled are fixed words. Words added to Closed count everywhere.
+- B14: filters clear with each new file. Feedback in a backup from another day is left out.
+- B31: a required heading that appears twice is refused by Email; WhatsApp asks which one.
+- B36: a keyword is a whole word. A shortened keyword of your own, such as "offboard", no longer
+  finds "offboarding"; type each word you mean.
+
+**Checked:**
+
+- New browser checks: verify-email-scope, verify-whatsapp-setup, verify-file-reading and
+  verify-interface. `npm run verify` runs all 16, and GitHub runs them before it publishes.
+- Every new check failed on the code before its fix, except guards for what already worked.
+- One older expectation changed: daily-sections.test.mjs now expects quotation marks inside a
+  value to stay, which is stricter. The changed golden records are listed in BASELINE.md.
+- Real exports (counts only, this machine only): seven files, 5,000 to 7,000 rows. All WhatsApp
+  and Email figures equal the published version on every date, and no new notice appears.
+  Two closed service requests are no longer categorised, by B36.
+
+**Limits:** the Survey refuses a CSV with a quotation mark inside a value, and keeps every row of
+a repeated Ticket ID (Confirm all skips them). Email reads comma-separated CSV only. Real Outlook
+and Edge are untested. GitHub compares only the format and size of the two WhatsApp images.
+
 ## Surname not known: reordered names need a check — 2026-12-23 (Claude)
 
 Built in `15246c0`; the owner reviewed it, including the changed tests and the one golden
@@ -95,7 +146,7 @@ owner approved publishing it the same day ("Publish batch 1").
 - Goldens: two reason texts in `survey/match.json`, noted in BASELINE.md. Nothing else.
 - Left as it was: a guessed `john.tan2@` still reads as John Tan, and names that differ
   only in spacing ("Li Na" / "Lina") stay unique when there is no other candidate.
-- Not tested: real Outlook and Edge. Batches 2 to 5 of the audit are not started.
+- Not tested: real Outlook and Edge. Batches 2 to 5 of the audit: see the section above.
 
 ## README guide taken out — 2026-12-18 (Claude)
 
@@ -324,7 +375,7 @@ Email and Survey pages (so their outputs and goldens are untouched):
   icons hide to fit the badges.
 - Checked: fictional BMC-shaped export (same headers, data on sheet 4, real dates) at
   1366/1180/390 px, light and dark; drop onto the button; the owner's real export
-  locally (counts only): 6,951 rows in each tab in 3.8 s, no errors, no outside
+  locally (counts only): the same number of rows in each tab, no errors, no outside
   requests. `verify-unified` check 12 (background load, replace, other-file flag,
   unreadable file).
 - Not done (owner: KIV): sticky survey send bar, styled confirmation panel. Directory
@@ -624,7 +675,7 @@ have Codex check it for bugs. Answers given:
 - **D4:** old pages stay available, unchanged, until the owner signs off.
 - **D5:** live page at `/app/`, linked first in the README.
 - **D6:** Claude builds, Codex checks for bugs. **Changed 2026-12-15:** Claude builds and checks.
-- **P0-2 (date order):** not decided. Business rules are unchanged.
+- **P0-2 (date order):** not decided then. Built in batch 4 (2026-12-23), see the top of this file.
 
 ## How the unified app works (Phase 2, fast version)
 
@@ -713,7 +764,10 @@ Checklist (continue from the first unticked item):
   many rows. Fictional regression fixture, tested against the email
   `xlsx-lite` reader, the WhatsApp import (SheetJS) and the survey import.
   Fix any parser that truncates.
-  - Result: **no parser truncates; no code change needed.** `xlsx-lite`
+  - **Corrected 2026-12-23 (B06): this conclusion was wrong.** Only a recorded size of `A1` was
+    tested, which SheetJS ignores. With any other size that is too small, WhatsApp and the Survey
+    dropped the rows beyond it. Fixed in batch 4 (`nodim: true`); verify-file-reading covers it.
+  - Result at the time: no parser truncates; no code change needed. `xlsx-lite`
     (`prototype/daily-email/lib/xlsx-lite.mjs:29` `cellsFromXML`) never
     reads `<dimension>`; SheetJS 0.20.3 (WhatsApp `src/lib/import.ts:11`,
     survey vendored `xlsx.mini.min.js` read at

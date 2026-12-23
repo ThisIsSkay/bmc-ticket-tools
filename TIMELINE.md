@@ -110,6 +110,14 @@ This timeline is built from the git history (180 commits on `main`) and the proj
 - **Classic Outlook `.ps1` removed** from Email Reports and the Survey (`c8b1fe6`). The owner reported that it did not work, and Codex reviewed it and recommended removing it: company PCs block downloaded scripts. **Open in Outlook** replaces it. The golden outputs lost their 26 `.ps1` files on purpose; every other file stayed byte-identical.
 - **18 Dec: the README guide is taken out** while the tools change (`df6e4ec` has the last version).
 
+### 23 Dec: an audit of every tab, and the fixes
+
+- **Audit, investigate only:** 36 findings (B01 to B36), found with made-up files. Real exports were used on one machine only, for counts.
+- **Batch 1, published** (`3985fa1`): Outlook opens only after the new report is on the clipboard, the Survey no longer bulk-confirms another person, and a ticket ID copied from an email can be searched in BMC. GitHub now runs the browser checks before it publishes.
+- **Names in the Survey, published** (`5e4650c`, `15246c0`): an independent review found that a middle name could still pass for the surname. Owner's rule: when the surname is not known, a reordered name of three or more words is confirmed by hand.
+- **Batches 2 to 5, waiting for the owner's review** (`30cad27`, `32ad22f`, `c46ced1`, `3ef6afe`): the other 30 findings. The three tabs read a file by the same rules, saved choices change only when someone changes them, and problems are shown instead of passing silently.
+- **Publishing:** a change now goes live only after the owner has reviewed and approved it.
+
 ## Who did the work
 
 - **September – October:** commits under the owner's GitHub account. The history does not record which tools were used.
@@ -121,10 +129,10 @@ This timeline is built from the git history (180 commits on `main`) and the proj
   - Claude builds and checks (from 15 December), and Codex runs independent bug checks.
   - The owner decides, tests with real data on their own PC, and does the GitHub steps the agents cannot: renaming the repository and deleting branches.
 
-## Where things stand (17 December 2026)
+## Where things stand (23 December 2026)
 
 - **Live:** BMC Ticket Tools at https://thisisskay.github.io/bmc-ticket-tools/. The legacy pages are at `legacy/whatsapp/`, `legacy/daily-email/` and `legacy/customer-survey/`.
-- **Before every publish:** a 14-step check suite (unit tests, type check, build, golden outputs and browser checks on desktop and phone).
+- **Before every publish:** unit tests, type check, build, golden outputs and 16 browser checks on desktop and phone, then the owner's approval. GitHub repeats them, except the exact comparison of the two WhatsApp images.
 - **On GitHub:** two branches, `main` and `integration/unified-app`, and two rollback tags, `pre-merge/main-1a74ff4` and `pre-merge/email-3fcc777`.
 
 ## Still open
@@ -133,6 +141,6 @@ This timeline is built from the git history (180 commits on `main`) and the proj
   - Phase 3 and Phase 4 (rebuilding the Email and Survey screens natively in React) have not started.
   - Phase 5 is half done: the shared upload is finished, while one "Clear all data" and one settings backup for all tabs are not started.
   - Phase 6 (final hardening, and retiring the legacy pages after the owner signs off) has not started.
-- **P0-2:** how to read ambiguous slash dates such as 10/11/2026 is still undecided.
+- **Batches 2 to 5:** the owner's review, including four choices listed in docs/merge/HANDOFF.md. One of them is P0-2: a date typed as text, such as 10/11/2026, is read day first unless the file proves otherwise.
 - **Survey ideas on hold:** a sticky send bar and a styled confirmation panel.
 - **Owner checks:** opening the drafts in New Outlook and Classic Outlook on the work PC.

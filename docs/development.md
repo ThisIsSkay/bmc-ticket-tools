@@ -100,6 +100,7 @@ src/
   components/ReportCanvas.tsx   Fixed Excel-style export canvas
   config/defaults.ts            BMC column synonyms + default rules
   lib/clock.ts                  Automatic local report date/time
+  lib/csv.ts                    CSV text: encoding, separators and quotation marks
   lib/import.ts                 SheetJS parsing + worksheet recommendation
   lib/normalize.ts              Team suggestions, classification and normalization
   lib/report.ts                 Daily report formulas, filters and validation
