@@ -1,5 +1,6 @@
 // Audit batch 5 (2026-12-23), B36: category keywords match whole words, and the defaults name people, not cables.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import bundledRules from '../../public/default-rules.json'
 import { defaultConfig } from '../config/defaults'
 import { categorizeTicket } from '../lib/normalize'
 import { loadConfig, normalizeConfig, saveConfig } from '../lib/storage'
@@ -36,6 +37,10 @@ describe('B36 rules saved by an earlier version', () => {
       const added = defaultConfig.categories[name as keyof typeof previous].filter((word) => !words.some((was) => word.includes(was)))
       expect([name, added]).toEqual([name, []])
     }
+  })
+  it('the rules file offered under Configuration holds the same defaults', () => {
+    const { statuses, categories } = defaultConfig
+    expect(bundledRules).toEqual({ statuses, categories })
   })
   it('a list someone changed stays as it is', () => {
     const own = { ...previous, Offboarding: ['offboarding', 'termination'] }
