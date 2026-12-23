@@ -89,3 +89,13 @@ test('only exact EUC group names qualify, including case variants',()=>{
  const names=['NCC_EUC','NCCS_EUC','euc','NCC_NETWORK','NON_EUC','NCC_EUC_OLD','', 'SYSTEM'];
  assert.deepEqual(names.filter(isEucGroup),['NCC_EUC','NCCS_EUC','euc']);
 });
+
+test('B26: dates that prove their order win over a remembered order',()=>{
+ const map={status:'Status',resolved:'Resolved Date'},rows=(...days)=>days.map(day=>({Status:'Resolved','Resolved Date':day}));
+ const proven=prepareScope(rows('05/12/2026','25/11/2026'),map,[],'mdy');
+ assert.deepEqual([proven.order,proven.latest,proven.needsOrder],['dmy','2026-12-05',false]);
+ const other=prepareScope(rows('12/05/2026','11/25/2026'),map,[],'dmy');
+ assert.deepEqual([other.order,other.latest],['mdy','2026-12-05']);
+ assert.equal(prepareScope(rows('05/12/2026'),map,[],'mdy').latest,'2026-05-12','an unproven file uses the remembered order');
+ assert.equal(prepareScope(rows('05/12/2026','25/11/2026','11/25/2026'),map,[],'dmy').order,'dmy','a file that mixes both uses your choice');
+});

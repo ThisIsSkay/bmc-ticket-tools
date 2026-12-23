@@ -1,0 +1,230 @@
+// Audit batch 4 (2026-12-23): one set of rules for reading a BMC export. The same file goes through
+// all three readers (WhatsApp, Email Reports, Customer Survey), which must agree. Fictional data only.
+import * as XLSX from 'xlsx'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { withDimension } from '../../scripts/fixtures/dimension-a1.mjs'
+import { defaultConfig, defaultFilters } from '../config/defaults'
+import { localDateKey } from '../lib/clock'
+import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet } from '../lib/import'
+import { dateReading, normalizeRows, parseFlexibleDate } from '../lib/normalize'
+import * as report from '../lib/report'
+import type { AppConfig } from '../types'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const load = (path: string): Promise<any> => import(/* @vite-ignore */ path)
+declare const process: { env: Record<string, string | undefined> }
+const zone = process.env.TZ
+beforeAll(() => { process.env.TZ = 'Asia/Singapore' })
+afterAll(() => { process.env.TZ = zone })
+
+const config: AppConfig = { ...defaultConfig, teams: { EUC: ['Alex Example'], System: [], Network: [] } }
+const HEAD = ['Ticket ID', 'Submit Date', 'Resolved Date', 'Last Modified Date', 'Status', 'Assigned Engineer', 'Description']
+type Cell = string | number
+const ticket = (id: string, status = 'Assigned', submitted: Cell = '2026-12-01', resolved: Cell = '', modified: Cell = '', text = 'Fictional'): Cell[] => [id, submitted, resolved, modified, status, 'Alex Example', text]
+const book = (sheets: Record<string, Cell[][]>, props = {}, dateFormat = '') => {
+  const workbook = XLSX.utils.book_new()
+  for (const [name, rows] of Object.entries(sheets)) {
+    const sheet = XLSX.utils.aoa_to_sheet(rows)
+    if (dateFormat) for (const cell of Object.values(sheet)) if (cell?.t === 'n') cell.z = dateFormat
+    XLSX.utils.book_append_sheet(workbook, sheet, name)
+  }
+  workbook.Workbook = { ...workbook.Workbook, WBProps: props }
+  return new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }))
+}
+const csv = (rows: Cell[][]) => rows.map((r) => r.join(',')).join('\n') + '\n'
+const bytesOf = (file: Uint8Array | string) => (typeof file === 'string' ? new TextEncoder().encode(file) : file) as Uint8Array<ArrayBuffer>
+
+interface Read { rows: number; tickets: { id: string; created: string | null; resolved: string | null; status: string; text: string }[] }
+async function whatsapp(file: Uint8Array | string) {
+  const parsed = await parseWorkbookFile(new File([bytesOf(file)], typeof file === 'string' ? 'export.csv' : 'export.xlsx'))
+  const { headers, rows } = readWorksheet(parsed, recommendWorksheet(parsed))
+  const all = normalizeRows(rows, autoDetectColumns(headers), config)
+  const day = (date: Date | null) => (date ? localDateKey(date) : null)
+  return { headers, raw: rows, all, rows: rows.length, tickets: report.uniqueForReporting(all).map((t) => ({ id: t.id.toUpperCase(), created: day(t.createdDate), resolved: day(t.closedDate), status: t.rawStatus, text: t.summary })) }
+}
+async function email(file: Uint8Array | string) {
+  const core = await load('../../prototype/daily-email/lib/report-core.mjs')
+  const { parseXlsx } = await load('../../prototype/daily-email/lib/xlsx-lite.mjs')
+  const { headers, rows } = typeof file === 'string' ? core.parseCsv(file) : await parseXlsx(bytesOf(file).buffer)
+  const all = core.normalizeTickets(rows, core.detectColumns(headers))
+  return { headers, all, rows: rows.length, tickets: core.dedupeTickets(all).map((t: Record<string, string>) => ({ id: t.id.toUpperCase(), created: t.created, resolved: t.resolved, status: t.status, text: t.description })) }
+}
+async function survey(file: Uint8Array) {
+  const lib = await load('../../prototype/customer-survey/lib/import.mjs')
+  const { prepareScope } = await load('../../prototype/customer-survey/lib/scope.mjs')
+  const { sheets, raw } = lib.readWorkbook(XLSX, bytesOf(file).buffer)
+  const { sheet: name, header } = lib.findTickets(sheets)
+  const table = lib.tableFromRows(sheets[name], header - 1)
+  const column = table.headers.indexOf('Resolved Date')
+  const values = table.rowNumbers.map((n: number) => raw[name][n - 1]?.[column])
+  return { sheet: name, rows: table.rows.length, scope: prepareScope(table.rows, { status: 'Status', resolved: 'Resolved Date', group: '' }, values) }
+}
+const agree = async (file: Uint8Array | string): Promise<Read> => {
+  const [a, b] = [await whatsapp(file), await email(file)]
+  expect(a.tickets).toEqual(b.tickets)
+  expect(a.rows).toBe(b.rows)
+  return { rows: a.rows, tickets: a.tickets }
+}
+
+describe('B06 rows beyond the recorded sheet size', () => {
+  it('every reader sees all 20 tickets of a sheet that claims A1:E6', async () => {
+    const rows = Array.from({ length: 20 }, (_, i) => ticket(`INC9000000${String(i + 1).padStart(2, '0')}`))
+    const file = withDimension(XLSX, book({ Tickets: [HEAD, ...rows] }) as Uint8Array<ArrayBuffer>, 'A1:E6', 1)
+    expect((await agree(file)).rows).toBe(20)
+    expect((await survey(file)).rows).toBe(20)
+  })
+})
+
+describe('B18 every reader picks the same sheet', () => {
+  it('the ticket sheet wins over a longer list and over an earlier, smaller one', async () => {
+    const file = book({
+      Small: [HEAD, ticket('INC900000001')],
+      List: [['Name', 'Site'], ...Array.from({ length: 30 }, (_, i) => [`Item ${i}`, 'Example'])],
+      Tickets: [HEAD, ticket('INC900000002'), ticket('INC900000003', 'Resolved', '2026-12-01', '2026-12-02'), ticket('INC900000004')],
+    })
+    expect((await agree(file)).tickets.map((t) => t.id)).toEqual(['INC900000002', 'INC900000003', 'INC900000004'])
+    expect(await survey(file)).toMatchObject({ sheet: 'Tickets', rows: 3 })
+  })
+  it('blank rows above the headings do not matter', async () => {
+    const file = book({ Tickets: [[' '], HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-02')] })
+    expect((await agree(file)).rows).toBe(1)
+    expect(await survey(file)).toMatchObject({ rows: 1, scope: { latest: '2026-12-02' } })
+  })
+})
+
+describe('B15 one rule for duplicate tickets', () => {
+  const older = ticket('INC900000001', 'Pending', '2026-12-01', '', '2026-12-20 09:00')
+  const newer = ticket('inc900000001', 'Resolved', '2026-12-01', '2026-12-22', '2026-12-22 09:00')
+  const status = async (rows: Cell[][]) => (await agree(csv([HEAD, ...rows]))).tickets.map((t) => t.status)
+  it('the latest Last Modified Date counts, in either order and whatever the letter case', async () => {
+    expect(await status([older, newer])).toEqual(['Resolved'])
+    expect(await status([newer, older])).toEqual(['Resolved'])
+  })
+  it('also when the date is text such as 22/12/2026, or a number', async () => {
+    const at = (row: Cell[], modified: Cell) => row.map((v, i) => (i === 3 ? modified : v))
+    expect(await status([at(newer, '22/12/2026 09:00'), at(older, '02/12/2026 21:00')])).toEqual(['Resolved'])
+    expect(await status([at(newer, '22/12/2026 2:00 PM'), at(older, '22/12/2026 09:00 AM')])).toEqual(['Resolved'])
+    const serial = (Date.UTC(2026, 11, 22, 9) - Date.UTC(1899, 11, 30)) / 86400000
+    expect((await agree(book({ Tickets: [HEAD, at(newer, serial), at(older, '2026-12-22 08:00')] }))).tickets.map((t) => t.status)).toEqual(['Resolved'])
+  })
+  it('without a usable date the later row counts', async () => {
+    expect(await status([older, newer].map((r) => r.map((v, i) => (i === 3 ? '' : v))))).toEqual(['Resolved'])
+    expect(await status([newer, older].map((r) => r.map((v, i) => (i === 3 ? '' : v))))).toEqual(['Pending'])
+  })
+  it('duplicates are removed before filters, so a filter cannot bring an old row back', async () => {
+    const { all } = await whatsapp(csv([HEAD, older, newer, ticket('INC900000002', 'Pending')]))
+    const pending = report.reportTickets(all, { ...defaultFilters, reportDate: '2026-12-23', status: 'Pending' })
+    expect(pending.map((t) => t.id)).toEqual(['INC900000002'])
+    expect(report.buildValidation(all).duplicateTicketIds).toHaveLength(1)
+  })
+})
+
+describe('B17 dates stored as plain numbers', () => {
+  const serial = (h: number, m: number, s: number) => (Date.UTC(2026, 11, 22, h, m, s) - Date.UTC(1899, 11, 30)) / 86400000
+  it('keep their day and time in Singapore', () => {
+    for (const [h, m, s] of [[0, 0, 0], [22, 55, 25], [23, 59, 59]]) {
+      const date = parseFlexibleDate(serial(h, m, s))!
+      expect([localDateKey(date), date.getHours(), date.getMinutes(), date.getSeconds()]).toEqual(['2026-12-22', h, m, s])
+    }
+  })
+  it('agree with Email Reports', async () => {
+    const { tickets } = await agree(book({ Tickets: [HEAD, ticket('INC900000001', 'Resolved', serial(23, 59, 59), serial(23, 30, 0))] }))
+    expect(tickets[0]).toMatchObject({ created: '2026-12-22', resolved: '2026-12-22' })
+  })
+})
+
+describe('slash dates in text (owner decision proposed: day first)', () => {
+  const dates = async (...values: string[]) => (await agree(csv([HEAD, ...values.map((v, i) => ticket(`INC90000000${i}`, 'Assigned', v))]))).tickets.map((t) => t.created)
+  it('one date that proves the order settles the others in the file', async () => {
+    expect(await dates('05/12/2026', '25/12/2026')).toEqual(['2026-12-05', '2026-12-25'])
+    expect(await dates('05/12/2026', '12/25/2026')).toEqual(['2026-05-12', '2026-12-25'])
+  })
+  it('without proof the day comes first, and the reader says so', async () => {
+    expect(await dates('10/11/2026', '03/04/2026 14:30', '05-06-2026', '07.08.2026', '09/10/26', '01/02/2026, 9:00 am')).toEqual(['2026-11-10', '2026-04-03', '2026-06-05', '2026-08-07', '2026-10-09', '2026-02-01'])
+    const { raw, headers } = await whatsapp(csv([HEAD, ticket('INC900000001', 'Assigned', '10/11/2026')]))
+    expect(dateReading(raw, autoDetectColumns(headers))).toEqual({ order: 'dmy', unproven: '10/11/2026' })
+    const core = await load('../../prototype/daily-email/lib/report-core.mjs')
+    const parsed = core.parseCsv(csv([HEAD, ticket('INC900000001', 'Assigned', '10/11/2026')]))
+    expect(core.dateReading(parsed.rows, core.detectColumns(parsed.headers))).toEqual({ order: 'dmy', unproven: '10/11/2026' })
+    const proven = core.parseCsv(csv([HEAD, ticket('INC900000001', 'Assigned', '25/11/2026')]))
+    expect(core.dateReading(proven.rows, core.detectColumns(proven.headers))).toEqual({ order: 'dmy', unproven: '' })
+  })
+})
+
+describe('a text file that is only named .xls', () => {
+  it('is read by the same date rule, and keeps leading zeros', async () => {
+    const cells = (row: Cell[]) => `<tr>${row.map((v) => `<td>${v}</td>`).join('')}</tr>`
+    const rows: Cell[][] = [[...HEAD, 'Contract Number'], [...ticket('INC900000001', 'Assigned', '10/11/2026'), '000123']]
+    for (const text of [`<table>${rows.map(cells).join('')}</table>`, rows.map((r) => r.join('\t')).join('\n')]) {
+      const parsed = await parseWorkbookFile(new File([text], 'export.xls'))
+      const { headers, rows: read } = readWorksheet(parsed, recommendWorksheet(parsed))
+      const [first] = normalizeRows(read, autoDetectColumns(headers), config)
+      expect([localDateKey(first.createdDate!), first.contract]).toEqual(['2026-11-10', '000123'])
+    }
+  })
+})
+
+describe('B25 quotation marks in a CSV', () => {
+  const rows = Array.from({ length: 12 }, (_, i) => ticket(`INC9000000${String(i + 10)}`, 'Assigned', '2026-12-01', '', '', i % 4 === 1 ? 'Fictional 24" monitor' : 'Fictional'))
+  it('an inch mark inside a value is just a character', async () => {
+    const { tickets } = await agree(csv([HEAD, ...rows]))
+    expect(tickets).toHaveLength(12)
+    expect(tickets[1].text).toBe('Fictional 24" monitor')
+  })
+  it('quoted values still work', async () => {
+    const { tickets } = await agree(csv([HEAD, ticket('INC900000001', 'Assigned', '2026-12-01', '', '', '"Two ""quoted"" words, a comma\nand a new line"'), ticket('INC900000002')]))
+    expect(tickets.map((t) => t.text)).toEqual(['Two "quoted" words, a comma\nand a new line', 'Fictional'])
+  })
+  it('a file with a quotation mark that never closes is refused', async () => {
+    const broken = csv([HEAD, ticket('INC900000001', 'Assigned', '2026-12-01', '', '', '"never closed'), ticket('INC900000002')])
+    await expect(whatsapp(broken)).rejects.toThrow(/quotation mark/)
+    await expect(email(broken)).rejects.toThrow(/quotation mark/)
+  })
+})
+
+describe('B31 headings, text codes and 1904 dates', () => {
+  it('a repeated required heading is refused by Email and asked about by WhatsApp', async () => {
+    const file = csv([[...HEAD, 'Status'], [...ticket('INC900000001', 'Assigned'), 'Closed']])
+    const core = await load('../../prototype/daily-email/lib/report-core.mjs')
+    const { headers } = core.parseCsv(file)
+    expect(core.repeatedColumns(headers, core.detectColumns(headers))).toEqual(['Status'])
+    expect(core.repeatedColumns(HEAD, core.detectColumns(HEAD))).toEqual([])
+    expect(autoDetectColumns((await whatsapp(file)).headers).status).toBe('')
+  })
+  it('for an optional repeated heading the first column is read', async () => {
+    const file = csv([[...HEAD, 'Contract Number', 'Contract Number'], [...ticket('INC900000001'), 'EXAMPLE-1', 'EXAMPLE-2']])
+    expect([(await whatsapp(file)).all[0].contract, (await email(file)).all[0].contract]).toEqual(['EXAMPLE-1', 'EXAMPLE-1'])
+  })
+  it('Excel’s _x000D_ code is a line break, not text', async () => {
+    const { tickets } = await agree(book({ Tickets: [HEAD, ticket('INC900000001', 'Assigned', '2026-12-01', '', '', 'One_x000D_\nTwo')] }))
+    expect(tickets[0].text).toBe('One\nTwo')
+  })
+  it('a workbook that counts days from 1904 keeps its dates, as numbers and as formatted dates', async () => {
+    const days = (y: number, m: number, d: number) => (Date.UTC(y, m - 1, d) - Date.UTC(1904, 0, 1)) / 86400000
+    for (const format of ['', 'dd/mm/yyyy hh:mm']) {
+      const file = book({ Tickets: [HEAD, ticket('INC900000001', 'Resolved', days(2026, 12, 20), days(2026, 12, 22))] }, { date1904: true }, format)
+      expect((await agree(file)).tickets[0]).toMatchObject({ created: '2026-12-20', resolved: '2026-12-22' })
+      expect((await survey(file)).scope.latest).toBe('2026-12-22')
+    }
+  })
+})
+
+describe('B36 (encoding) and codes in a CSV', () => {
+  it('reads UTF-8 without a marker, with one, and older Windows files', async () => {
+    const text = csv([HEAD, ticket('INC900000001', 'Assigned', '2026-12-01', '', '', 'Café Example')])
+    const utf8 = new TextEncoder().encode(text)
+    const files = [utf8, new Uint8Array([0xef, 0xbb, 0xbf, ...utf8]), new Uint8Array([...text].map((c) => c.charCodeAt(0)))]
+    for (const bytes of files) {
+      const parsed = await parseWorkbookFile(new File([bytes], 'export.csv'))
+      const { headers, rows } = readWorksheet(parsed, recommendWorksheet(parsed))
+      expect([headers[0], rows[0].Description]).toEqual(['Ticket ID', 'Café Example'])
+      const core = await load('../../prototype/daily-email/lib/report-core.mjs')
+      const other = core.parseCsv(core.decodeCsv(bytes.buffer))
+      expect([other.headers[0], other.rows[0].Description]).toEqual(['Ticket ID', 'Café Example'])
+    }
+  })
+  it('keeps leading zeros of a contract, and reads semicolons and tabs', async () => {
+    const read = async (text: string) => { const parsed = await parseWorkbookFile(new File([text], 'export.csv')); return readWorksheet(parsed, recommendWorksheet(parsed)).rows[0] }
+    for (const mark of [',', ';', '\t']) expect(await read(['Ticket ID', 'Contract Number'].join(mark) + '\n' + ['INC900000001', '000123'].join(mark))).toEqual({ 'Ticket ID': 'INC900000001', 'Contract Number': '000123' })
+  })
+})

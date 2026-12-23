@@ -1,0 +1,156 @@
+// Browser check (audit batch 4): the three tabs read one export by the same rules, and say so when
+// something in it cannot be read. B06, B15, B17, B18, B19, B25, B26, B31 and dates such as 10/11/2026.
+//   npm run build:gh-pages && npm run stage:pages
+//   NODE_PATH=<dir containing playwright> node scripts/verify-file-reading.mjs
+// The rules themselves are in src/test/reading-rules.test.ts. Fictional data only.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { withDimension } from './fixtures/dimension-a1.mjs';
+import { inParallel, openSite } from './lib/site.mjs';
+
+const XLSX = createRequire(import.meta.url)('xlsx');
+const NOW = '2026-12-22T10:00:00+08:00';
+const HEAD = ['Ticket ID', 'Submit Date', 'Resolved Date', 'Last Modified Date', 'Status', 'Assigned Engineer', 'Description', 'Assigned Group', 'Customer Name'];
+const ticket = (id, status = 'Assigned', submitted = '2026-12-22', resolved = '', modified = '', text = 'Fictional ticket') => [id, submitted, resolved, modified, status, 'Alex Example', text, 'NCC_EUC', 'Jamie Example'];
+const tickets = (count) => Array.from({ length: count }, (_, i) => ticket(`INC9000000${String(i + 1).padStart(2, '0')}`));
+const csv = (...rows) => rows.map((r) => r.join(',')).join('\n') + '\n';
+const xlsx = (sheets) => {
+  const book = XLSX.utils.book_new();
+  for (const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), name);
+  return new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }));
+};
+const serial = (h, m, s) => (Date.UTC(2026, 11, 22, h, m, s) - Date.UTC(1899, 11, 30)) / 86400000;
+
+const STORAGE = {
+  'bmc-report:config:v2': { teams: { EUC: ['Alex Example'], System: [], Network: [] }, statuses: null, categories: null },
+  'bmc-report:column-mapping:v2': { ticketId: 'Ticket ID', assignedTo: 'Assigned Engineer', status: 'Status', ticketType: '', summary: 'Description', createdDate: 'Submit Date', closedDate: 'Resolved Date', supportGroup: 'Assigned Group', contract: '' },
+};
+const site = await openSite();
+let checks = 0;
+const ok = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1; };
+const match = (text, pattern, message) => { assert.match(text, pattern, message); checks += 1; };
+const noMatch = (text, pattern, message) => { assert.doesNotMatch(text, pattern, message); checks += 1; };
+
+const jobs = [];
+const job = (name, targets, action, storage = {}) => { for (const target of targets) jobs.push([`${name} (${target})`, async () => {
+  const profile = await site.profile({ storage: { ...STORAGE, ...storage }, viewport: { width: 1500, height: 1000 } });
+  await action({ profile, target, open: async (section) => { const tab = await profile.open(section, target, { now: NOW }); return { ...tab, ...tools(tab) }; } });
+  await profile.close();
+}]); };
+const BOTH = ['standalone', 'app'];
+let uploads = 0;
+const tools = ({ L, F }) => {
+  const put = async (selector, body) => {
+    const name = `fictional-${uploads += 1}.${typeof body === 'string' ? 'csv' : 'xlsx'}`;
+    await L(selector).first().setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
+    return name;
+  };
+  return {
+    whatsapp: async (body) => { const upload = L('.sidebar-nav').getByRole('button', { name: 'Upload Data' }); if (!await L('.app-content input[type="file"]').count()) await upload.click(); const name = await put('.app-content input[type="file"]', body); await L('.status-source .status-value').getByText(name, { exact: true }).waitFor(); },
+    notices: async () => (await L('.report-notice').allInnerTexts()).join('\n'),
+    /** [EUC on/offboarding, pending, closed, System …] */
+    counts: async () => (await L('.excel-pending-table tbody td').allTextContents()).map(Number),
+    email: async (body) => { const name = await put('#fileInput', body); await F().waitForFunction((n) => document.getElementById('fileLabel').textContent === n || document.getElementById('fileWarning').textContent.includes(n), name); },
+    warning: async () => (await L('#fileWarning').isVisible() ? L('#fileWarning').innerText() : ''),
+    survey: async (body) => { const name = await put('#ticketFile', body); await F().waitForFunction((n) => document.getElementById('ticketInfo').textContent.startsWith(n), name); },
+  };
+};
+
+job('B06 B18 one file in three tabs', ['app'], async ({ open }) => {
+  const { page, errors } = await open('whatsapp');
+  // The ticket sheet is neither the first nor the longest, and it claims to end at row 6.
+  const file = withDimension(XLSX, xlsx({ Small: [HEAD, ticket('INC900000099')], List: [['Name', 'Site'], ...Array.from({ length: 40 }, (_, i) => [`Item ${i}`, 'Example'])], Tickets: [HEAD, ...tickets(20)] }), 'A1:E6', 3);
+  await page.locator('.shared-file input[type="file"]').setInputFiles({ name: 'fictional.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(file) });
+  const badges = () => page.locator('.tool-tab-badge').evaluateAll((list) => list.map((b) => `${b.textContent} ${b.title}`));
+  const settled = (marks) => page.waitForFunction((want) => [...document.querySelectorAll('.tool-tab-badge')].map((b) => b.textContent).join('') === want, marks);
+  const status = page.locator('.shared-file-status');
+  await settled('✓✓✓');
+  ok(await badges(), Array(3).fill('✓ fictional.xlsx · 20 rows'), 'every tab reads all 20 tickets');
+  match(await status.innerText(), /^Loaded in all three tabs/, 'and the bar says so');
+  const survey = page.frameLocator('iframe[title="Customer Survey"]');
+  await page.locator('.tool-tab', { hasText: 'Customer Survey' }).click();
+  ok(await survey.locator('#ticketSheet').inputValue(), 'Tickets', 'the Survey shows the sheet it uses');
+  await survey.locator('#ticketSettings, details:has(#ticketSheet)').first().evaluate((d) => { d.open = true; });
+  await survey.locator('#ticketSheet').selectOption('Small');
+  await settled('✓✓!');
+  match((await badges())[2], /1 row read, 20 in another tab/, 'a tab with fewer rows is marked');
+  match(await status.innerText(), /^Check Survey: 1 row read, 20 in another tab/, 'the bar names it');
+  await survey.locator('#ticketSheet').selectOption('Tickets');
+  await settled('✓✓✓');
+  match(await status.innerText(), /^Loaded in all three tabs/, 'and is satisfied again');
+  ok(errors, [], 'page errors');
+});
+
+job('B15 B17 duplicates and plain-number dates', BOTH, async ({ open }) => {
+  const { L, whatsapp, counts, notices, errors } = await open('whatsapp');
+  await whatsapp(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22', '22/12/2026 09:00'), ticket('inc900000001', 'Pending', '2026-12-01', '', '20/12/2026 09:00'), ticket('INC900000002', 'Pending')));
+  await L('.excel-pending-table').waitFor();
+  ok((await counts()).slice(0, 3), [0, 1, 1], 'the row changed last counts');
+  await L('.dashboard-filter-bar .filter-control', { hasText: 'Status' }).locator('select').selectOption('Pending');
+  ok((await counts())[1], 1, 'filtering by Pending does not bring the older row back');
+  await whatsapp(xlsx({ Tickets: [HEAD, ticket('INC900000003', 'Resolved', serial(23, 59, 59), serial(23, 30, 0))] }));
+  await L('.excel-pending-table').waitFor();
+  ok((await counts()).slice(0, 3), [0, 0, 1], 'late-evening tickets stay on their day');
+  noMatch(await notices(), /2026-12-22/, 'so there is no "no activity" notice');
+  ok(errors, [], 'page errors');
+});
+
+const UNPROVEN = /Dates such as 10\/11\/2026 can be read two ways\. This file does not prove which, so the day was read first\./;
+job('dates such as 10/11/2026', BOTH, async ({ open }) => {
+  const unproven = csv(HEAD, ticket('INC900000001', 'Assigned', '10/11/2026')), proven = csv(HEAD, ticket('INC900000001', 'Assigned', '10/11/2026'), ticket('INC900000002', 'Assigned', '25/11/2026'));
+  const a = await open('whatsapp');
+  await a.whatsapp(unproven);
+  match(await a.notices(), UNPROVEN, 'WhatsApp says how it read them');
+  await a.whatsapp(proven);
+  noMatch(await a.notices(), /two ways/, 'WhatsApp: nothing to say when the file proves it');
+  const b = await open('email');
+  await b.email(unproven);
+  match(await b.warning(), UNPROVEN, 'Email says how it read them');
+  ok(await b.L('#dateInput').inputValue(), '2026-11-10', 'Email opens on 10 November');
+  await b.email(proven);
+  noMatch(await b.warning(), /two ways/, 'Email: nothing to say when the file proves it');
+  ok([...a.errors, ...b.errors], [], 'page errors');
+});
+
+job('B19 B25 B31 Email notices', BOTH, async ({ open }) => {
+  const { L, F, email, warning, errors } = await open('email');
+  await email(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22'), ticket('INC900000002', 'Closed', '2026-12-01', 'soon'), ticket('INC900000003', 'Resolved', '2026-12-01')));
+  match(await warning(), /2 completed tickets have no readable Resolved Date, so they are not in any Closed figure\./, 'B19');
+  await L('#reportContent').selectOption('pending');
+  noMatch(await warning(), /Resolved Date/, 'B19: only where Closed is reported');
+  await L('#reportContent').selectOption('daily');
+  await email(csv(HEAD, ...tickets(12).map((row, i) => row.map((v, n) => (n === 6 && i % 4 === 1 ? 'Fictional 24" monitor' : v)))));
+  match(await L('#sourceMeta').innerText(), /\b12 rows/, 'B25: an inch mark does not swallow rows');
+  await email(csv(HEAD, ticket('INC900000001', 'Assigned', '2026-12-22', '', '', '"never closed'), ticket('INC900000002')));
+  match(await warning(), /quotation mark in this CSV never closes/, 'B25: a damaged file is refused');
+  await email(csv([...HEAD, 'Status'], [...ticket('INC900000001'), 'Closed']));
+  match(await warning(), /The heading Status appears more than once\. Keep one column with that name/, 'B31: which Status is right is not guessed');
+  ok(await L('#result').isVisible(), false, 'B31: and there is no report');
+  await email(xlsx({ Tickets: [HEAD, ticket('INC900000001', 'Assigned', '2026-12-22', '', '', 'First line_x000D_\nSecond line')] }));
+  const preview = await F().evaluate(() => document.getElementById('emailFrame').srcdoc);
+  match(preview, /First line\s+Second line/, 'B31: the text is there');
+  noMatch(preview, /_x000D_/i, 'B31: without the Excel code');
+  ok(errors, [], 'page errors');
+});
+
+job('B31 a repeated heading in WhatsApp', BOTH, async ({ open }) => {
+  const { L, whatsapp, errors } = await open('whatsapp');
+  await whatsapp(csv([...HEAD, 'Status'], [...ticket('INC900000001'), 'Closed']));
+  match(await L('.app-content h2').first().innerText(), /Column Mapping/, 'the choice is left to a person');
+  ok(await L('.app-content select').evaluateAll((list) => list.filter((s) => [...s.options].some((o) => o.text === 'Status (2)')).map((s) => s.value).filter((v) => v.startsWith('Status'))), [], 'and nothing is chosen for Status');
+  ok(errors, [], 'page errors');
+});
+
+job('B26 the date order of the file', BOTH, async ({ open }) => {
+  const { L, survey, errors } = await open('survey');
+  await survey(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '05/12/2026'), ticket('INC900000002', 'Resolved', '2026-12-01', '25/11/2026')));
+  ok(await L('#scopeDay').inputValue(), '2026-12-05', 'dates that prove their order win over the remembered one');
+  ok(await L('#dateOrderRow').isVisible(), false, 'so there is nothing to choose');
+  await survey(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '05/12/2026')));
+  ok([await L('#scopeDay').inputValue(), await L('#dateOrder').inputValue()], ['2026-05-12', 'mdy'], 'a file that proves nothing uses the remembered order, and shows it');
+  ok(errors, [], 'page errors');
+}, { 'bmc-customer-survey:settings:v1': { dateOrder: 'mdy' } });
+
+const only = process.argv[2];
+try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs); } finally { await site.close(); }
+console.log(`PASS file reading: ${checks} checks`);
