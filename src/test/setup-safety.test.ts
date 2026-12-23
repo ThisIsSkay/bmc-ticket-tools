@@ -64,10 +64,19 @@ describe('B13 one Closed rule for both figures', () => {
   }
   it('default rules: an unknown status stays Pending', () => expect(count(['closed', 'resolved'])).toEqual([1, 1]))
   it('a status added to Closed is counted as Closed, not lost', () => expect(count(['closed', 'resolved', 'completed'])).toEqual([0, 2]))
-  it('a status taken out of Closed is counted once, as Pending', () => expect(count(['closed'])).toEqual([2, 0]))
+  // Closed and Resolved are fixed words (aggregation.test.ts, "stale" rule), so taking one out changes nothing.
+  it('a status taken out of Closed is still counted once', () => {
+    expect(count(['closed'])).toEqual([1, 1])
+    expect(count([])).toEqual([1, 1])
+  })
+  it('a fixed word listed under another status is still counted once', () => {
+    const statuses = { ...defaultConfig.statuses, Pending: ['pending', 'resolved'], Closed: ['closed', 'cancelled'], Cancelled: [] }
+    const metrics = report.aggregateTickets(normalizeRows([...rows, row('INC900000003', 'Cancelled', TODAY)], columns, withTeams({ statuses })), TODAY)
+    expect([metrics.summaryBuckets.EUC.pending, metrics.pendingClosed.EUC.closed]).toEqual([1, 1])
+  })
   it('the ticket list shows the same tickets as the figure', () => {
     const tickets = normalizeRows(rows, columns, withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['completed'] } }))
-    expect(report.closedOnReportDateTickets(tickets, TODAY).map((t) => t.id)).toEqual(['INC900000002'])
+    expect(report.closedOnReportDateTickets(tickets, TODAY).map((t) => t.id)).toEqual(['INC900000001', 'INC900000002'])
   })
 })
 
@@ -141,8 +150,10 @@ describe('B11 imported files are checked first', async () => {
     for (const [text, name] of [['Ticket ID,Status\nINC900000001,Assigned\n', 'export.csv'], ['', 'empty.csv'], ['{"a":1}', 'x.json'], ['[1]', 'x.json'], ['{"EUC":"Alex"}', 'x.json']])
       expect(() => readTeams(text, name), name + text).toThrow(/nothing was changed/i)
   })
-  it('a cancelled status moved into Closed stays there after a reload', () => {
-    storage.saveConfig(withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['closed', 'resolved', 'cancelled'], Cancelled: ['canceled'] } }))
-    expect(storage.loadConfig().statuses.Closed).toEqual(['closed', 'resolved', 'cancelled'])
+  it('Cancelled counts the same before and after a reload, wherever it is listed', () => {
+    const moved = withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['closed', 'resolved', 'cancelled'], Cancelled: [] } })
+    const status = (config: AppConfig) => normalizeRows([row('INC900000001', 'Cancelled', TODAY)], columns, config)[0].reportStatus
+    storage.saveConfig(moved)
+    expect([status(moved), status(storage.loadConfig())]).toEqual(['Cancelled', 'Cancelled'])
   })
 })

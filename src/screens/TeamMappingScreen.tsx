@@ -3,10 +3,8 @@ import { useMemo, useState } from 'react'
 import type { AppConfig, Team, TeamMapping, Ticket } from '../types'
 import { TEAMS } from '../types'
 import { inferTeamMappingFromTickets, normalizeText, validateTeamMapping } from '../lib/normalize'
-
-function linesToAliases(text: string): string[] {
-  return [...new Set(text.split(/\r?\n|,/).map((v) => v.trim()).filter(Boolean))]
-}
+import { ListField } from '../components/ListField'
+import { readTeams, teamCount } from '../lib/configImport'
 
 function downloadText(text: string, fileName: string, type: string) {
   const blob = new Blob([text], { type })
@@ -95,24 +93,13 @@ export function TeamMappingScreen({
   }
 
   const importFile = async (file: File) => {
-    const text = await file.text()
     try {
-      if (file.name.toLowerCase().endsWith('.json')) {
-        const parsed = JSON.parse(text) as TeamMapping
-        onConfig({ ...config, teams: { EUC: parsed.EUC ?? [], System: parsed.System ?? [], Network: parsed.Network ?? [] } })
-      } else {
-        const next: TeamMapping = { EUC: [], System: [], Network: [] }
-        text.split(/\r?\n/).slice(1).forEach((line) => {
-          const match = line.match(/^([^,]+),(?:"(.*)"|(.*))$/)
-          if (!match) return
-          const team = match[1].trim() as Team
-          const alias = (match[2] ?? match[3] ?? '').replaceAll('""', '"').trim()
-          if (TEAMS.includes(team) && alias) next[team].push(alias)
-        })
-        onConfig({ ...config, teams: next })
-      }
+      const next = readTeams(await file.text(), file.name)
+      const [now, incoming] = [teamCount(config.teams), teamCount(next)]
+      if (now && !window.confirm(`Replace the ${now} engineer name(s) selected now with the ${incoming} in ${file.name}?`)) return
+      onConfig({ ...config, teams: next })
     } catch (error) {
-      window.alert(`Could not import mapping: ${error instanceof Error ? error.message : 'Invalid file'}`)
+      window.alert(`${file.name}: ${error instanceof Error ? error.message : 'the file could not be read, so nothing was changed.'}`)
     }
   }
 
@@ -209,7 +196,7 @@ export function TeamMappingScreen({
         <summary className="cursor-pointer font-bold">Advanced: edit aliases / spelling variations</summary>
         <p className="mt-2 text-xs text-gray-500">One name or alias per line. Matching ignores case and leading/trailing spaces.</p>
         <div className="mt-4 grid grid-cols-3 gap-4">
-          {TEAMS.map((team) => <div key={team}><label className="label">{team} aliases</label><textarea className="field h-44 resize-y font-mono text-xs" value={config.teams[team].join('\n')} onChange={(e) => setTeam(team, linesToAliases(e.target.value))} /></div>)}
+          {TEAMS.map((team) => <div key={team}><label className="label" htmlFor={`aliases-${team}`}>{team} aliases</label><ListField id={`aliases-${team}`} className="field h-44 resize-y font-mono text-xs" value={config.teams[team]} onCommit={(value) => setTeam(team, value)} /></div>)}
         </div>
       </details>
 

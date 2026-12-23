@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronDown, Clipboard, Download, FileImage, Printer, RefreshCw, RotateCcw } from 'lucide-react'
 import type { FeedbackValues, Filters, TeamMapping, Ticket, ValidationSummary } from '../types'
 import { CATEGORIES, REPORT_STATUSES, TEAMS } from '../types'
@@ -83,11 +84,15 @@ export function DashboardScreen({
 
   const run = async (name: string, fn: (node: HTMLElement) => Promise<void>) => {
     if (!reportRef.current) return
-    setBusy(name); setMessage('')
+    // B14: the image shows the time it is made, not when the page was opened.
+    flushSync(() => { setBusy(name); setMessage(''); setGeneratedAt(new Date()) })
     try { await fn(reportRef.current); setMessage(`${name} completed.`) }
     catch (error) { setMessage(error instanceof Error ? error.message : `${name} failed.`) }
     finally { setBusy('') }
   }
+
+  // A new file: new time, and no message about the image made from the one before.
+  useEffect(() => { setGeneratedAt(new Date()); setMessage('') }, [tickets])
 
   const resetFilters = () => onFilters({ ...defaultFilters, reportDate })
 
@@ -117,7 +122,7 @@ export function DashboardScreen({
           <button className="btn-ghost" onClick={resetFilters}><RotateCcw className="h-4 w-4" /> Reset</button>
           <button className="btn-secondary" onClick={() => { const next = new Date(); setNow(next); setGeneratedAt(next) }}><RefreshCw className="h-4 w-4" /> Recalculate</button>
         </div>
-        <div className="filter-note"><strong>Daily logic:</strong> New = Submit Date today • Closed = Resolved Date today (Cancelled excluded) • On/Offboarding = active onboarding/offboarding only • Pending = every other active/non-terminal ticket, including Assigned, Schedule, In Progress, Waiting User Reply and On Hold. Optional Created-from/to filters narrow the source population but never remove tickets resolved on the report date.</div>
+        <div className="filter-note"><strong>Daily logic:</strong> New = Submit Date today • Closed = Resolved Date today (Cancelled excluded) • On/Offboarding = active onboarding/offboarding only • Pending = every other active/non-terminal ticket, including Assigned, Schedule, In Progress, Waiting User Reply and On Hold. Optional Created-from/to filters narrow the source population but never remove tickets resolved on the report date. Filters are cleared when a new file is loaded, and the feedback numbers start at 0 each day.</div>
       </div>
 
       <div className="preview-label-row">
@@ -166,7 +171,7 @@ export function DashboardScreen({
         <details className="diagnostic-card">
           <summary className="diagnostic-summary"><ChevronDown className="diagnostic-chevron" size={16} strokeWidth={2.5} /><span>Closed on report date</span><span className="tag tag-neutral">{closedTodayTickets.length.toLocaleString()} tickets</span></summary>
           <div className="diagnostic-body">
-            <p className="diagnostic-copy">Lists exactly the tickets counted as Closed in the report: raw BMC Status is Closed/Resolved and Resolved Date matches the report date.</p>
+            <p className="diagnostic-copy">Lists exactly the tickets counted as Closed in the report: the status is Closed or Resolved, or one you added to the Closed rule, and Resolved Date matches the report date.</p>
             {closedTodayTickets.length === 0 ? (
               <div className="text-sm text-gray-600">No tickets were closed on the report date.</div>
             ) : (

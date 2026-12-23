@@ -1,4 +1,7 @@
 import { Download, Upload } from 'lucide-react'
+import { readConfiguration, teamCount } from '../lib/configImport'
+import { loadColumnChoices } from '../lib/storage'
+import type { ImportedSettings } from '../lib/configImport'
 import type { AppConfig, ColumnMapping, FeedbackValues } from '../types'
 
 function downloadJson(value: unknown, fileName: string) {
@@ -20,18 +23,18 @@ export function ConfigScreen({
   config: AppConfig
   columnMapping: ColumnMapping
   feedback: FeedbackValues
-  onImport: (payload: { config?: AppConfig; columnMapping?: ColumnMapping; feedback?: FeedbackValues }) => void
+  onImport: (settings: ImportedSettings) => void
 }) {
-  const bundle = { version: 1, exportedAt: new Date().toISOString(), config, columnMapping, feedback }
+  const bundle = { version: 1, exportedAt: new Date().toISOString(), config, columnMapping, columnChoices: loadColumnChoices(), feedback }
 
   const importConfig = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as typeof bundle
-      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid configuration file.')
-      onImport({ config: parsed.config, columnMapping: parsed.columnMapping, feedback: parsed.feedback })
-      window.alert('Configuration imported.')
+      const settings = readConfiguration(await file.text(), config)
+      if (settings.config && teamCount(config.teams) && !teamCount(settings.config.teams) && !window.confirm(`${file.name} has no engineers. Importing it clears the ${teamCount(config.teams)} selected now. Continue?`)) return
+      onImport(settings)
+      window.alert(`Imported: ${settings.imported.join(', ')}.${settings.note ? ` ${settings.note}` : ''}`)
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Configuration import failed.')
+      window.alert(`${file.name}: ${error instanceof Error ? error.message : 'the file could not be read, so nothing was changed.'}`)
     }
   }
 
@@ -46,7 +49,7 @@ export function ConfigScreen({
         </section>
         <section className="panel p-5">
           <h3 className="font-bold">Import configuration</h3>
-          <p className="mt-1 text-sm text-gray-600">Imported settings immediately replace matching local settings.</p>
+          <p className="mt-1 text-sm text-gray-600">A full backup, the rules file, or an engineer list. Only the settings in the file are replaced; anything else stays.</p>
           <label className="btn-secondary mt-4 cursor-pointer"><Upload className="h-4 w-4" /> Choose JSON<input type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importConfig(file); e.currentTarget.value = '' }} /></label>
         </section>
       </div>

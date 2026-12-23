@@ -38,7 +38,7 @@ const tools = ({ page, L }) => {
     notices: async () => (await L('.report-notice').allInnerTexts()).join('\n'),
     /** The message of the next browser question or alert; ok answers it. */
     asked: async (action, answer = true) => { const wait = page.waitForEvent('dialog'); const acting = action(); const dialog = await wait; const text = dialog.message(); await (answer ? dialog.accept() : dialog.dismiss()); await acting; return text; },
-    box: (label) => L('.app-content .panel, .app-content details > div > div').filter({ has: page.locator(`label:text-is("${label}")`) }).locator('textarea'),
+    box: (label) => L('.app-content').getByLabel(label, { exact: true }),
   };
 };
 const jobs = [];
@@ -110,8 +110,8 @@ job('B10 a file that cannot be read', async ({ L, load, upload, counts, notices,
   const good = await load(GOOD);
   await counts();
   ok(await notices(), '', 'B10: nothing to report at first');
-  await upload('PK not a workbook', 'damaged.xlsx');
-  await L('.app-content').getByText(/could not be read|Unsupported|corrupt/i).first().waitFor();
+  await upload('PK\u0003\u0004 damaged', 'damaged.xlsx');
+  await L('.app-content').getByText(/could not be read/i).first().waitFor();
   await counts();
   match(await notices(), new RegExp(`damaged\\.xlsx[^]*still uses ${good}`), 'B10: the dashboard names both files');
   await nav('Ticket Data').click();

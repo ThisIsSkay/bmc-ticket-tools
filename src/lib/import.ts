@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx'
-import { columnSynonyms, defaultColumnMapping } from '../config/defaults'
+import { columnSynonyms, defaultColumnMapping, requiredColumnKeys } from '../config/defaults'
 import type { ColumnMapping, ParsedWorkbook, RawRow } from '../types'
 import { normalizeText } from './normalize'
 
@@ -64,18 +64,25 @@ export function readWorksheet(parsed: ParsedWorkbook, sheetName: string): { head
   return { headers, rows }
 }
 
-export function autoDetectColumns(headers: string[], saved?: ColumnMapping): ColumnMapping {
+/**
+ * choices: columns a person picked in Column Mapping (storage.ts loadColumnChoices). A required column
+ * is otherwise taken only from an exact, known name: "Contract ID+" and "Incident Type" both contain
+ * "id", and reading either as the Ticket ID merges tickets (B03). The screen then asks instead.
+ */
+export function autoDetectColumns(headers: string[], choices?: Partial<ColumnMapping>): ColumnMapping {
   const result: ColumnMapping = { ...defaultColumnMapping }
   const normalizedHeaders = headers.map((header) => ({ raw: header, normalized: normalizeText(header) }))
 
   for (const key of Object.keys(result) as (keyof ColumnMapping)[]) {
-    if (saved?.[key] && headers.includes(saved[key])) {
-      result[key] = saved[key]
+    const chosen = choices?.[key]
+    if (chosen && headers.includes(chosen)) {
+      result[key] = chosen
       continue
     }
     const synonyms = columnSynonyms[key].map(normalizeText)
     const exact = synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized === synonym)).find(Boolean)
-    const contains = synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized.includes(synonym))).find(Boolean)
+    const required = (requiredColumnKeys as readonly string[]).includes(key)
+    const contains = required ? undefined : synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized.includes(synonym))).find(Boolean)
     result[key] = exact?.raw ?? contains?.raw ?? ''
   }
   return result

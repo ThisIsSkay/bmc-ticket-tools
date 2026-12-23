@@ -51,7 +51,8 @@ export const defaultFilters: Filters = {
 
 export const defaultFeedback: FeedbackValues = { EUC: 0, System: 0, Network: 0 }
 
-export const requiredColumnKeys = ['ticketId', 'assignedTo', 'status', 'summary', 'createdDate'] as const
+// closedDate is required because Closed would silently read 0 without it (B12); Email Reports needs it too.
+export const requiredColumnKeys = ['ticketId', 'assignedTo', 'status', 'summary', 'createdDate', 'closedDate'] as const
 
 export const columnLabels: Record<keyof ColumnMapping, string> = {
   ticketId: 'Ticket ID',

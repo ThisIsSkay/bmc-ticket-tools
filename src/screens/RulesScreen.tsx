@@ -1,11 +1,15 @@
+import { RotateCcw } from 'lucide-react'
+import { ListField } from '../components/ListField'
+import { defaultConfig } from '../config/defaults'
 import type { AppConfig, ReportStatus, TicketCategory } from '../types'
 
 const statusOrder: Exclude<ReportStatus, 'Other'>[] = ['New', 'Pending', 'Closed', 'Work in Progress', 'Waiting User Reply', 'On Hold', 'Cancelled']
 const categoryOrder: Exclude<TicketCategory, 'Other'>[] = ['Onboarding', 'Offboarding', 'Schedule', 'Incident']
 
-const splitRules = (value: string) => [...new Set(value.split(/\r?\n|,/).map((v) => v.trim()).filter(Boolean))]
-
 export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfig; onConfig: (config: AppConfig) => void; onContinue: () => void }) {
+  const reset = () => {
+    if (window.confirm('Reset all status and category rules to the defaults? Your engineers stay as they are.')) onConfig({ ...config, statuses: defaultConfig.statuses, categories: defaultConfig.categories })
+  }
   return (
     <div className="space-y-6">
       <div><h2 className="text-2xl font-bold">Status and Category Rules</h2><p className="mt-1 text-sm text-gray-600">Source statuses use exact normalized matching. Category keywords use normalized substring matching against ticket type/category plus summary.</p></div>
@@ -13,20 +17,23 @@ export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfi
       <section>
         <h3 className="mb-3 text-lg font-bold">Status normalization</h3>
         <div className="grid grid-cols-3 gap-4">
-          {statusOrder.map((status) => <div className="panel p-4" key={status}><label className="label">{status}</label><textarea className="field h-28 font-mono text-xs" value={config.statuses[status].join('\n')} onChange={(e) => onConfig({ ...config, statuses: { ...config.statuses, [status]: splitRules(e.target.value) } })} /></div>)}
+          {statusOrder.map((status) => <div className="panel p-4" key={status}><label className="label" htmlFor={`rule-${status}`}>{status}</label><ListField id={`rule-${status}`} className="field h-28 font-mono text-xs" value={config.statuses[status]} onCommit={(value) => onConfig({ ...config, statuses: { ...config.statuses, [status]: value } })} /></div>)}
         </div>
-        <div className="mt-2 text-xs text-gray-500">Any source status not listed above becomes <strong>Other</strong>.</div>
+        <div className="mt-2 text-xs text-gray-500">One status per line. Any source status not listed above becomes <strong>Other</strong> and counts as Pending. <strong>Closed</strong> and <strong>Resolved</strong> always count as Closed, and <strong>Cancelled</strong> or <strong>Canceled</strong> always as Cancelled, whatever the boxes say.</div>
       </section>
 
       <section>
         <h3 className="mb-3 text-lg font-bold">Ticket category keywords</h3>
         <div className="grid grid-cols-2 gap-4">
-          {categoryOrder.map((category) => <div className="panel p-4" key={category}><label className="label">{category}</label><textarea className="field h-28 font-mono text-xs" value={config.categories[category].join('\n')} onChange={(e) => onConfig({ ...config, categories: { ...config.categories, [category]: splitRules(e.target.value) } })} /></div>)}
+          {categoryOrder.map((category) => <div className="panel p-4" key={category}><label className="label" htmlFor={`rule-${category}`}>{category}</label><ListField id={`rule-${category}`} className="field h-28 font-mono text-xs" value={config.categories[category]} onCommit={(value) => onConfig({ ...config, categories: { ...config.categories, [category]: value } })} /></div>)}
         </div>
         <div className="mt-2 text-xs text-gray-500">The structured BMC Incident Type decides first: Incident → Incident, Forward Schedule / Preventive Maintenance → Schedule, Event → Other, and Service Request is classified by these description keywords (Onboarding → Offboarding → Schedule, otherwise Other). Unknown types fall back to keyword matching over type + description.</div>
       </section>
 
-      <button className="btn-primary" onClick={onContinue}>Save Rules &amp; Open Dashboard</button>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary" onClick={onContinue}>Save Rules &amp; Open Dashboard</button>
+        <button className="btn-secondary" onClick={reset}><RotateCcw className="h-4 w-4" /> Reset rules to defaults</button>
+      </div>
     </div>
   )
 }

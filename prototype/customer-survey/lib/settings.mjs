@@ -30,8 +30,19 @@ export function normalizeSettings(raw) {
 export function loadSettings(storage) {
   try { return normalizeSettings(storage?.getItem(SETTINGS_KEY) ?? null); } catch { return normalizeSettings(null); }
 }
-export function saveSettings(storage, settings) {
-  try { storage.setItem(SETTINGS_KEY, JSON.stringify(normalizeSettings(settings))); return true; } catch { return false; }
+/** B24 (2026-12-23): with base (what this window last read or saved), only the values changed in this
+ * window are written, so a second window cannot bring an old link or subject back. */
+export function saveSettings(storage, settings, base = null) {
+  try {
+    const mine = normalizeSettings(settings);
+    if (base) {
+      const stored = loadSettings(storage), before = normalizeSettings(base), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      for (const key of Object.keys(mine.draft)) if (same(mine.draft[key], before.draft[key])) mine.draft[key] = stored.draft[key];
+      for (const key of ['groups', 'dateOrder']) if (same(mine[key], before[key])) mine[key] = stored[key];
+    }
+    storage.setItem(SETTINGS_KEY, JSON.stringify(mine));
+    return true;
+  } catch { return false; }
 }
 export function forgetSettings(storage) {
   try { storage.removeItem(SETTINGS_KEY); return true; } catch { return false; }

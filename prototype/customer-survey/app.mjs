@@ -2,7 +2,7 @@ import {decodeCsv,csvRows,tableFromRows} from './lib/import.mjs';
 import {directory,requestsFromRows,matchBatch,exact} from './lib/match.mjs';
 import {isEucGroup,prepareScope,groupCounts,scopedIndexes,scopeProblem,groupLabel} from './lib/scope.mjs';
 import {addressesIn,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename} from './lib/draft.mjs';
-import {loadSettings,saveSettings,forgetSettings} from './lib/settings.mjs';
+import {SETTINGS_KEY,loadSettings,saveSettings,forgetSettings} from './lib/settings.mjs';
 const $=id=>document.getElementById(id),escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fields={ticket:{name:['Customer Name','Requester','Requester Name'],ticket:['Ticket ID','Incident ID'],status:['Status'],resolved:['Resolved Date','Resolved Date/Time','Last Resolved Date','Resolved'],group:['Assigned Group','Support Group','Assigned Support Group']},directory:{name:['Name','Display Name','Full Name'],first:['First Name','Given Name','Firstname','First'],middle:['Middle Name','Middlename','Middle'],last:['Last Name','Surname','Family Name','Lastname','Last'],email:['Email','Email Address','Mail','E-mail','E-mail Address','Email 1','E-mail 1','E-mail 1 Address']}};
 // The directory name can be one column or First / Middle / Last Name columns (owner, 2026-12-15).
@@ -17,7 +17,11 @@ const store=(()=>{try{return window.localStorage}catch{return null}})()
 // Read by the unified app for its "Leave this page?" warning (owner, 2026-12-15): true while a file is loaded.
 window.bmcHasData=()=>Object.values(sources).some(source=>source?.table); // CX-12: a rejected or unreadable file is not loaded data
 let settings=loadSettings(store),scope={prep:null,day:'',meta:[]};
-const remember=()=>saveSettings(store,settings);
+// B24: what this window last read or saved, so two open windows keep each other's changes.
+let savedCopy=structuredClone(settings);
+const remember=()=>{const saved=saveSettings(store,settings,savedCopy);if(saved)savedCopy=structuredClone(settings);return saved;};
+// The draft text saved in another window is used here too. Groups and date order belong to the file on screen.
+addEventListener('storage',event=>{if(event.key!==SETTINGS_KEY||!event.newValue)return;const {draft}=loadSettings(store);if(JSON.stringify(draft)===JSON.stringify(settings.draft))return;settings.draft=draft;savedCopy.draft=structuredClone(draft);fillDraft();renderDraftText();});
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';}
 // The exact 'Reading ...' text each panel shows while a file is read (CX-11).
 const readingText={ticket:'',directory:''};
@@ -370,6 +374,6 @@ $('copyBcc').onclick=()=>{
  const d=draftData();if(!d.recipients.length){draftNotice('Confirm at least one recipient first.',true);return;}
  copyText(bccText(d.recipients)).then(()=>draftNotice(`${d.recipients.length} BCC address${d.recipients.length===1?'':'es'} copied. Paste them into the Bcc line only, never To or Cc.`),()=>draftNotice('Could not copy. Your browser blocked the clipboard.',true));
 };
-$('forgetSettings').onclick=()=>{const before=JSON.stringify([settings.groups,settings.dateOrder]);forgetSettings(store);settings=loadSettings(null);fillDraft();renderDraftText();if(JSON.stringify([settings.groups,settings.dateOrder])!==before){invalidate();refreshScope(true);}draftNotice('Saved survey settings forgotten; defaults restored.');if($('draftDialog').open)dialogNotice('Saved survey settings forgotten; defaults restored.',false);};
+$('forgetSettings').onclick=()=>{const before=JSON.stringify([settings.groups,settings.dateOrder]);forgetSettings(store);settings=loadSettings(null);savedCopy=structuredClone(settings);fillDraft();renderDraftText();if(JSON.stringify([settings.groups,settings.dateOrder])!==before){invalidate();refreshScope(true);}draftNotice('Saved survey settings forgotten; defaults restored.');if($('draftDialog').open)dialogNotice('Saved survey settings forgotten; defaults restored.',false);};
 fillDraft();renderDraftText();
 syncSettings('ticket');syncSettings('directory');

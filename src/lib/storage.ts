@@ -1,4 +1,7 @@
-import { defaultColumnMapping, defaultConfig, defaultFeedback, requiredColumnKeys } from '../config/defaults'
+import { columnSynonyms, defaultColumnMapping, defaultConfig, defaultFeedback, requiredColumnKeys } from '../config/defaults'
+import { localDateKey } from './clock'
+import { autoDetectColumns } from './import'
+import { normalizeText } from './normalize'
 import type { AppConfig, ColumnMapping, FeedbackValues } from '../types'
 
 export type AppTheme = 'light' | 'dark'
@@ -8,6 +11,7 @@ const KEYS = {
   legacyConfig: 'bmc-report:config:v1',
   columns: 'bmc-report:column-mapping:v2',
   legacyColumns: 'bmc-report:column-mapping:v1',
+  choices: 'bmc-report:column-choices:v1',
   feedback: 'bmc-report:feedback:v1',
   theme: 'bmc-report:theme:v1',
 }
@@ -47,7 +51,11 @@ function isOldPlaceholderTeams(teams: Partial<AppConfig['teams']> | undefined): 
 
 export function loadConfig(): AppConfig {
   const raw = (readUnknown(KEYS.config) ?? readUnknown(KEYS.legacyConfig)) as Partial<AppConfig> | null
-  if (!raw) return defaultConfig
+  return raw ? normalizeConfig(raw) : defaultConfig
+}
+
+/** Fills whatever is missing or of the wrong kind from the defaults, so no screen meets an incomplete setting. */
+export function normalizeConfig(raw: Partial<AppConfig>): AppConfig {
   const resetPlaceholder = isOldPlaceholderTeams(raw.teams)
   return {
     teams: resetPlaceholder ? { EUC: [], System: [], Network: [] } : {
@@ -90,13 +98,53 @@ export function saveColumnMapping(mapping: ColumnMapping): boolean {
   return writeItem(KEYS.columns, JSON.stringify(mapping))
 }
 
-export function loadFeedback(): FeedbackValues {
-  const raw = readUnknown(KEYS.feedback) as Partial<FeedbackValues> | null
-  return { ...defaultFeedback, ...(raw ?? {}) }
+/** Column names a person picked where detection found nothing or something else. They win over detection. */
+export function loadColumnChoices(): Partial<ColumnMapping> {
+  const raw = readUnknown(KEYS.choices)
+  if (raw && typeof raw === 'object') return raw as Partial<ColumnMapping>
+  // Older versions saved every detected column too, right or wrong. Trust only a name that detection
+  // could not have found, because then a person picked it.
+  return columnsPickedByHand(loadColumnMapping())
+}
+export function columnsPickedByHand(mapping: ColumnMapping): Partial<ColumnMapping> {
+  return Object.fromEntries(Object.entries(mapping).filter(([key, name]) => typeof name === 'string' && name
+    && !columnSynonyms[key as keyof ColumnMapping]?.some((known) => normalizeText(name).includes(normalizeText(known)))))
+}
+export function saveColumnChoices(choices: Partial<ColumnMapping>): boolean {
+  return writeItem(KEYS.choices, JSON.stringify(choices))
+}
+/** Called only when the user confirms Column Mapping, never on import (B03). */
+export function saveConfirmedMapping(mapping: ColumnMapping, headers: string[]): boolean {
+  const detected = autoDetectColumns(headers)
+  const choices = { ...loadColumnChoices() }
+  for (const key of Object.keys(detected) as (keyof ColumnMapping)[]) {
+    if (mapping[key] && mapping[key] !== detected[key]) choices[key] = mapping[key]
+    else if (choices[key] && headers.includes(choices[key])) delete choices[key]
+  }
+  return saveColumnChoices(choices) && saveColumnMapping(mapping)
 }
 
-export function saveFeedback(feedback: FeedbackValues): boolean {
-  return writeItem(KEYS.feedback, JSON.stringify(feedback))
+/** Feedback numbers belong to one day and start at 0 on the next (B14). Older versions saved no date. */
+export function loadFeedback(today: string = localDateKey()): FeedbackValues {
+  const raw = readUnknown(KEYS.feedback) as (Partial<FeedbackValues> & { date?: string }) | null
+  if (!raw) return { ...defaultFeedback }
+  const { date, ...values } = raw
+  return date && date !== today ? { ...defaultFeedback } : { ...defaultFeedback, ...values }
+}
+
+export function saveFeedback(feedback: FeedbackValues, today: string = localDateKey()): boolean {
+  return writeItem(KEYS.feedback, JSON.stringify({ ...feedback, date: today }))
+}
+
+/** Tells this window when another one saves the same settings, so it cannot write old values back (B24). */
+export function onSettingsChanged(listener: (changed: 'config' | 'feedback') => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.newValue === null) return
+    if (event.key === KEYS.config) listener('config')
+    if (event.key === KEYS.feedback) listener('feedback')
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
 }
 
 export function loadTheme(): AppTheme {

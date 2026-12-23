@@ -5,11 +5,13 @@ import type {
   PendingDiagnosticRow,
   ReportMetrics,
   Team,
+  TeamMapping,
   TeamSummary,
   Ticket,
   ValidationSummary,
 } from '../types'
 import { dateMatchesLocalKey, localDateKey } from './clock'
+import { normalizeText } from './normalize'
 
 // Deterministic duplicate resolution: BMC exports place the freshest snapshot
 // of a repeated Ticket ID later in the file, so source row order must be the
@@ -101,11 +103,10 @@ const isBacklogStatus = (ticket: Ticket): boolean =>
 const isPendingBucket = (ticket: Ticket): boolean =>
   ticket.reportStatus === 'Pending' || ticket.reportStatus === 'On Hold'
 
-const isClosedOnReportDate = (ticket: Ticket, reportDate: string): boolean => {
-  const sourceStatus = ticket.rawStatus.trim().toLowerCase()
-  const completed = sourceStatus === 'closed' || sourceStatus === 'resolved'
-  return completed && dateMatchesLocalKey(ticket.closedDate, reportDate)
-}
+// The same classification as Pending (normalizeStatus). Looking for fixed words here instead left a
+// status added to Closed out of both figures and counted one taken out twice (B13).
+const isClosedOnReportDate = (ticket: Ticket, reportDate: string): boolean =>
+  ticket.reportStatus === 'Closed' && dateMatchesLocalKey(ticket.closedDate, reportDate)
 
 export function aggregateTickets(input: Ticket[], reportDate = localDateKey()): ReportMetrics {
   const tickets = uniqueForReporting(input).filter((ticket) => TEAMS.includes(ticket.team as Team))
@@ -253,6 +254,17 @@ export function closedOnReportDateTickets(input: Ticket[], reportDate: string): 
   return uniqueForReporting(input).filter(
     (ticket) => TEAMS.includes(ticket.team as Team) && isClosedOnReportDate(ticket, reportDate),
   )
+}
+
+/** Selected engineers who have no ticket at all in the file: often a name that changed in BMC (B16). */
+export function engineersWithoutTickets(tickets: Ticket[], teams: TeamMapping): string[] {
+  const found = new Set(tickets.map((ticket) => normalizeText(ticket.assignedTo)))
+  return TEAMS.flatMap((team) => teams[team]).filter((name) => normalizeText(name) && !found.has(normalizeText(name)))
+}
+
+/** False for an export taken on an earlier day: the report always covers today. */
+export function hasActivityOn(tickets: Ticket[], day: string): boolean {
+  return tickets.some((ticket) => dateMatchesLocalKey(ticket.createdDate, day) || dateMatchesLocalKey(ticket.closedDate, day))
 }
 
 export function availableAssignees(tickets: Ticket[]): string[] {

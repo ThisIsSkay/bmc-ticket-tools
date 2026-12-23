@@ -82,9 +82,15 @@ export function inferTeamMappingFromTickets(tickets: Ticket[], recentDays = 90):
   return result
 }
 
+// BMC's own final statuses mean the same whatever the Rules screen says: completed work always counts
+// as Closed and cancelled work never does. Every figure uses this one answer, so a ticket is counted
+// exactly once (B13, 2026-12-23). The Rules screen states it.
+const FIXED_STATUS: Record<string, ReportStatus> = { closed: 'Closed', resolved: 'Closed', cancelled: 'Cancelled', canceled: 'Cancelled' }
+
 export function normalizeStatus(status: unknown, mappings: AppConfig['statuses']): ReportStatus {
   const needle = normalizeText(status)
   if (!needle) return 'Other'
+  if (Object.hasOwn(FIXED_STATUS, needle)) return FIXED_STATUS[needle]
   const order: ReportStatus[] = [
     'New',
     'Pending',

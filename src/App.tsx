@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fileSignature } from './lib/fileSignature'
-import { BarChart3, ChevronDown, FileSearch, FileUp, Moon, Settings2, SlidersHorizontal, Sun, Table2, Users } from 'lucide-react'
+import { AlertTriangle, BarChart3, ChevronDown, FileSearch, FileUp, Moon, Settings2, SlidersHorizontal, Sun, Table2, Users } from 'lucide-react'
 import { UploadScreen } from './screens/UploadScreen'
 import { ColumnMappingScreen } from './screens/ColumnMappingScreen'
 import { TeamMappingScreen } from './screens/TeamMappingScreen'
@@ -9,13 +9,14 @@ import { DashboardScreen } from './screens/DashboardScreen'
 import { DetailScreen } from './screens/DetailScreen'
 import { ConfigScreen } from './screens/ConfigScreen'
 import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet } from './lib/import'
-import { buildValidation } from './lib/report'
+import { buildValidation, engineersWithoutTickets, hasActivityOn } from './lib/report'
 import { normalizeRows, validateTeamMapping } from './lib/normalize'
 import { defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
-import { hasSavedWorkflowSetup, loadColumnMapping, loadConfig, loadFeedback, loadTheme, saveColumnMapping, saveConfig, saveFeedback, saveTheme } from './lib/storage'
-import { formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
+import { columnsPickedByHand, hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
+import { formatDateKey, formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
 import type { AppConfig, ColumnMapping, FeedbackValues, Filters, ParsedWorkbook, RawRow } from './types'
 import type { AppTheme } from './lib/storage'
+import type { ImportedSettings } from './lib/configImport'
 
 type Screen = 'upload' | 'columns' | 'teams' | 'rules' | 'dashboard' | 'details' | 'config'
 
@@ -68,6 +69,8 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   useEffect(() => { onDataChange?.(rows.length > 0) }, [rows.length, onDataChange])
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState('')
+  // B10 (2026-12-23): a file that could not be read while an earlier report is still on screen.
+  const [failed, setFailed] = useState<{ name: string; reason: string } | null>(null)
   // Counts every import attempt, so the unified app hears back even when the same file is loaded again.
   const [importCount, setImportCount] = useState(0)
   // CX-6 (2026-12-15): only the newest file chosen may load; a slower, older read is dropped.
@@ -102,8 +105,12 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     const offset = active.getBoundingClientRect().left - nav.getBoundingClientRect().left
     nav.scrollLeft += offset - (nav.clientWidth - active.offsetWidth) / 2
   }, [screen])
-  useEffect(() => { saveColumnMapping(columnMapping) }, [columnMapping])
   useEffect(() => { saveFeedback(feedback) }, [feedback])
+  // B14: feedback numbers start at 0 each day, also when the page stays open overnight.
+  const today = localDateKey(now)
+  useEffect(() => { setFeedback(loadFeedback(today)) }, [today])
+  // B24: another window changed the rules, engineers or feedback; use them here too.
+  useEffect(() => onSettingsChanged((changed) => { if (changed === 'config') setConfig(loadConfig()); else setFeedback(loadFeedback()) }), [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
@@ -122,14 +129,17 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const importWorksheet = (next: ParsedWorkbook, sheet: string, preferSavedSetup: boolean) => {
     const imported = readWorksheet(next, sheet)
     if (imported.rows.length === 0) throw new Error('The selected worksheet contains no data rows.')
-    const detected = autoDetectColumns(imported.headers, loadColumnMapping())
+    const detected = autoDetectColumns(imported.headers, loadColumnChoices())
     setParsed(next)
     setSelectedSheet(sheet)
     setFileName(next.fileName)
     setHeaders(imported.headers)
     setRows(imported.rows)
     setColumnMapping(detected)
+    setFilters({ ...defaultFilters, reportDate: localDateKey() }) // B14: old filters do not carry over
+    setNow(new Date())
     setError('')
+    setFailed(null)
     setScreen(preferSavedSetup && savedSetupWorksFor(detected) ? 'dashboard' : 'columns')
     setImportCount((n) => n + 1)
   }
@@ -145,8 +155,10 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       setFileSig(sig)
     } catch (err) {
       if (seq !== importSeq.current) return
+      const reason = err instanceof Error ? err.message : 'The file could not be imported.'
       setParsed(null)
-      setError(err instanceof Error ? err.message : 'The file could not be imported.')
+      setError(reason)
+      setFailed({ name: file.name, reason })
       setScreen('upload')
       setImportCount((n) => n + 1)
     }
@@ -194,6 +206,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       const imported = readWorksheet(next, sheet)
       const detected = autoDetectColumns(imported.headers, defaultColumnMapping)
       setParsed(next); setSelectedSheet(sheet); setFileName(next.fileName); setHeaders(imported.headers); setRows(imported.rows); setColumnMapping(detected)
+      setFilters({ ...defaultFilters, reportDate: localDateKey() }); setFailed(null)
       if (directToDashboard) setScreen('dashboard')
       else setScreen('columns')
     } catch (err) {
@@ -211,15 +224,37 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   }, [demoLoaded])
 
   const saveMappingAndContinue = () => {
-    saveColumnMapping(columnMapping)
+    saveConfirmedMapping(columnMapping, headers)
     setScreen('teams')
   }
 
+  const importSettings = (settings: ImportedSettings) => {
+    if (settings.config) setConfig(settings.config)
+    if (settings.columnMapping) {
+      saveColumnMapping(settings.columnMapping)
+      saveColumnChoices({ ...loadColumnChoices(), ...columnsPickedByHand(settings.columnMapping), ...settings.columnChoices })
+      // The columns of the loaded file stay; only choices that exist in it apply (B11).
+      setColumnMapping(headers.length ? autoDetectColumns(headers, loadColumnChoices()) : settings.columnMapping)
+    }
+    if (settings.feedback) setFeedback(settings.feedback)
+  }
+
   const hasData = rows.length > 0
+  const mapped = requiredColumnKeys.every((key) => Boolean(columnMapping[key]))
+  // Shown above the report wherever it can be read or exported.
+  const notices = useMemo(() => {
+    if (!hasData || !mapped) return []
+    const absent = engineersWithoutTickets(tickets, config.teams)
+    return [
+      failed ? `Could not read ${failed.name}: ${failed.reason.replace(/[.\s]*$/, '.')} This report still uses ${fileName}.` : '',
+      hasActivityOn(tickets, today) ? '' : `${fileName} has no ticket submitted or resolved today (${formatDateKey(today)}). The report always covers today, so check that this is today's export.`,
+      absent.length ? `No tickets in this file for: ${absent.slice(0, 10).join(', ')}${absent.length > 10 ? ` and ${absent.length - 10} more` : ''}. If a name changed in BMC, update it in Engineer Selection.` : '',
+    ].filter(Boolean)
+  }, [hasData, mapped, tickets, config.teams, failed, fileName, today])
   const allColumnsMapped = hasData && Object.values(columnMapping).every((value) => Boolean(value))
   const teamNeedsAttention = hasData && (teamMappingErrors.length > 0 || validation.unclassifiedAssignees.length > 0)
   const rulesNeedAttention = hasData && (validation.unknownStatusCount > 0 || validation.unknownCategoryCount > 0)
-  const warningCount = validation.duplicateTicketIds.length + validation.blankAssigneeCount + validation.invalidDateCount + validation.unknownStatusCount + validation.unknownCategoryCount + validation.unclassifiedAssignees.length + validation.unknownPrefixes.length
+  const warningCount = validation.duplicateTicketIds.length + validation.blankAssigneeCount + validation.invalidDateCount + validation.unknownStatusCount + validation.unknownCategoryCount + validation.unclassifiedAssignees.length + validation.unknownPrefixes.length + notices.length
   const engineersInScope = config.teams.EUC.length + config.teams.System.length + config.teams.Network.length
   const outOfScopeTickets = tickets.filter((ticket) => ticket.team === 'Review / Unassigned').length
 
@@ -248,7 +283,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
               <div className="nav-group-label">{group.label}</div>
               <div className="nav-list">
                 {group.items.map(({ id, label, icon: Icon, needsData }) => {
-                  const disabled = Boolean((needsData && !hasData) || ((id === 'dashboard' || id === 'details') && teamMappingErrors.length > 0))
+                  const disabled = Boolean((needsData && !hasData) || ((id === 'dashboard' || id === 'details') && (teamMappingErrors.length > 0 || !mapped)))
                   const itemClass = ['nav-item', screen === id ? 'nav-item-active' : '', disabled ? 'nav-item-disabled' : ''].filter(Boolean).join(' ')
                   return (
                     <button key={id} disabled={disabled} onClick={() => setScreen(id)} className={itemClass}>
@@ -296,7 +331,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
               {warningCount ? `${warningCount} items to review` : 'Validation clear'}
               <ChevronDown size={15} strokeWidth={2.4} className={validationOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
             </button>
-            <button className="btn-secondary" disabled={!hasData || teamMappingErrors.length > 0} onClick={() => setScreen('dashboard')}>Dashboard</button>
+            <button className="btn-secondary" disabled={!hasData || !mapped || teamMappingErrors.length > 0} onClick={() => setScreen('dashboard')}>Dashboard</button>
           </div>
           {validationOpen && (
             <div className="validation-panel">
@@ -307,18 +342,24 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
               <div><span>Uncategorized service requests</span><strong>{validation.unknownCategoryCount}</strong></div>
               <div><span>Engineer values outside teams</span><strong>{validation.unclassifiedAssignees.length}</strong></div>
               <div><span>Unknown ID prefixes</span><strong>{validation.unknownPrefixes.length}</strong></div>
+              <div><span>Notices above the report</span><strong>{notices.length}</strong></div>
             </div>
           )}
         </div>
 
         <main className="app-content">
+          {(screen === 'dashboard' || screen === 'details') && notices.length > 0 && (
+            <div className="mb-4 space-y-2" role="status">
+              {notices.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
+            </div>
+          )}
           {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} error={error} onFile={(file) => void openFile(file)} onSheet={setSelectedSheet} onContinue={() => selectWorksheet()} onSample={() => void loadSample(false)} />}
           {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={setColumnMapping} onContinue={saveMappingAndContinue} />}
           {screen === 'teams' && <TeamMappingScreen config={config} tickets={tickets} onConfig={setConfig} onContinue={() => setScreen('rules')} />}
           {screen === 'rules' && <RulesScreen config={config} onConfig={setConfig} onContinue={() => setScreen(hasData ? 'dashboard' : 'upload')} />}
           {screen === 'dashboard' && <DashboardScreen tickets={tickets} filters={filters} onFilters={setFilters} feedback={feedback} onFeedback={setFeedback} validation={validation} fileName={fileName} teamMapping={config.teams} />}
           {screen === 'details' && <DetailScreen tickets={tickets} filters={filters} rawHeaders={headers} />}
-          {screen === 'config' && <ConfigScreen config={config} columnMapping={columnMapping} feedback={feedback} onImport={(payload) => { if (payload.config) setConfig(payload.config); if (payload.columnMapping) { setColumnMapping(payload.columnMapping); saveColumnMapping(payload.columnMapping) } if (payload.feedback) setFeedback(payload.feedback) }} />}
+          {screen === 'config' && <ConfigScreen config={config} columnMapping={columnMapping} feedback={feedback} onImport={importSettings} />}
         </main>
       </div>
     </div>
