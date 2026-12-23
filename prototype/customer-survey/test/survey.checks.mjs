@@ -161,3 +161,50 @@ test('B02: a name guessed from the address follows the same order rule',()=>{
  for(const name of ['Example Wei Ming','Wei Ming Example'])assert.equal(matchRequester({name},d).status,'Unique proposal',name);
  assert.equal(matchRequester({name:'Ming Wei Example'},d).status,'Suggestion');
 });
+
+// B02 regression (independent review, 2026-12-23): with First / Middle / Last Name columns the surname is
+// known, so only those words may move, together, and the given and middle names keep their order.
+const PARTS={name:'N',first:'F',middle:'M',last:'L',email:'E'};
+const person=(F,M,L,more={})=>({F,M,L,E:'one@example.com',...more});
+const reviewed=(rows,name)=>matchBatch([request(name)],directory(rows,PARTS).entries)[0].status;
+const expectEach=(rows,expected)=>{for(const [name,status] of Object.entries(expected))assert.equal(reviewed(rows,name),status,name);};
+test('B02 regression: all six orders of John Wei Tan when Last Name says Tan',()=>{
+ const expected={
+  'John Wei Tan':'Unique proposal', // as in the directory
+  'Tan John Wei':'Unique proposal', // the surname moved to the front
+  'Wei Tan John':'Suggestion', // the surname is in the middle (the reported defect)
+  'John Tan Wei':'Suggestion','Wei John Tan':'Suggestion','Tan Wei John':'Suggestion',
+ };
+ expectEach([person('John','Wei','Tan')],expected);
+ // The same person with a Name column too, in either order.
+ expectEach([person('John','Wei','Tan',{N:'John Wei Tan'})],expected);
+ expectEach([person('John','Wei','Tan',{N:'Tan John Wei'})],expected);
+ // The person stays listed for a manual choice, and the reason says what differs.
+ const [listed]=matchRequester(request('Wei Tan John'),directory([person('John','Wei','Tan')],PARTS).entries).candidates;
+ assert.equal(listed.entry.email,'one@example.com');assert.match(listed.reason,/^Same words in a different order: may be another person/);
+});
+test('B02 regression: a surname of several words moves as a whole; a given name of several words stays in order',()=>{
+ expectEach([person('Maria','','Dela Cruz')],{'Maria Dela Cruz':'Unique proposal','Dela Cruz Maria':'Unique proposal','Cruz Maria Dela':'Suggestion','Dela Maria Cruz':'Suggestion'});
+ expectEach([person('Maria','Luz','Dela Cruz')],{'Dela Cruz Maria Luz':'Unique proposal','Cruz Maria Luz Dela':'Suggestion','Luz Dela Cruz Maria':'Suggestion','Dela Cruz Luz Maria':'Suggestion',
+  'Dela Cruz Maria':'Unique proposal','Cruz Maria Dela':'Suggestion'}); // without the middle name
+ expectEach([person('Wei Ming','','Tan')],{'Wei Ming Tan':'Unique proposal','Tan Wei Ming':'Unique proposal','Ming Tan Wei':'Suggestion','Tan Ming Wei':'Suggestion'});
+ expectEach([person('John','','Tan')],{'John Tan':'Unique proposal','Tan John':'Unique proposal'});
+});
+test('B02 regression: the known surname also decides for a Name column that differs and for a company after the name',()=>{
+ expectEach([person('Mei Example','','Lim',{N:'Angie Lim'})],{'Lim Angie':'Unique proposal','Lim Mei Example':'Unique proposal','Example Lim Mei':'Suggestion'});
+ expectEach([person('Mei Example','','Lim',{N:'Lim Angie Kai'})],{'Angie Kai Lim':'Unique proposal','Kai Lim Angie':'Suggestion'});
+ expectEach([person('John Wei','','Tan - Example Co')],{'John Wei Tan':'Unique proposal','Tan John Wei':'Unique proposal','Wei Tan John':'Suggestion'});
+ // A company name split over the columns is not a surname: such a row matches as before (owner, 2026-12-15).
+ expectEach([person('Adi','Example - Example','Productions')],{'Adi Example':'Unique proposal','Example Adi':'Unique proposal'});
+});
+test('B02 regression: the same person listed twice keeps the known surname; if the rows disagree, a reordered name needs a check',()=>{
+ const whole=person('John Wei Tan','',''),split=person('John Wei','','Tan');
+ for(const rows of [[whole,split],[split,whole]]){assert.equal(directory(rows,PARTS).entries.length,1);expectEach(rows,{'Tan John Wei':'Unique proposal','Wei Tan John':'Suggestion'});}
+ for(const rows of [[split,person('John','','Wei Tan')],[person('John','','Wei Tan'),split,whole]])expectEach(rows,{'John Wei Tan':'Unique proposal','Tan John Wei':'Suggestion','Wei Tan John':'Suggestion'});
+ // Two people who share the words: never bulk-confirmed.
+ const two=[person('John','Wei','Tan'),person('Wei','Tan','John',{E:'two@example.com'})];
+ for(const name of ['John Wei Tan','Wei Tan John','Tan John Wei'])assert.notEqual(reviewed(two,name),'Unique proposal',name);
+});
+test('B02 regression: a name guessed from the address may have one word moved, not two',()=>{
+ expectEach([{E:'example.wei.ming.alex@example.com'}],{'Example Wei Ming Alex':'Unique proposal','Wei Ming Alex Example':'Unique proposal','Alex Example Wei Ming':'Unique proposal','Ming Alex Example Wei':'Suggestion'});
+});

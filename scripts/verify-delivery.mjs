@@ -1,6 +1,7 @@
 // Browser check for "wrong person or wrong report" (batch 1 of the 2026-12-23 bug investigation).
 //   Email  B01: a slowly answered scope question must not leave an older report on the clipboard.
 //   Survey B02, B21, B22, B23: matching order, double-click, To guard, undecided tickets.
+//   Surname B02 regression: with First / Middle / Last Name columns, Confirm all and the BCC list.
 // Fictional data only. Run after: npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-delivery.mjs
 import assert from 'node:assert/strict';
@@ -174,9 +175,51 @@ async function survey() {
   await page.context().close();
 }
 
+// B02 regression (independent review, 2026-12-23): when Last Name says which words are the surname, only
+// those may have moved. Followed from both files through Confirm all to the Bcc line of the draft.
+async function surname(target) {
+  const page = await newPage();
+  page.on('dialog', (d) => d.accept());
+  await page.goto(`${origin}${BASE}${target === 'app' ? '#/survey' : 'legacy/customer-survey/'}`);
+  const L = (s) => (target === 'app' ? page.frameLocator('iframe[title="Customer Survey"]').locator(s) : page.locator(s));
+  // In the app the section is a frame that starts after the page itself: wait for its script, or the file is ignored.
+  await L('#ticketFile').waitFor({ state: 'attached' });
+  if (target === 'app') await page.frames().find((f) => f.url().includes('/customer-survey/')).waitForLoadState('load');
+  const load = async (input, info, name, text) => { await L(input).setInputFiles(file(name, text)); await L(info).filter({ hasText: `${name} · ` }).waitFor(); };
+  const PEOPLE_IN_COLUMNS = 'First Name,Middle Name,Last Name,E-mail\nJohn,Wei,Tan,john@example.com\nAlex,Kai,Example,alex@example.com\nMaria,Luz,Dela Cruz,maria@example.com\nAna,,Dela Rosa,ana@example.com\nRobin,J,Sample,robin@example.com\n';
+  // Requester, and whether Confirm all may include it.
+  const asked = [['Wei Tan John', false], ['Example Alex Kai', true], ['Dela Cruz Maria Luz', true], ['Rosa Ana Dela', false], ['Robin J Sample', true]];
+  await load('#ticketFile', '#ticketInfo', 'columns-tickets.csv', 'Ticket ID,Customer Name,Status,Resolved Date,Assigned Group\n' + asked.map(([name], i) => `INC-EXAMPLE-${i + 1},${name},Resolved,2026-12-22,NCC_EUC\n`).join(''));
+  await load('#directoryFile', '#directoryInfo', 'columns-people.csv', PEOPLE_IN_COLUMNS);
+  await L('[data-group="NCC_EUC"]').check();
+  await L('#match').click();
+  await L('#review').waitFor({ state: 'visible' });
+  const statuses = await L('#reviewRows tr td:nth-child(2)').evaluateAll((cells) => cells.map((cell) => cell.firstChild.textContent));
+  same(statuses, asked.map(([, bulk]) => (bulk ? 'Unique proposal' : 'Suggestion')), `${target} surname: only a moved surname is a unique proposal`);
+  check(/Same words in a different order: may be another person/.test(await L('#reviewRows tr').first().innerText()), `${target} surname: the reason is shown`);
+  same(await L('#confirmUnique').innerText(), 'Confirm all unique proposals (3)', `${target} surname: three can be confirmed together`);
+
+  const bcc = async () => {
+    const download = page.waitForEvent('download');
+    await L('#downloadEml').click();
+    const eml = readFileSync(await (await download).path(), 'utf8').replace(/\r\n[ \t]+/g, ' ');
+    return /^Bcc: (.*)\r$/m.exec(eml)[1].split(/,\s*/).sort();
+  };
+  await L('#editDraft').click(); await L('#draftLink').fill('https://forms.example.com/r/survey'); await L('#draftDone').click();
+  await L('#confirmUnique').click();
+  same(await L('#draftRecipients').innerText(), '3 recipients in BCC from 3 confirmed tickets. 2 tickets are still undecided and not included.', `${target} surname: step 5`);
+  same(await bcc(), ['alex@example.com', 'maria@example.com', 'robin@example.com'], `${target} surname: Confirm all adds nobody else to Bcc`);
+
+  // The person is still offered, and one deliberate Confirm adds only that person.
+  await L('#reviewRows tr').first().locator('[data-action=confirm]').click();
+  same(await bcc(), ['alex@example.com', 'john@example.com', 'maria@example.com', 'robin@example.com'], `${target} surname: a row confirmed by hand is added`);
+  same(page.errors, [], `${target} surname: no page errors`);
+  await page.context().close();
+}
+
 const only = process.argv[2];
 try {
-  const jobs = { standalone: () => email('standalone'), app: () => email('app'), survey };
+  const jobs = { standalone: () => email('standalone'), app: () => email('app'), survey, surname: () => surname('standalone'), surnameApp: () => surname('app') };
   const results = await Promise.allSettled(Object.entries(jobs).filter(([name]) => !only || only === name).map(([, run]) => run()));
   const failed = results.filter((r) => r.status === 'rejected');
   for (const { reason } of failed) console.error(reason.message);
