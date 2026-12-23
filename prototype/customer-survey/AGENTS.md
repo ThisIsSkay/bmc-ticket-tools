@@ -16,6 +16,8 @@ candidate, or the only strong one) also arrives selected; it still needs its own
 A reordered name may be a Unique proposal only when the surname moved from one end to
 the other (owner, 2026-12-23); any other order is a Suggestion. With First and Last Name
 filled in, the Last Name words are the surname (`entry.surname`) and only they may move.
+When the surname is not known, a reordered name of three or more words (in either file) is
+always a Suggestion, whatever path finds it: Name column, guessed name, alias or spacing.
 Ambiguous rows stay empty. Every non-unique row needs an explicit per-row decision.
 The To line may hold no address from the loaded contact list; delivery stays off while a
 replacement file is read.

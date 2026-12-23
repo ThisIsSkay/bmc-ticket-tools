@@ -170,6 +170,13 @@ with the surname at the other end". Verified by recording the survey group to a
 separate folder and comparing: no status or candidate changed, and the other three
 survey files are byte-identical. Details: HANDOFF.md, "Bug fix batch 1".
 
+**2026-12-23, intentional change (owner's rule for names with no known surname):** in
+`survey/match.json` one record changed, `results[5]`, a three-word name with its first word
+moved to the end: `status` "Review required" is now "Ambiguous", and in `candidates[0]`
+`tier` 3 is now 6 and `reason` gives the new explanation. Neither status could be confirmed
+in bulk. Verified field by field against a separate recording; the other three survey files
+are byte-identical. Details: HANDOFF.md, "Surname not known".
+
 - **Survey:**
   - CSV import: UTF-8 with quotes and multi-line values, UTF-8 BOM with
     semicolons, UTF-16 LE and BE, Windows-1252 (requested and auto-detected),

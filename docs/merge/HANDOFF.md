@@ -2,6 +2,30 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
+## Surname not known: reordered names need a check — 2026-12-23 (Claude)
+
+**On `integration/unified-app` only; waiting for the owner's review.** Owner's rule: "When the
+surname cannot be reliably established and a name contains three or more words, any reordered
+name must require individual manual confirmation."
+
+- **What changed (lib/match.mjs only):** without a known surname, words may change places only
+  when both names have at most two words (`orderIsFree`). Same order, two words and a known
+  surname match as before. The rule covers one Name column, guessed names, the part before a
+  company, aliases, and rows whose name columns do not show the surname.
+- **Other ways in, now closed:** an address that joins words (`john.weitan@` for "Wei Tan
+  John"), and swapped words that spell the same without spaces ("Li Lili" / "Lili Li"), which
+  counted as different spacing. The second also applied with a known surname.
+- **Words are counted as written** (`writtenWords`): "O'Neil" and "Mei-Ling" are one word, so
+  "O'Neil Pat" still matches "Pat O'Neil". Written with a space ("Mei Ling") it is three words.
+- **Shown:** the person stays listed, and the reason says that the contact list does not
+  clearly show which word is the surname. One candidate is a Suggestion; several are Ambiguous
+  or Review required. None of these is part of Confirm all.
+- **Real contact list (counts only):** 260 of 391 requester names were bulk-confirmable, now
+  242. The 18: 17 from one Name column and 1 guessed from an address.
+- **Tests:** six new unit tests, and verify-delivery follows three kinds of contact list
+  from both files to the Bcc line. Older expectations that allowed one word to move were
+  changed to the rule. One golden record changed (BASELINE.md).
+
 ## B02 regression: the surname comes from the Last Name column — 2026-12-23 (Claude)
 
 An independent review found it in the published `e6071db`. Fixed in `5e4650c`; the owner
@@ -24,9 +48,8 @@ reviewed the findings and approved publishing the same day ("Publish B02 correct
   ("Dela Cruz Maria Luz" for Maria / Luz / Dela Cruz). It used to be a Suggestion.
 - **Tests:** five unit tests and two browser runs (`surname`, `surnameApp` in verify-delivery,
   files to the Bcc line), committed first and failing on the published code. Goldens unchanged.
-- **Open, owner's decision (nothing changed):** when the surname is not known (one Name column,
-  or a name guessed from the address) either end word may still move, so "Wei Tan John" is
-  still unique for a Name column holding "John Wei Tan".
+- **Then open, since decided by the owner:** names whose surname is not known; see "Surname not
+  known" above.
 
 ## Bug fix batch 1: wrong person or wrong report — 2026-12-23 (Claude)
 

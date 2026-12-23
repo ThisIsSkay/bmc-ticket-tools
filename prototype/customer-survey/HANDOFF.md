@@ -1,5 +1,10 @@
 # Customer Survey handoff
 
+## Surname not known: reordered names need a check — 2026-12-23 (Claude)
+
+Owner's rule, in lib/match.mjs (`orderIsFree`, `writtenWords`). Details: docs/merge/HANDOFF.md,
+"Surname not known".
+
 ## B02 regression: the surname comes from the Last Name column — 2026-12-23 (Claude)
 
 "Wei Tan John" was a Unique proposal for First John, Middle Wei, Last Tan. Fixed in

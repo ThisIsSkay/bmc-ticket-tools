@@ -1,8 +1,7 @@
 const TITLES=new Set(['mr','mrs','ms','mdm','dr','encik','puan','cik']);
 export const exact=value=>String(value??'').normalize('NFKC').replace(/[\u200B\u2060\uFEFF]/gu,'').trim().replace(/\s+/gu,' ').toLowerCase();
-// B02 (owner, 2026-12-23): a surname may stand first or last ("Tan Wei Ming", "Wei Ming Tan"). When nothing
-// says which word is the surname, one word may move from one end of the name to the other. Any other order
-// can be another person.
+// A surname may stand first or last ("Tan Wei Ming", "Wei Ming Tan"): the name with one end word moved to the
+// other end. Only to list a person for review or to try both orders of an address, never to prove a match.
 const surnameMoved=words=>words.length<2?[]:[[...words.slice(1),words[0]],[words.at(-1),...words.slice(0,-1)]];
 export function keys(value){
  const original=exact(value),tokens=original.replace(/\p{P}/gu,' ').split(/\s+/u).filter(Boolean);
@@ -36,11 +35,17 @@ function surnameWords(row,map){
  const surname=keys(personPart(full)||full).tokens.slice(given.length);
  return given.length&&surname.length?surname:undefined;
 }
+// The words of a name as people count them: "O'Neil" and "Mei-Ling" are one word each.
+const writtenWords=k=>k.exact.split(/(?:\s|(?!['\u2018\u2019\u2010-])\p{P})+/u).filter(word=>/[\p{L}\p{N}]/u.test(word));
+// Owner, 2026-12-23: when the surname is not known, a reordered name may count as the same person only if both
+// names have at most two words. With three or more, nobody can tell which word is the surname.
+const orderIsFree=(a,b)=>[a,b].every(k=>writtenWords(k).length<3);
 // The other order(s) in which the same person's name may be written. A known surname moves as a whole from the
-// end where it stands, so the given and middle names keep their order.
-function otherOrders(words,surname){
- if(!surname)return surnameMoved(words);
- if(!surname.length)return [];
+// end where it stands, so the given and middle names keep their order. Otherwise two words change places, one of
+// them without a hyphen or apostrophe (as before).
+function otherOrders(k,surname){
+ const words=k.tokens;
+ if(!surname?.length){const split=words.length===2?1:keys(writtenWords(k)[0]).tokens.length;return split===1||split===words.length-1?[[...words.slice(split),...words.slice(0,split)]]:[];}
  const n=surname.length,front=words.slice(0,n),back=words.slice(-n),isSurname=part=>part.join(' ')===surname.join(' ');
  return [...(isSurname(back)?[[...back,...words.slice(0,-n)]]:[]),...(isSurname(front)?[[...words.slice(n),...front]]:[])];
 }
@@ -49,7 +54,7 @@ function otherOrders(words,surname){
 // . _ - and digits split words, +tags dropped). Guessed names are marked and the evidence
 // says so; a clear match is still proposed (owner: select these by default). Addresses often join a given name into one
 // word (tan.weiming@), so the name with the surname at the other end is added as an alias: with the
-// spacing-blind comparison, "Tan Wei Ming" and "Wei Ming Tan" both match.
+// spacing-blind comparison "Tan Wei Ming" matches, and "Wei Ming Tan" is listed for a check.
 export function nameFromEmail(email){
  const local=String(email??'').split('@')[0].replace(/\+.*$/,'');
  return local.split(/[._\-\s]+|\d+/).filter(part=>/\p{L}/u.test(part)).map(part=>part[0].toUpperCase()+part.slice(1).toLowerCase()).join(' ');
@@ -82,17 +87,20 @@ export function directory(rows,map){
 function oneEdit(a,b){if(a.length===b.length){const differences=[...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0);if(differences.length===2&&differences[1]===differences[0]+1&&a[differences[0]]===b[differences[1]]&&a[differences[1]]===b[differences[0]])return true;}if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,edits=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return edits+(i<a.length||j<b.length?1:0)===1;}
 // movedJoined: the requester's name with one end word moved, without spaces, worked out once per requester.
 function tier(a,b,aliases,movedJoined,{surname,guessed}){
- const isMoved=k=>k.sorted===a.sorted&&otherOrders(k.tokens,surname).some(words=>words.join(' ')===a.canonical),isMovedJoined=k=>movedJoined.includes(k.compact);
+ const isMoved=k=>k.sorted===a.sorted&&(surname?.length>0||orderIsFree(a,k))&&otherOrders(k,surname).some(words=>words.join(' ')===a.canonical);
+ // The same words in another order can spell the same without spaces ("Li Lili", "Lili Li"): that is not only spacing.
+ const isSpacing=k=>k.compact===a.compact&&k.sorted!==a.sorted,isMovedJoined=k=>movedJoined.includes(k.compact);
+ const unsure=surname?.length?'':'; the contact list does not clearly show which word is the surname';
  if(!a.exact||!b.exact)return null;
  if(a.exact===b.exact)return [1,'Same name after case and whitespace normalisation'];
  if(a.canonical===b.canonical)return [2,'Same name ignoring punctuation or Latin accents'];
  if(isMoved(b))return [3,'Same name with the surname at the other end'];
- // The aliases of a guessed name already are its other orders (guessedName); moving them again would move two words.
- if(aliases.some(alias=>alias.canonical===a.canonical||(!guessed&&isMoved(alias))||alias.compact===a.compact))return [4,'Matches an alias supplied in the directory'];
- if(a.compact===b.compact)return [5,'Same name with different spacing'];
+ // The aliases of a guessed name are its other orders, made by guessedName, so the rule for reordered names applies.
+ if(aliases.some(alias=>(alias.canonical===a.canonical||isMoved(alias)||isSpacing(alias))&&(!guessed||orderIsFree(a,alias))))return [4,'Matches an alias supplied in the directory'];
+ if(isSpacing(b))return [5,'Same name with different spacing'];
  // B02: listed so the right person is never hidden, but each needs its own Confirm.
- if(a.sorted===b.sorted||aliases.some(k=>k.sorted===a.sorted))return [6,'Same words in a different order: may be another person; review required'];
- if(isMovedJoined(b)||aliases.some(isMovedJoined))return [6,'Words in a different order and different spacing: may be another person; review required'];
+ if(a.sorted===b.sorted||aliases.some(k=>k.sorted===a.sorted))return [6,`Same words in a different order: may be another person${unsure}; review required`];
+ if(isMovedJoined(b)||aliases.some(alias=>alias.compact===a.compact||isMovedJoined(alias)))return [6,`Words in a different order and different spacing: may be another person${unsure}; review required`];
  if(a.untitled&&a.untitled===b.untitled)return [6,'Same name without a leading title; review required'];
  const small=a.tokens.length<=b.tokens.length?a.tokens:b.tokens,big=small===a.tokens?b.tokens:a.tokens;
  if(small.length>=2&&small.every(t=>t.length>=2&&big.includes(t)))return [6,'Partial name; additional name parts differ'];
