@@ -176,13 +176,13 @@ moved to the end: `status` "Review required" is now "Ambiguous", and in `candida
 `tier` 3 is now 6 and `reason` gives the new explanation. Neither status could be confirmed
 in bulk. Verified field by field against a separate recording; the other three survey files
 are byte-identical. Details: HANDOFF.md, "Surname not known".
-- **Batch 2, B20 (2026-12-23, waiting for the owner's review):** 14 email records changed: the
+- **Batch 2, B20 (2026-12-23, live before the owner's review):** 14 email records changed: the
   `hostile` daily outputs (its report date is before its newest ticket) and `matrix.json`. Only two
   texts differ: "Outstanding" → "Outstanding at export", and the footer sentence that says when
   outstanding tickets are counted. Shown by applying just those two replacements to the published
   code's full output for all 507 combinations: 247 outputs then match byte for byte, the other
   2,288 are unchanged, and nothing else differs. No figure changed.
-- **Batch 4, slash dates and CSV reading (2026-12-23, waiting for the owner's review):** seven
+- **Batch 4, slash dates and CSV reading (2026-12-23, live before the owner's review):** seven
   WhatsApp records changed: `data/hostile/{explicit,inferred,none}.json`,
   `data/hostile-csv/{explicit,inputs}.json` and `visual/hostile-light.export.{png,jpg}`.
   - One figure moved. `INC200000010` has the text date `10/11/2026`; another ticket in the same
@@ -193,7 +193,7 @@ are byte-identical. Details: HANDOFF.md, "Surname not known".
     "JosÃ©" is now "José".
   - Verified field by field: the previous code, with that one date corrected by hand in the fixture,
     gives the same JSON apart from the last two points, and the same image bytes.
-- **Batch 5, Excel dates, customer question and keyword lists (2026-12-23, waiting for the owner's
+- **Batch 5, Excel dates, customer question and keyword lists (2026-12-23, live before the owner's
   review):** five email records and one storage record changed.
   - `email/core/{sample,hostile}/{pending,monthly}-workbook.json`, and the workbook hashes in
     `email/matrix.json`: dates in the Excel details are whole days. They held 08:00, the time

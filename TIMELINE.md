@@ -115,8 +115,8 @@ This timeline is built from the git history (180 commits on `main`) and the proj
 - **Audit, investigate only:** 36 findings (B01 to B36), found with made-up files. Real exports were used on one machine only, for counts.
 - **Batch 1, published** (`3985fa1`): Outlook opens only after the new report is on the clipboard, the Survey no longer bulk-confirms another person, and a ticket ID copied from an email can be searched in BMC. GitHub now runs the browser checks before it publishes.
 - **Names in the Survey, published** (`5e4650c`, `15246c0`): an independent review found that a middle name could still pass for the surname. Owner's rule: when the surname is not known, a reordered name of three or more words is confirmed by hand.
-- **Batches 2 to 5, waiting for the owner's review** (`30cad27`, `32ad22f`, `c46ced1`, `3ef6afe`): the other 30 findings. The three tabs read a file by the same rules, saved choices change only when someone changes them, and problems are shown instead of passing silently.
-- **Publishing:** a change now goes live only after the owner has reviewed and approved it.
+- **Batches 2 to 5, published at the owner's request before their review** (`30cad27`, `32ad22f`, `c46ced1`, `3ef6afe`): the other 30 findings. The three tabs read a file by the same rules, saved choices change only when someone changes them, and problems are shown instead of passing silently.
+- **Publishing:** a change now goes live only when the owner says so, normally after their review.
 
 ## Who did the work
 
@@ -141,6 +141,6 @@ This timeline is built from the git history (180 commits on `main`) and the proj
   - Phase 3 and Phase 4 (rebuilding the Email and Survey screens natively in React) have not started.
   - Phase 5 is half done: the shared upload is finished, while one "Clear all data" and one settings backup for all tabs are not started.
   - Phase 6 (final hardening, and retiring the legacy pages after the owner signs off) has not started.
-- **Batches 2 to 5:** the owner's review, including four choices listed in docs/merge/HANDOFF.md. One of them is P0-2: a date typed as text, such as 10/11/2026, is read day first unless the file proves otherwise.
+- **Batches 2 to 5:** the owner's review of the live version, including four choices listed in docs/merge/HANDOFF.md. One of them is P0-2: a date typed as text, such as 10/11/2026, is read day first unless the file proves otherwise.
 - **Survey ideas on hold:** a sticky send bar and a styled confirmation panel.
 - **Owner checks:** opening the drafts in New Outlook and Classic Outlook on the work PC.

@@ -1,6 +1,6 @@
 # Customer Survey handoff
 
-## Bug fix batches 2 to 5 — 2026-12-23 (Claude), waiting for the owner's review
+## Bug fix batches 2 to 5 — 2026-12-23 (Claude), live before the owner's review
 
 Survey part: B06 (rows beyond the recorded sheet size), B18 (choice of worksheet), B24 (two windows),
 B26 (dates that prove their order), B34 (a link with `$&`). Matching is unchanged. Details:
