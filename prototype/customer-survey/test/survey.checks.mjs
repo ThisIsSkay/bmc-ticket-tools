@@ -65,12 +65,12 @@ test('First / Middle / Last Name directories (owner, 2026-12-15): full name, ali
  const rows=csvRows(text),table=tableFromRows(rows);assert.deepEqual(table.headers,['First Name','Middle Name','Last Name','E-mail']);
  const map={first:'First Name',middle:'Middle Name',last:'Last Name',email:'E-mail'};
  assert.deepEqual(directoryName(table.rows[0],map),{name:'Mei Example Lim',aliases:[]});
- assert.deepEqual(directoryName(table.rows[1],map),{name:'John Wei Tan',aliases:['John Tan']},'without the middle name as an alias');
+ assert.deepEqual(directoryName(table.rows[1],map),{name:'John Wei Tan',aliases:[]});
  const d=directory(table.rows,map);assert.equal(d.invalid,0);assert.deepEqual(d.entries.map(e=>e.name),['Mei Example Lim','John Wei Tan','Priya','Only-Last']);
  // BMC writes the surname first: still a unique proposal (same name tokens).
  let m=matchRequester({name:'Lim Mei Example'},d.entries);assert.equal(m.status,'Unique proposal');assert.equal(m.candidates[0].entry.email,'mei.example@example.com');
- // BMC leaves out the middle name: the alias makes it a unique proposal.
- m=matchRequester({name:'John Tan'},d.entries);assert.equal(m.status,'Unique proposal');assert.equal(m.candidates[0].entry.email,'john.tan@example.com');
+ // BMC leaves out the middle name: listed for a check, because it may be another person (2026-12-24).
+ m=matchRequester({name:'John Tan'},d.entries);assert.equal(m.status,'Suggestion');assert.equal(m.candidates[0].entry.email,'john.tan@example.com');
  m=matchRequester({name:'Tan John Wei'},d.entries);assert.equal(m.status,'Unique proposal','surname first');
  // Owner, 2026-12-23 (B02): swapped given names can be another person, so this needs its own check.
  m=matchRequester({name:'Tan Wei John'},d.entries);assert.equal(m.status,'Suggestion');assert.match(m.candidates[0].reason,/different order/);
@@ -189,7 +189,7 @@ test('B02 regression: all six orders of John Wei Tan when Last Name says Tan',()
 test('B02 regression: a surname of several words moves as a whole; a given name of several words stays in order',()=>{
  expectEach([person('Maria','','Dela Cruz')],{'Maria Dela Cruz':'Unique proposal','Dela Cruz Maria':'Unique proposal','Cruz Maria Dela':'Suggestion','Dela Maria Cruz':'Suggestion'});
  expectEach([person('Maria','Luz','Dela Cruz')],{'Dela Cruz Maria Luz':'Unique proposal','Cruz Maria Luz Dela':'Suggestion','Luz Dela Cruz Maria':'Suggestion','Dela Cruz Luz Maria':'Suggestion',
-  'Dela Cruz Maria':'Unique proposal','Cruz Maria Dela':'Suggestion'}); // without the middle name
+  'Dela Cruz Maria':'Suggestion','Cruz Maria Dela':'Suggestion'}); // without the middle name (2026-12-24)
  expectEach([person('Wei Ming','','Tan')],{'Wei Ming Tan':'Unique proposal','Tan Wei Ming':'Unique proposal','Ming Tan Wei':'Suggestion','Tan Ming Wei':'Suggestion'});
  expectEach([person('John','','Tan')],{'John Tan':'Unique proposal','Tan John':'Unique proposal'});
 });
@@ -263,7 +263,7 @@ test('Surname not known: repeated contacts, several candidates and both orders i
  onlyInOrder([one,one]); // the same row twice is one contact
  expectEach([one,{...one,E:'two@example.com'}],{'John Wei Tan':'Ambiguous','Wei Tan John':'Ambiguous'});
  expectEach([one,other],{'John Wei Tan':'Review required','Wei Tan John':'Review required','Tan John Wei':'Ambiguous','Tan Wei John':'Ambiguous'});
- // One copy without and one with the columns, not merged because an alias differs: always a check for a reordered name.
- for(const name of ['Tan John Wei','Wei Tan John'])assert.notEqual(reviewed([one,person('John','Wei','Tan')],name),'Unique proposal',name);
+ // One copy without and one with the columns is one contact, and the surname of the second copy is known.
+ expectEach([one,person('John','Wei','Tan')],{'John Wei Tan':'Unique proposal','Tan John Wei':'Unique proposal','Wei Tan John':'Suggestion','Tan Wei John':'Suggestion'});
  assert.deepEqual(matchBatch(['John Wei Tan','Wei Tan John'].map(name=>request(name)),directory([one],PARTS).entries).map(r=>r.status),['Unique proposal','Suggestion']);
 });

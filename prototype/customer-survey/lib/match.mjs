@@ -18,17 +18,17 @@ export function validEmail(email){
 }
 // Owner, 2026-12-15: a directory can give the name as First / Middle / Last Name columns
 // (e.g. an Outlook contacts export) instead of, or as well as, one Name column.
-// The full name is "First Middle Last". "First Last" (without the middle name) and, when a
-// Name column is also mapped, the joined parts become aliases, so a BMC requester written
-// either way still matches. Matching stays name-only.
+// The full name is "First Middle Last". When a Name column is also mapped, the joined parts become an
+// alias, so a BMC requester written either way still matches. Matching stays name-only. A name without its
+// middle part (Muhammad Ismail for Muhammad Hafiz Bin Ismail) may be another person, so it is only a
+// suggestion, as with one Name column (2026-12-24, to be confirmed by the owner).
 const namePart=value=>/[\p{L}\p{N}]/u.test(String(value??''))?String(value).trim():''; // "-" for "no middle name" is not a name
 const joinName=(...parts)=>parts.map(namePart).filter(Boolean).join(' ');
 export function directoryName(row,map){
  const first=row[map.first],middle=row[map.middle],last=row[map.last];
- const full=joinName(first,middle,last),short=joinName(first,last),own=namePart(row[map.name]);
+ const full=joinName(first,middle,last),own=namePart(row[map.name]);
  const name=own||full||String(row[map.name]??'').trim();
- const aliases=[...new Set([full,short].filter(n=>n&&exact(n)!==exact(name)))];
- return {name,aliases};
+ return {name,aliases:full&&exact(full)!==exact(name)?[full]:[]};
 }
 // The surname's words, when the directory has separate name columns: what is left of the person's name after
 // First and Middle Name. Undefined when it isn't known: one Name column, an empty First or Last Name, or a
