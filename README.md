@@ -14,7 +14,7 @@ Works in Edge or Chrome, on a computer or a phone. Nothing to install.
 2. **Load it once:** open the app and press **Load BMC export**. All three tabs get it.
 3. **WhatsApp:** Dashboard → **Save as JPEG** or **Copy image** → post in the group.
 4. **Email:** check the date → **Open in Outlook + paste report** → <kbd>Ctrl</kbd>+<kbd>V</kbd> → Send.
-5. **Survey:** load the contact list → **Find matches** → Confirm → **Open in Outlook** → Send.
+5. **Survey:** load the contact list → **Find name matches** → Confirm → **Open in Outlook** → Send.
 
 ## Privacy
 

@@ -40,7 +40,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 |---|---|---|
 | The same rule is written three times and drifts apart | Reading files, dates, duplicates (B06, B15, B17 to B19, B25, B26, B31, and 11 more on 2026-12-24) | scripts/test/readers-agree.test.mjs gives 70 odd and 300 random files to the three readers of the pages |
 | Something from the previous file, day or window stays | B08, B10, B14, B24, B35 | verify-whatsapp-setup, verify-email-scope, verify-interface |
-| A correction brings a worse fault | B24 (two windows) let one window's customer into the other window's report; it was live for a day | Review by somebody else before publishing; verify-email-windows |
+| A correction brings a worse fault | B24 (two windows) let one window's customer into the other window's report; it was live for a day. On 2026-12-24 a new Add button lost engineers, and a new Cancel lost signatures; the second release review found both before publishing | Review by somebody else before publishing, after the last correction and not before it. A new step for the person needs an answer to: what if it is forgotten? |
 | A fault is corrected in one tool and stays in another | The same two-window fault stood in the Survey after Email was corrected; the release reviewer found it (2026-12-24) | Both have a check with two windows for two customers now. Before a fault is called corrected, reproduce it in the other two tools and write down the result |
 | Success is shown without looking at the result | B01 (Outlook opened, nothing copied), B12 (Closed 0, "clear"), B28 ("…" for ever) | Browser checks read the clipboard, the downloads and the tab badges |
 | A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested. Of 212 deliberate errors, 104 were noticed, 98 were real gaps and 10 harmless (2026-12-24) | Failing test first; `npm run prove` |
@@ -72,7 +72,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **Contact list:** one sheet is used. The page says how many addresses stand only on other sheets.
 - **CSV:** the Survey needs Windows-1252 chosen by hand for older Windows files; the other two find it.
 - **Another spelling of a heading** than the known ones: WhatsApp and the Survey ask for the column, Email
-  refuses the file. The tools do not know the same spellings (`Create Date`, `Ticket Status` …).
+  refuses the file.
 - **Open in Gmail** leaves the customers' addresses in the browser history of that computer. Outlook does not.
 - **Summary and Description** both in one file: WhatsApp shows the Summary, Email the Description. The figures
   are the same.

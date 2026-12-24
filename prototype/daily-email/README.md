@@ -102,7 +102,7 @@ npm run dev
 npm test
 ```
 
-For a static site, the directory can also be hosted over HTTPS. Browser capabilities (`DecompressionStream`, clipboard) vary; Chrome/Edge are recommended for XLSX upload.
+For a static site, the directory can also be hosted over HTTPS. Browsers differ in what they allow for the clipboard; Chrome or Edge is recommended.
 
 ## Next integration into existing sidebar
 

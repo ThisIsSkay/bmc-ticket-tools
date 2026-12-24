@@ -34,7 +34,8 @@ to 5 below are still open too.
 - WhatsApp: a column chosen in the published version although the app had found another one (Closed Date
   instead of Resolved Date) must be chosen once more. Such old choices replaced the right column of other
   files. The owner's exports have one column for each, so nothing changes for them.
-- WhatsApp asks before Clear and Use BMC suggestions remove names, and engineers are added with a button.
+- WhatsApp asks before Clear and Use BMC suggestions remove names. Looking through the closed list of engineers
+  with the arrow keys no longer adds every name on the way.
 - What another window saved is offered, not taken over: the recipients in Email, the draft in the Survey.
 - Find matches in the Survey asks before it clears decisions.
 
@@ -50,6 +51,20 @@ wrong figure and no wrong person. Its findings:
 | 4 | Survey: Find matches deleted every decision without asking | Asks, as Clear all data does |
 | 5 | Email and Survey did not say that the tickets come from a hidden sheet, or that another sheet has some too | Both say so, as WhatsApp |
 | 6 | Survey: a group tick that could not be saved was not mentioned | Mentioned |
+
+**Release review, round 2** (the same reviewer, on commit 0eb8e35): CONDITIONAL GO. Findings 1, 2, 4, 5 and 6 above
+are corrected. 40 outputs of two working days, 16 files as WhatsApp images and 20 Outlook links are equal to the
+published version, apart from the semicolons above; 1,200 random files and 2,672 name matches without a fault.
+
+| | Finding | Result |
+|---|---|---|
+| 1 | WhatsApp: an engineer who was chosen, but not confirmed with the new Add button, was not in the report and nothing said so | Choosing is enough again, as published. The button is gone |
+| 2 | Email: a signature written just before Save settings was lost when the question about recipients was answered with Cancel | It stays a change that is saved, also when storage was full |
+| 3 | WhatsApp: the old column choice (finding 3 above) | Unchanged, for the owner to know |
+| 4 | Four sentences in the documents that the program does not keep | Corrected |
+| 5 | A browser check that failed on slow computers | Corrected |
+
+Findings 1 and 2 came from corrections of this same day and were never published.
 
 **The audit's small points that nobody had verified (2026-12-23), now all checked:**
 
