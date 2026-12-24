@@ -189,7 +189,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sharedFile?.id])
   useEffect(() => {
-    // Nothing while a file is read: the bar asks about that one, and here is still the earlier one.
+    // Nothing while a file is read: the bar waits for that file, and the one in use here is still the earlier one.
     if (!onFileStatus || reading || (!fileName && !failure)) return
     // CX-9: a file is only "loaded" for the report once the report can be made.
     onFileStatus({

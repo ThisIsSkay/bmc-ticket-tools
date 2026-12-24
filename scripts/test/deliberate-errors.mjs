@@ -124,7 +124,6 @@ breaks('W54', 'browser:file-reading', 'Unproven text dates give a notice', WHATS
 breaks('W55', 'browser:whatsapp-setup', 'Filters clear with each new file', WHATSAPP, "    setFilters({ ...defaultFilters, reportDate: localDateKey() }) // B14: old filters do not carry over\n");
 breaks('W56', 'browser:unified', 'No ticket rows in storage', WHATSAPP, "    setRows(imported.rows)\n", "    setRows(imported.rows)\n    try { localStorage.setItem('bmc-report:last-rows:v1', JSON.stringify(imported.rows)) } catch { /* full */ }\n");
 // The screens (scripts/verify-whatsapp-interface.mjs).
-breaks('W57', 'browser:whatsapp-interface', 'The bar hears nothing while WhatsApp reads a file', WHATSAPP, 'if (!onFileStatus || reading || ', 'if (!onFileStatus || ');
 breaks('W58', 'browser:whatsapp-interface', 'The bar names the file that failed and the one still in use', WHATSAPP, 'detail: failure || ', "detail: (failed?.reason ?? '') || ");
 breaks('W59', 'browser:whatsapp-interface', 'A new file starts at the top, where its notices are', WHATSAPP, 'window.scrollTo(0, 0) }, [screen, parsed])', 'window.scrollTo(0, 0) }, [screen])');
 breaks('W60', 'browser:whatsapp-interface', 'The reason of a failed upload is in view on a small phone', 'src/screens/UploadScreen.tsx', "reason.current?.scrollIntoView({ block: 'nearest' })");
@@ -139,6 +138,7 @@ breaks('W68', 'browser:whatsapp-interface', 'Nothing is "clear" before a file is
 breaks('W69', 'browser:whatsapp-interface', 'A report without engineers says why every figure is 0', WHATSAPP, "      teamCount(config.teams) ? '' : NOBODY_SELECTED,\n");
 breaks('W70', 'browser:whatsapp-interface', 'Upload Data says that a file is being read', 'src/screens/UploadScreen.tsx', '{reading && `Reading ${reading}…`}');
 breaks('W71', 'browser:whatsapp-interface', 'Continue leads where it says', WHATSAPP, 'next={screenName(afterUpload())}', "next={screenName('columns')}");
+breaks('W72', 'browser:whatsapp-interface', 'The bar hears nothing while WhatsApp reads a file', WHATSAPP, 'if (!onFileStatus || reading || ', 'if (!onFileStatus || ');
 // ---- Email Reports ----
 breaks('E01', 'email', 'Created (Email) also counts cancelled tickets', CORE, 'const created=unique.filter(t=>t.created===reportDate);', 'const created=unique.filter(t=>t.created===reportDate&&!/^cancell?ed$/i.test(t.status));');
 breaks('E02', 'email', 'Closed (Email) = Closed or Resolved', CORE, `const completed = new Set(['closed','resolved']);`, `const completed = new Set(['closed']);`);
