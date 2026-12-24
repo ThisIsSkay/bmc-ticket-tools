@@ -171,8 +171,9 @@ breaks('E27', 'email', 'Email .eml: Bcc people stay hidden', 'prototype/daily-em
 breaks('E28', 'email', 'Email .eml: Bcc people are in the draft', 'prototype/daily-email/lib/mail.mjs', `bcc&&'Bcc: '+bcc,`);
 breaks('E29', 'email', 'Email Outlook link: Bcc people stay hidden', 'prototype/daily-email/lib/mail.mjs', `(bcc?'bcc='+bcc+'&':'')`, `(bcc?'cc='+bcc+'&':'')`);
 breaks('E30', 'browser:email-scope', 'The preview names the recipients (Cc)', EMAIL, `text('previewCc',state.settings.cc||'—');`, `text('previewCc','—');`);
-breaks('E58', 'browser:email-windows', 'recipients that another window saved are used only after a question', EMAIL, "if(await askScope(question,'saved'))saveForm(question);else showInBox(structuredClone(state.settings));return;", '');
-breaks('E61', 'browser:email-windows', "Cancel in that question puts this report's own settings back", EMAIL, "else showInBox(structuredClone(state.settings));return;}", 'return;}');
+breaks('E58', 'browser:email-windows', 'recipients that another window saved are used only after a question', EMAIL, "if(await askScope(question,'saved'))saveForm(question);else showOwnSettings();return;", '');
+breaks('E61', 'browser:email-windows', "Cancel in that question puts this report's own settings back", EMAIL, "else showOwnSettings();return;}", 'return;}');
+breaks('E62', 'browser:email-windows', 'a signature that is not stored yet survives Cancel', EMAIL, 'showInBox(mergeSettings(structuredClone(state.settings),box,boxStart));', 'showInBox(structuredClone(state.settings));');
 breaks('E59', 'browser:email-interface', 'Email settings: selecting text to beyond the edge does not close the window', EMAIL, 'if(onLayer(e)&&outside)closeSettings();', 'if(onLayer(e))closeSettings();');
 breaks('E65', 'browser:email-interface', 'Email: files can be chosen with the keyboard', 'prototype/daily-email/style.css', '.file-box{position:absolute;', '.file-box{display:none;position:absolute;');
 breaks('E66', 'browser:email-interface', 'Email: small text can be read (4.5 to 1)', 'prototype/daily-email/style.css', '--muted:#5c6a7d;', '--muted:#677588;');

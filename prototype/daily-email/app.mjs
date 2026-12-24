@@ -53,6 +53,11 @@ function otherWindowNotice(){
 }
 /** Another window saved: open Email settings show it, except what is being edited here. */
 function otherWindowSaved(){otherWindowNotice();if($('modal').open)showInBox(readBox());}
+/** After Cancel they show what this report uses. A signature here that is not stored yet stays a change to be saved. */
+function showOwnSettings(){
+ if(profileShown()!==profileStart)syncProfile();
+ showInBox(mergeSettings(structuredClone(state.settings),box,boxStart));
+}
 /** Open Email settings show these settings, except what is being edited here. */
 function showInBox(next){
  if(profileShown()!==profileStart)syncProfile();
@@ -95,7 +100,7 @@ function fillForm(){
  settingsNote();
 }
 function settingsNote(){
- const own=SHARED.every(key=>sameValue(boxStart[key],state.settings[key]));
+ const own=SHARED.every(key=>sameValue(box[key],state.settings[key]));
  text('settingsStatus',$('otherWindowNotice').hidden?'Signatures and the header logo are saved at once. Everything else is saved with Save settings.':own?'These are this report’s own settings. Press Save settings to keep them.':'Another window saved these settings. Press Save settings to use them here.');
 }
 const ADDRESS_BOXES=[['toInput','To','to'],['ccInput','Cc','cc'],['bccInput','Bcc','bcc']];
@@ -433,7 +438,7 @@ function init(){
  for(const id of ['toInput','ccInput','bccInput'])$(id).addEventListener('input',()=>{if($('settingsStatus').textContent.startsWith(notAddress)&&!wrongBoxes().length)settingsNote();});
  /** answered: the question that was answered with OK; another window may have saved something else meanwhile. */
  const saveForm=async(answered='')=>{const wrong=wrongBoxes();if(wrong.length){text('settingsStatus',notAddress+wrong.map(([,name,[first,...more]])=>`${name} "${first.length>40?first.slice(0,40)+'…':first}"${more.length?` and ${more.length} more`:''}`).join(', ')+'. Correct it, then save.');$(wrong[0][0]).focus();return;}
-  const question=recipientQuestion();if(question&&question!==answered){if(await askScope(question,'saved'))saveForm(question);else showInBox(structuredClone(state.settings));return;}
+  const question=recipientQuestion();if(question&&question!==answered){if(await askScope(question,'saved'))saveForm(question);else showOwnSettings();return;}
   if(profileShown()!==profileStart)syncProfile();saveLocalSettings();};
  $('saveSettings').addEventListener('click',()=>saveForm());
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
