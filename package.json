@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath scripts/hooks || exit 0",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
@@ -15,6 +16,7 @@
     "test:email": "node --test prototype/daily-email/test/*.test.mjs",
     "golden:check": "node scripts/golden/check.mjs",
     "stage:pages": "node scripts/stage-pages.mjs",
+    "check:privacy": "node scripts/check-privacy.mjs",
     "verify": "node scripts/verify-all.mjs",
     "verify:delivery": "node scripts/verify-delivery.mjs",
     "verify:unified": "node scripts/verify-unified.mjs",

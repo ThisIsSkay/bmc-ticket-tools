@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stops a push that would publish something that looks like real data (scripts/check-privacy.mjs).
+# `npm ci` turns this on for the working copy. Where real exports are at hand, tell it once:
+#   git config privacy.exports <folder outside the project>
+exports=$(git config --get privacy.exports)
+exec node "$(dirname "$0")/../check-privacy.mjs" --root="$(git rev-parse --show-toplevel)" ${exports:+"--against=$exports"} >&2

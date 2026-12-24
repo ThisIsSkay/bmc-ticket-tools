@@ -2,7 +2,8 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    # The development branch gets the same checks, but only main is published (see the deploy job).
+    branches: [main, integration/unified-app]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -13,9 +14,9 @@ permissions:
   id-token: write
 
 concurrency:
-  # Pull-request validation runs get their own group so they can never
-  # cancel an in-progress production Pages deploy.
-  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  # Every branch and pull request has a group of its own, so checking one
+  # can never cancel an in-progress production Pages deploy.
+  group: pages-${{ github.ref == 'refs/heads/main' && 'deploy' || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,8 +28,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Real ticket data must never be in this public repository. The same check runs before a push.
+      - run: node scripts/check-privacy.mjs
       - name: Configure GitHub Pages
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
       - run: npm ci
       - run: npm test
@@ -47,7 +50,7 @@ jobs:
       - name: Stage the email and survey pages
         run: node scripts/stage-pages.mjs
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
   browser:
@@ -78,8 +81,8 @@ jobs:
         env:
           SKIP_IMAGE_GOLDENS: '1' # the recorded images need another font set
   deploy:
-    # Pull requests only validate; Pages deploys exclusively from a push to
-    # main (or a manual dispatch run on main).
+    # Pull requests and the development branch only validate; Pages deploys exclusively
+    # from a push to main (or a manual dispatch run on main).
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     environment:
       name: github-pages
