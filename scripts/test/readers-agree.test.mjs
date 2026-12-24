@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { csv, day, workbook } from '../fixtures/make-xlsx.mjs';
-import { defaultConfig, requiredColumnKeys } from '../../src/config/defaults';
+import { columnSynonyms, defaultConfig, requiredColumnKeys } from '../../src/config/defaults';
 import { localDateKey } from '../../src/lib/clock';
 import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet } from '../../src/lib/import';
 import { dateReading as whatsappDates, normalizeRows } from '../../src/lib/normalize';
@@ -143,6 +143,19 @@ describe('the same file in all three tools', () => {
     const result = await readAll(name, bytes);
     expect(differences(result)).toEqual([]);
     expect(`${states(result)}${Object.values(result).filter((r) => r.state === 'refused').map((r) => ` (${r.notice})`).join('')}`).toMatch(new RegExp(`^${expected}`));
+  });
+
+  // The dates and the status decide the figures. The other columns are only shown, or differ in names that one tool alone knows.
+  it('two columns for the same thing: WhatsApp and Email use the same one', () => {
+    const usual = { created: 'Submit Date', resolved: 'Resolved Date', status: 'Status' }, wrong = [];
+    for (const [email, whatsapp] of [['created', 'createdDate'], ['resolved', 'closedDate'], ['status', 'status']]) {
+      const known = [...columnSynonyms[whatsapp], 'creation date', 'close date', 'ticket status'], rest = ['Ticket ID', ...Object.keys(usual).filter((key) => key !== email).map((key) => usual[key])];
+      for (const one of known) for (const two of known) {
+        const headers = [one, two, ...rest], [w, e] = [autoDetectColumns(headers, {})[whatsapp], core.detectColumns(headers)[email]];
+        if (w !== e) wrong.push(`${one} + ${two}: WhatsApp ${w || 'none'}, Email ${e || 'none'}`);
+      }
+    }
+    expect([...new Set(wrong)]).toEqual([]);
   });
 
   it('300 random exports: columns, sheets, dates, repeated tickets and gaps in every combination', async () => {
