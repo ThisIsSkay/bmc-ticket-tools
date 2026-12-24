@@ -1,7 +1,7 @@
 // Audit batch 2 (2026-12-23): B20 and B24. Fictional data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateReport} from '../lib/report-core.mjs';
+import {generateReport,normalizeTickets} from '../lib/report-core.mjs';
 import {generateContractReport} from '../lib/contract-scope.mjs';
 import {renderEmail,renderPlainText} from '../lib/mail.mjs';
 import * as persistence from '../lib/settings-persistence.mjs';
@@ -24,11 +24,17 @@ test('B20: the report for the latest day is worded as before',()=>{
  for(const text of outputs([ticket('INC900000001','2026-11-09'),ticket('INC900000002','2026-11-10')],{reportDate:'2026-11-10'})){
   assert.doesNotMatch(text,/time of/);assert.match(text,/Figures cover tickets for 2026-11-10 \(SGT\) and include monitoring events\./);}
 });
-test('B20: only later activity inside the report scope matters',()=>{
- const tickets=[ticket('INC900000001','2026-11-10'),ticket('INC900000002','2026-11-12',null,{group:'EXAMPLE_NETWORK',contract:'CN-EXAMPLE-B'}),ticket('EVT900000003','2026-11-12',null,{kind:'Event'})];
- assert.equal(generateReport(tickets,{reportDate:'2026-11-10',groupFilter:'EXAMPLE_EUC'}).laterActivity,false);
- assert.equal(generateReport(tickets,{reportDate:'2026-11-10'}).laterActivity,true);
- assert.equal(generateContractReport(tickets,{reportDate:'2026-11-10'},['CN-EXAMPLE-A']).laterActivity,false);
+test('F3: later activity anywhere in the file matters, also outside the report scope',()=>{
+ const own=ticket('INC900000001','2026-11-10'),later=(rows,options={},contracts=null)=>generateContractReport(rows,{reportDate:'2026-11-10',...options},contracts).laterActivity;
+ const other=ticket('INC900000002','2026-11-12',null,{group:'EXAMPLE_NETWORK',contract:'CN-EXAMPLE-B'}),event=ticket('EVT900000003','2026-11-12',null,{kind:'Event'});
+ assert.equal(later([own,other],{groupFilter:'EXAMPLE_EUC'}),true,'another group');
+ assert.equal(later([own,other],{},['CN-EXAMPLE-A']),true,'another contract');
+ assert.equal(later([own,event]),true,'a monitoring event that the report leaves out');
+ // Only Last Modified Date is later: read from a file, as text and as an Excel date.
+ const changed=modified=>normalizeTickets([{id:'INC900000001',created:'2026-11-10',modified,status:'Assigned'}],{id:'id',created:'created',modified:'modified',status:'status'});
+ for(const modified of ['2026-11-11','2026-11-11 00:00','2026-11-12 09:30',46337])assert.equal(later(changed(modified)),true,'last modified '+modified);
+ for(const modified of ['','2026-11-10','2026-11-10 23:59',46336.9999,'soon'])assert.equal(later(changed(modified)),false,'last modified '+modified);
+ assert.equal(generateReport([own,other],{reportDate:'2026-11-12',contractFilter:'CN-EXAMPLE-A'}).laterActivity,false,'nothing is later than the last day');
 });
 
 test('B24: only what this window changed is written over the saved settings',()=>{

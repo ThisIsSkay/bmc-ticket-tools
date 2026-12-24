@@ -1,5 +1,6 @@
 // Email Reports browser check (audit batch 2): the scope, dates and settings behind the customer
-// figures only change when someone changes them. B05, B08, B09, B20 and B24; F8 of the review of 2026-12-24.
+// figures only change when someone changes them. B05, B08, B09, B20 and B24; F3, F4, F8 and F9 of
+// the review of 2026-12-24.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-scope.mjs
 import assert from 'node:assert/strict';
@@ -8,8 +9,8 @@ import { inParallel, openSite } from './lib/site.mjs';
 
 const KEY = 'bmc-daily-email-report:settings:v1';
 const HEAD = 'Submit Date,Resolved Date,Last Modified Date,Ticket ID,Description,Status,Incident Type,Assigned Engineer,Assigned Group,Contract Number,Priority';
-// [submitted, resolved, id, status, group]
-const csv = (...rows) => [HEAD, ...rows.map(([created, resolved, id, status, group]) => `${created},${resolved},${created},${id},Fictional ticket,${status},Incident,Alex Example,${group},CN-EXAMPLE-A,Low`)].join('\n') + '\n';
+// [submitted, resolved, id, status, group, contract, last modified]
+const csv = (...rows) => [HEAD, ...rows.map(([created, resolved, id, status, group, contract = 'CN-EXAMPLE-A', modified = created]) => `${created},${resolved},${modified},${id},Fictional ticket,${status},Incident,Alex Example,${group},${contract},Low`)].join('\n') + '\n';
 const EUC = ['2026-11-10', '', 'INC900000001', 'Assigned', 'EXAMPLE_EUC'];
 const NET = ['2026-11-10', '', 'INC900000002', 'Pending', 'EXAMPLE_NETWORK'];
 const SRV = ['2026-11-10', '', 'SRV900000003', 'Pending', 'EXAMPLE_EUC'];
@@ -30,6 +31,15 @@ const tools = ({ page, L, F }) => {
       await F().waitForFunction((n) => document.getElementById('fileLabel').textContent === n, name);
     },
     mode: (value) => L('#reportContent').selectOption(value),
+    day: async (box, value) => { await L(box).fill(value); await L(box).dispatchEvent('change'); },
+    /** Selects this contract only, or all contracts. */
+    contract: async (name) => {
+      await L('#contractSelection').click();
+      await L('#allContracts').setChecked(!name);
+      if (name) for (const box of await L('#contractChoices input').all()) await box.setChecked(await box.getAttribute('value') === name);
+      await page.keyboard.press('Escape');
+    },
+    email: () => F().evaluate(() => document.getElementById('emailFrame').srcdoc.replace(/&#8203;/g, '')),
     total: () => L('#outstandingTotal').textContent(),
     saved: () => F().evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY),
     /** Ticks only these assigned groups. */
@@ -162,14 +172,68 @@ job('B09 assigned groups', async ({ L, load, mode, groups, ticked, total, settin
   ok(await L('#fileWarning').isVisible(), false, 'B09: no notice then');
 });
 
-job('B20 daily email for a past date', async ({ L, load }) => {
+job('B20 daily email for a past date', async ({ L, load, email }) => {
   await load(csv(EUC, NET, DONE, ['2026-11-12', '', 'INC900000008', 'Assigned', 'EXAMPLE_EUC']));
-  const email = async () => (await L('#emailFrame').getAttribute('srcdoc')).replace(/&#8203;/g, '');
   ok(/Outstanding at export/.test(await email()), false, 'B20: the latest date needs no label');
   await L('#dateInput').fill('2026-11-10'); await L('#dateInput').dispatchEvent('change');
   match(await email(), />Outstanding at export</, 'B20: past date');
   match(await L('#reportCaption').textContent(), /outstanding is counted at the time of the export/i, 'B20: on the page');
 });
+
+job('F3 a past date for one customer', async ({ L, load, day, contract, email }) => {
+  // On 10 November customer A had two open tickets; one was cancelled the day after. Customer B is active later.
+  const open = ['2026-11-10', '', 'INC900000001', 'Assigned', 'EXAMPLE_EUC'], cancelled = ['2026-11-10', '', 'INC900000002', 'Cancelled', 'EXAMPLE_EUC', 'CN-EXAMPLE-A', '2026-11-11'];
+  await load(csv(open, cancelled, ['2026-11-12', '', 'INC900000003', 'Assigned', 'EXAMPLE_NETWORK', 'CN-EXAMPLE-B']));
+  await contract('CN-EXAMPLE-A');
+  await day('#dateInput', '2026-11-10');
+  match(await email(), />Outstanding at export</, 'F3: later activity of another customer proves that the export is later');
+  match(await L('#reportCaption').textContent(), /outstanding is counted at the time of the export/i, 'F3: on the page');
+  await load(csv(open, cancelled));
+  await day('#dateInput', '2026-11-10');
+  match(await email(), />Outstanding at export</, 'F3: a later Last Modified Date proves it too');
+  await day('#dateInput', '2026-11-11');
+  ok(/Outstanding at export/.test(await email()), false, 'F3: the day of the last change needs no label');
+});
+
+job('F4 a date chosen for Outstanding', async ({ L, load, mode, day, reload, settings, exported, imported }) => {
+  const monthly = async () => [await L('#asAt').inputValue(), await L('#previewSubject').textContent()], today = ['2026-12-24', 'Monthly pending tickets — 2026-12-24'];
+  await load(csv(EUC, NET));
+  await mode('pending'); await day('#asAt', '2026-12-10');
+  await mode('monthly');
+  ok(await monthly(), today, 'F4: Monthly uses today');
+  await reload(); await load(csv(EUC, NET));
+  ok(await monthly(), today, 'F4: also after opening the page again');
+  const backup = await settings(exported);
+  delete backup.settings.monthlyAsAt;
+  await settings(() => imported(backup));
+  ok([...await monthly(), backup.settings.asAt], [...today, '2026-12-10'], 'F4: and after importing a backup');
+}, { now: '2026-12-24T09:00:00+08:00' });
+
+job('F9 a page left open overnight', async ({ page, L, F, load, mode, day, contract, setNow }) => {
+  let downloads = 0; page.on('download', () => { downloads += 1; });
+  const subject = () => L('#previewSubject').innerText(), waiting = (date) => L('#toast').getByText(`now as at ${date}`).waitFor();
+  await load(csv(EUC, [...NET, 'CN-EXAMPLE-B']));
+  await mode('monthly'); await contract('CN-EXAMPLE-A');
+  match(await subject(), /2026-12-30/, 'F9: the first day');
+  await setNow('2026-12-31T08:30:00+08:00');
+  await L('#downloadHtml').click(); await waiting('2026-12-31');
+  match(await subject(), /2026-12-31/, 'F9: the report moves on to today before it is exported');
+  const [download] = await Promise.all([page.waitForEvent('download'), L('#downloadHtml').click()]);
+  ok([download.suggestedFilename(), downloads], ['BMC_Monthly_Pending_2026-12-31.html', 1], 'F9: only the report that was on screen is exported');
+  // Midnight passes while the question about the customer is open.
+  await contract('');
+  await L('#downloadHtml').click();
+  await setNow('2027-01-01T00:01:00+08:00');
+  await L('#scopeOk').click(); await waiting('2027-01-01');
+  ok([await subject(), downloads], ['Monthly pending tickets — 2027-01-01', 1], 'F9: the answer was about yesterday’s report');
+  // Coming back to the page is enough.
+  const back = () => F().evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await setNow('2027-01-02T08:30:00+08:00'); await back();
+  match(await subject(), /2027-01-02/, 'F9: a page that becomes visible again shows today');
+  await day('#asAt', '2026-12-15');
+  await setNow('2027-01-03T08:30:00+08:00'); await back();
+  ok([await subject(), await L('#asAtNoteText').innerText()], ['Monthly pending tickets — 2026-12-15', 'Using 2026-12-15, not today (2027-01-03).'], 'F9: a chosen date stays, and the notice follows the day');
+}, { now: '2026-12-30T17:00:00+08:00' });
 
 job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => {
   const to = async (tab, value) => { await tab.L('#settingsBtn').click(); await tab.L('#toInput').fill(value); await tab.L('#saveSettings').click(); await tab.L('#modal').waitFor({ state: 'hidden' }); };
@@ -195,10 +259,9 @@ job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => 
   assert.deepEqual(second.errors, []);
 });
 
-job('F8 browser storage is full', async ({ page, L, F, load, mode, saved }) => {
+job('F8 browser storage is full', async ({ page, L, F, load, mode, saved, email }) => {
   const full = (on) => F().evaluate((yes) => { const proto = Storage.prototype; proto.realSet ??= proto.setItem; proto.setItem = yes ? () => { throw new DOMException('Quota exceeded', 'QuotaExceededError'); } : proto.realSet; }, on);
   const enter = async (word) => { await L('#settingsBtn').click(); await L('#toInput').fill(`${word}@example.com`); await L('#greetingInput').fill(`Dear ${word},`); await L('#saveSettings').click(); };
-  const email = () => F().evaluate(() => document.getElementById('emailFrame').srcdoc);
   const shown = async () => [await L('#previewTo').innerText(), /Dear (\w+),/.exec(await email())[1]];
   /** The message on screen for this action, without those of earlier ones. */
   const message = async (action) => { await F().evaluate(() => document.getElementById('toast').replaceChildren()); await action(); return L('#toast').innerText(); };
@@ -210,7 +273,7 @@ job('F8 browser storage is full', async ({ page, L, F, load, mode, saved }) => {
   await L('#modalClose').click();
   ok(await shown(), ['old@example.com', 'old'], 'F8: the report keeps the saved settings');
   const [download] = await Promise.all([page.waitForEvent('download'), L('#downloadHtml').click().then(() => L('#scopeOk').click())]);
-  ok(readFileSync(await download.path(), 'utf8'), await email(), 'F8: and the download equals the preview');
+  ok(readFileSync(await download.path(), 'utf8').replace(/&#8203;/g, ''), await email(), 'F8: and the download equals the preview');
   // Controls on the page work without storage, and say that the choice will not be remembered.
   match(await message(() => mode('pending')), /^Cannot save settings/, 'F8: report content');
   ok(await L('#pendingSummary').isVisible(), true, 'F8: the report follows the control');
