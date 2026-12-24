@@ -189,7 +189,7 @@ job('F14 messages that a screen reader reads out', async ({ L, F, load }) => {
   ok(await said(() => L('#settingsBtn').click()), [], 'F14: opening the settings reads out nothing but the window');
 });
 
-job('F19 a mistyped address', async ({ L, focus, open, saved }) => {
+job('F19 a mistyped address', async ({ page, L, focus, open, saved, onTop }) => {
   const note = () => L('#settingsStatus').innerText(), usual = /^Signatures and the header logo are saved at once\./;
   await L('#settingsBtn').click();
   await L('#ccInput').fill('manager@example'); await L('#saveSettings').click();
@@ -202,6 +202,13 @@ job('F19 a mistyped address', async ({ L, focus, open, saved }) => {
   match(await note(), /^Not an email address/, 'F19: it stays while one is still wrong');
   await L('#toInput').fill('one@example.com; two@example.com');
   match(await note(), usual, 'F19: and goes away with the last one');
+  // A whole list copied from Outlook, with names: the message stays short enough for the button beside it.
+  await L('#toInput').fill(Array.from({ length: 30 }, (_, i) => `Fictional Person With A Long Name ${i + 1} <person${i + 1}@example.com>`).join('; '));
+  for (const size of [{ width: 390, height: 700 }, { width: 1366, height: 768 }]) {
+    await page.setViewportSize(size); await L('#saveSettings').click();
+    ok([await note(), await onTop('saveSettings')], ['Not an email address: To "Fictional Person With A Long Name 1 <pers…" and 29 more. Correct it, then save.', true], `F19, ${size.width} px: a long list`);
+  }
+  await L('#toInput').fill('one@example.com; two@example.com');
   await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
   const { to, cc } = await saved(); ok([to, cc], ['one@example.com; two@example.com', 'manager@example.com'], 'F19: the corrected addresses are saved');
 });
