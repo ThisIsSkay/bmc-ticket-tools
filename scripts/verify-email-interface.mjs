@@ -101,6 +101,10 @@ job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus
     const { to, signatures } = await saved();
     ok([to, signatures[0].content.trim()], ['to@example.com', `Closed with ${way}`], `F12, ${way}: the signature is saved, the address is not`);
   }
+  // The browser tells a moment later that the window was closed; it may be open again by then.
+  await L('#settingsBtn').click(); await L('#profileEditor').fill('Closed and opened at once');
+  await F().evaluate(() => { document.getElementById('modalClose').click(); document.getElementById('settingsBtn').click(); });
+  ok([await open(), (await L('#profileEditor').innerText()).trim(), (await saved()).signatures[0].content.trim()], [true, 'Closed and opened at once', 'Closed and opened at once'], 'F12: opened again at once, the signature is there');
 });
 
 job('F12 the look of the settings window', async ({ page, L, F }) => {
