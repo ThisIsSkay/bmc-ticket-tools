@@ -19,7 +19,8 @@ export function limitColumns(m,other,max=7){
  return {columns:[...kept.map(i=>m.columns[i]),other],rows:m.rows.map(row=>({name:row.name,counts:[...kept.map(i=>row.counts[i]),row.counts.reduce((n,count,i)=>kept.includes(i)?n:n+count,0)]}))};
 }
 export function matrix(tickets,rowKey,columnKey){
- const rows=[...new Set(tickets.map(t=>String(t[rowKey]||'(blank)')))].sort();
- const columns=[...new Set(tickets.map(t=>String(t[columnKey]||'(blank)')))].sort((a,b)=>{const rank=v=>v==='(blank)'?99:/^(?:[1-4]\s*[-:]?\s*)?critical$/i.test(v)?0:/^(?:[1-4]\s*[-:]?\s*)?high$/i.test(v)?1:/^(?:[1-4]\s*[-:]?\s*)?medium$/i.test(v)?2:/^(?:[1-4]\s*[-:]?\s*)?low$/i.test(v)?3:10;return (columnKey==='priority'?rank(a)-rank(b):0)||a.localeCompare(b);});
- return {columns,rows:rows.map(name=>({name,counts:columns.map(col=>tickets.filter(t=>String(t[rowKey]||'(blank)')===name&&String(t[columnKey]||'(blank)')===col).length)}))};
+ const name=value=>String(value||'—');
+ const rows=[...new Set(tickets.map(t=>name(t[rowKey])))].sort();
+ const columns=[...new Set(tickets.map(t=>name(t[columnKey])))].sort((a,b)=>{const rank=v=>v==='—'?99:/^(?:[1-4]\s*[-:]?\s*)?critical$/i.test(v)?0:/^(?:[1-4]\s*[-:]?\s*)?high$/i.test(v)?1:/^(?:[1-4]\s*[-:]?\s*)?medium$/i.test(v)?2:/^(?:[1-4]\s*[-:]?\s*)?low$/i.test(v)?3:10;return (columnKey==='priority'?rank(a)-rank(b):0)||a.localeCompare(b);});
+ return {columns,rows:rows.map(row=>({name:row,counts:columns.map(col=>tickets.filter(t=>name(t[rowKey])===row&&name(t[columnKey])===col).length)}))};
 }

@@ -52,9 +52,11 @@ export function groupRuns(tickets){
 }
 export const groupHeading=run=>`${label(run.group)} · ${run.count} ticket${run.count===1?'':'s'}`;
 
+/** Chosen statuses as text; tickets without one can be chosen as well (F17). */
+export const statusNames=statuses=>statuses.map(status=>status||'(no status)').join(', ');
 export function pendingCaption(view){
  const groups=view.groups===null?'All assigned groups':view.groups.length?view.groups.join(', '):'None selected';
- return `Assigned groups: ${groups} · Contract: ${view.contractFilter||'All'} · Types: ${view.types===null?'All':view.types.join(', ')||'None'} · Statuses: ${view.statuses===null?'All':view.statuses.join(', ')||'None'} · Monitoring events ${view.excludeEvents?'excluded':'included'}`;
+ return `Assigned groups: ${groups} · Contract: ${view.contractFilter||'All'} · Types: ${view.types===null?'All':view.types.join(', ')||'None'} · Statuses: ${view.statuses===null?'All':statusNames(view.statuses)||'None'} · Monitoring events ${view.excludeEvents?'excluded':'included'}`;
 }
 export function pendingDisclaimer(view){
  return `Figures reflect current ticket status in the uploaded BMC export, not a historical backlog for a selected date. ${view.asAt?`Age since submission uses ${view.asAt}; this is not an export timestamp.`:''} ${view.excludedType||0} tickets excluded by type and ${view.excludedStatus||0} by status. Monitoring events are ${view.excludeEvents?'excluded':'included'}. This email is intended only for the named recipients; if you received it in error, please notify the sender and delete it.`;
