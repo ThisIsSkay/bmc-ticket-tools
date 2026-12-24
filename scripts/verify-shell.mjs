@@ -114,8 +114,11 @@ job('two uploads in the same moment', {}, async ({ open }) => {
 job('the first screen', {}, async ({ profile, open }) => {
   const files = [];
   profile.context.on('response', async (response) => { if (/\/assets\/.*\.js$/.test(response.url())) files.push(response.text()); });
-  await open('survey');
-  same((await Promise.all(files)).map((text) => text.includes('SheetJS')), [false], 'loads one program file, without the Excel library, which only WhatsApp needs');
+  const excel = async () => (await Promise.all(files)).filter((text) => text.includes('SheetJS')).length;
+  const { page } = await open('survey');
+  same([files.length > 0, await excel()], [true, 0], 'does not load the Excel library, which only WhatsApp needs');
+  await tab(page, 'WhatsApp Report'); await page.locator('.app-sidebar').waitFor();
+  same(await excel(), 1, 'WhatsApp loads it');
 });
 
 job('the colour theme, two windows', {}, async ({ profile, open }) => {

@@ -22,7 +22,7 @@
 .tool-brand { display: flex; align-items: center; gap: 10px; min-width: 226px; flex-shrink: 0; }
 .tool-brand .brand-mark { width: 32px; height: 32px; flex-basis: 32px; font-size: 15px; }
 .tool-brand .brand-title { font-size: 15px; font-weight: 700; color: var(--app-ink); line-height: 1.15; }
-.tool-brand .brand-subtitle { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--app-ink-soft); }
+.tool-brand .brand-subtitle { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--app-ink-soft); opacity: 1; }
 
 /* Only the file box gives way when the bar gets narrow; a tab name never breaks into two lines. */
 .tool-tabs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }

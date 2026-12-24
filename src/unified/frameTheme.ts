@@ -4,7 +4,7 @@
 // the standalone pages keep their original look. Only the page chrome is
 // restyled; generated emails, previews and exports are not affected.
 import embedCss from './embed-theme.css?raw'
-import type { AppTheme } from '../lib/storage'
+import type { AppTheme } from '../lib/theme'
 import type { ToolId } from './tools'
 
 const STYLE_ID = 'bmc-unified-embed-theme'

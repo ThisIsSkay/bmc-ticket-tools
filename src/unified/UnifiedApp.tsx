@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { FileImage, FileSpreadsheet, Mail, Moon, Sun, Users } from 'lucide-react'
-import { loadTheme, saveTheme } from '../lib/storage'
-import type { AppTheme } from '../lib/storage'
+import { loadTheme, saveTheme } from '../lib/theme'
+import type { AppTheme } from '../lib/theme'
 import { frameHasPage, guardFileDrops, themeFrame } from './frameTheme'
 import { SectionBoundary, SectionProblem } from './SectionBoundary'
 import { TOOLS, toolFromHash } from './tools'
@@ -19,6 +19,7 @@ export function UnifiedApp() {
   // uploaded file, a selection or an unsaved review.
   const [visited, setVisited] = useState<ToolId[]>(() => [toolFromHash(window.location.hash)])
   const [theme, setTheme] = useState<AppTheme>(() => loadTheme())
+  const chooseTheme = (next: AppTheme) => { setTheme(next); saveTheme(next) }
   const frames = useRef<Partial<Record<ToolId, HTMLIFrameElement | null>>>({})
   const [themed, setThemed] = useState<Partial<Record<ToolId, boolean>>>({})
   // B28: why a section did not load, shown in the section, on its badge and in the file bar.
@@ -117,7 +118,6 @@ export function UnifiedApp() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
-    try { saveTheme(theme) } catch { /* storage blocked: the theme still applies for this visit */ }
     for (const item of TOOLS) themeFrame(frames.current[item.id], theme, item.id)
   }, [theme])
 
@@ -197,7 +197,7 @@ export function UnifiedApp() {
         </div>
         <div className="tool-bar-actions">
           <span className="tool-privacy"><span className="tool-privacy-dot" aria-hidden="true" />Files stay in this browser</span>
-          <button className="theme-toggle" type="button" onClick={() => setTheme((value) => (value === 'dark' ? 'light' : 'dark'))} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
+          <button className="theme-toggle" type="button" onClick={() => chooseTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
             {theme === 'dark' ? <Sun size={16} strokeWidth={2.3} /> : <Moon size={16} strokeWidth={2.3} />}
             {theme === 'dark' ? 'Light' : 'Dark'}
           </button>
@@ -209,7 +209,7 @@ export function UnifiedApp() {
           <section className="tool-pane tool-pane-native" hidden={tool !== 'whatsapp'} aria-label="WhatsApp Report">
             <SectionBoundary key={attempts.whatsapp ?? 0} name="WhatsApp Report" problem={problems.whatsapp} onError={onWhatsAppError} onRetry={() => retry('whatsapp')}>
               <Suspense fallback={problems.whatsapp ? <SectionProblem title={problems.whatsapp} onRetry={() => retry('whatsapp')} /> : <div className="tool-loading">Loading WhatsApp Report…</div>}>
-                <WhatsAppReport theme={theme} onThemeChange={setTheme} onDataChange={onWhatsAppData} sharedFile={shared} onFileStatus={onWhatsAppStatus} />
+                <WhatsAppReport theme={theme} onThemeChange={chooseTheme} onDataChange={onWhatsAppData} sharedFile={shared} onFileStatus={onWhatsAppStatus} />
               </Suspense>
             </SectionBoundary>
           </section>

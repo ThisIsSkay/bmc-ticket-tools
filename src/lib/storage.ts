@@ -4,7 +4,8 @@ import { autoDetectColumns } from './import'
 import { normalizeText } from './normalize'
 import type { AppConfig, ColumnMapping, FeedbackValues } from '../types'
 
-export type AppTheme = 'light' | 'dark'
+export { loadTheme, saveTheme } from './theme'
+export type { AppTheme } from './theme'
 
 const KEYS = {
   config: 'bmc-report:config:v2',
@@ -13,7 +14,6 @@ const KEYS = {
   legacyColumns: 'bmc-report:column-mapping:v1',
   choices: 'bmc-report:column-choices:v1',
   feedback: 'bmc-report:feedback:v1',
-  theme: 'bmc-report:theme:v1',
 }
 
 // Saving must never crash the app. Browser storage can be blocked (privacy
@@ -157,18 +157,6 @@ export function onSettingsChanged(listener: (changed: 'config' | 'feedback') => 
   }
   window.addEventListener('storage', onStorage)
   return () => window.removeEventListener('storage', onStorage)
-}
-
-export function loadTheme(): AppTheme {
-  try {
-    return localStorage.getItem(KEYS.theme) === 'dark' ? 'dark' : 'light'
-  } catch {
-    return 'light'
-  }
-}
-
-export function saveTheme(theme: AppTheme): boolean {
-  return writeItem(KEYS.theme, theme)
 }
 
 export function hasSavedWorkflowSetup(): boolean {

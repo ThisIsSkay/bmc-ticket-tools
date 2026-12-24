@@ -91,7 +91,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const setTheme = (next: AppTheme | ((value: AppTheme) => AppTheme)) => {
     const value = typeof next === 'function' ? next(theme) : next
     if (onThemeChange) onThemeChange(value)
-    else setOwnTheme(value)
+    else { setOwnTheme(value); saveTheme(value) }
   }
 
   const tickets = useMemo(() => normalizeRows(rows, columnMapping, config), [rows, columnMapping, config])
@@ -116,7 +116,6 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
-    saveTheme(theme)
   }, [theme])
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000)
