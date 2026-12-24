@@ -100,13 +100,13 @@ job('the sheet in use', BOTH, async ({ open, target }) => {
   await list.selectOption('Notes');
   await L('.app-content').getByText(/no data rows/).waitFor();
   ok(await list.inputValue(), 'Todays list', 'a sheet that cannot be used is not taken');
-  await menu('Dashboard');
+  await L('button').getByText('Continue').click();
   ok((await counts())[1], 2, 'the report stays');
   match(await notices(), /Could not read the sheet “Notes” in fictional-\d+\.xlsx: [^]*no data rows\. This report still uses the sheet “Todays list”\./, 'with the same notice as for a file');
   await menu('Upload Data');
+  await list.selectOption('November');
   await L('button').getByText('Continue').click();
-  await menu('Dashboard');
-  noMatch(await notices(), /Could not read/, 'gone once a sheet is loaded');
+  noMatch(await notices(), /Could not read/, 'which goes away when another sheet is loaded');
   await whatsapp(xlsx({ Tickets: [HEAD, ...tickets(3)] }));
   await L('.excel-pending-table').waitFor();
   noMatch(await notices(), /sheet/, 'one sheet with tickets needs no words');

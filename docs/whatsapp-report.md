@@ -175,7 +175,7 @@ The report canvas is the only DOM section captured. Buttons, filters, browser co
 ## Validation behavior
 
 - Empty and invalid workbooks show a clear import error. An earlier report stays on screen, with a notice that the new file was not read.
-- The worksheet with the ticket columns is selected automatically, but can be changed manually.
+- The worksheet with the ticket columns is selected automatically, but can be changed on Upload Data; a sheet picked there is loaded at once. A notice above the report names the sheet in use when another one has ticket columns too, or when it is hidden in the file. A sheet that cannot be used leaves the report as it is, with the same notice as a file that cannot be read.
 - Missing required columns block processing.
 - Invalid dates are flagged.
 - A notice above the report says when the export has no ticket submitted or resolved today, when selected engineers have no ticket in the file, and when dates can be read two ways.

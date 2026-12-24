@@ -41,17 +41,28 @@ const filledRows = (sheet: XLSX.WorkSheet): unknown[][] =>
 // The same rule in all three tabs (B18): the sheet with the most ticket headings, then the most rows.
 const TICKET_HEADINGS = ['ticket id', 'submit date', 'status', 'assigned engineer']
 
+const sheetsOf = (parsed: ParsedWorkbook): { name: string; known: number; rows: number }[] => parsed.sheetNames.map((name) => {
+  const sheet = parsed.workbook.Sheets[name]
+  const rows = sheet?.['!ref'] ? filledRows(sheet) : []
+  const names = (rows[0] ?? []).map(headingKey)
+  return { name, known: TICKET_HEADINGS.filter((heading) => names.includes(heading)).length, rows: Math.max(0, rows.length - 1) }
+})
+
 export function recommendWorksheet(parsed: ParsedWorkbook): string {
-  let best = { name: parsed.sheetNames[0] ?? '', known: 0, rows: 0 }
-  for (const name of parsed.sheetNames) {
-    const sheet = parsed.workbook.Sheets[name]
-    if (!sheet?.['!ref']) continue
-    const rows = filledRows(sheet)
-    const names = (rows[0] ?? []).map(headingKey)
-    const known = TICKET_HEADINGS.filter((heading) => names.includes(heading)).length
-    if (known > best.known || (known === best.known && rows.length > best.rows)) best = { name, known, rows: rows.length }
-  }
-  return best.name
+  return [...sheetsOf(parsed)].sort((a, b) => b.known - a.known || b.rows - a.rows)[0]?.name ?? ''
+}
+
+/** Names the sheet in use when another one holds tickets as well or when it is hidden, because nobody would notice a wrong one. */
+export function sheetNotice(parsed: ParsedWorkbook, used: string): string {
+  const all = sheetsOf(parsed)
+  const shown = ({ name, rows }: { name: string; rows: number }) => `“${name}” (${rows.toLocaleString()} ${rows === 1 ? 'row' : 'rows'})`
+  const hidden = Boolean(parsed.workbook.Workbook?.Sheets?.[parsed.sheetNames.indexOf(used)]?.Hidden)
+  // Two known headings: a list of statuses or engineers beside the tickets has one of them.
+  const others = all.filter(({ name, known, rows }) => name !== used && known > 1 && rows > 0)
+  const own = all.find(({ name }) => name === used)
+  if (!own || (!hidden && !others.length)) return ''
+  const also = others.slice(0, 3).map(shown).join(', ') + (others.length > 3 ? ` and ${others.length - 3} more` : '')
+  return `This report uses the sheet ${shown(own)}${hidden ? ', which is hidden in the file' : ''}.${others.length ? ` ${also} also ${others.length === 1 ? 'has' : 'have'} ticket columns. To use another sheet, choose it in Upload Data.` : ''}`
 }
 
 export function readWorksheet(parsed: ParsedWorkbook, sheetName: string): { headers: string[]; rows: RawRow[] } {

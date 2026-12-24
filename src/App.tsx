@@ -8,7 +8,7 @@ import { RulesScreen } from './screens/RulesScreen'
 import { DashboardScreen } from './screens/DashboardScreen'
 import { DetailScreen } from './screens/DetailScreen'
 import { ConfigScreen } from './screens/ConfigScreen'
-import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet } from './lib/import'
+import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet, sheetNotice } from './lib/import'
 import { buildValidation, engineersWithoutTickets, hasActivityOn } from './lib/report'
 import { dateReading, normalizeRows, validateTeamMapping } from './lib/normalize'
 import { columnLabels, defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
@@ -64,13 +64,14 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const [screen, setScreen] = useState<Screen>('upload')
   const [parsed, setParsed] = useState<ParsedWorkbook | null>(null)
   const [selectedSheet, setSelectedSheet] = useState('')
+  const [sheetNote, setSheetNote] = useState('')
   const [headers, setHeaders] = useState<string[]>([])
   const [rows, setRows] = useState<RawRow[]>([])
   useEffect(() => { onDataChange?.(rows.length > 0) }, [rows.length, onDataChange])
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState('')
-  // B10 (2026-12-23): a file that could not be read while an earlier report is still on screen.
-  const [failed, setFailed] = useState<{ name: string; reason: string } | null>(null)
+  // B10 (2026-12-23): a file, or a sheet of the file in use, that could not be read while a report is still on screen.
+  const [failed, setFailed] = useState<{ name: string; reason: string; sheet?: boolean } | null>(null)
   // B35: the file being read now. Until it is loaded the report on screen is the earlier one.
   const [reading, setReading] = useState('')
   // Counts every import attempt, so the unified app hears back even when the same file is loaded again.
@@ -134,6 +135,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     const detected = autoDetectColumns(imported.headers, loadColumnChoices())
     setParsed(next)
     setSelectedSheet(sheet)
+    setSheetNote(sheetNotice(next, sheet))
     setFileName(next.fileName)
     setHeaders(imported.headers)
     setRows(imported.rows)
@@ -186,14 +188,17 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     })
   }, [fileName, rows.length, error, importCount, blockedBy, fileSig, onFileStatus])
 
-  const selectWorksheet = (sheet = selectedSheet) => {
-    if (!parsed || !sheet) return
+  /** A sheet picked in the list is loaded at once. The screen stays, because the person may want to try another. */
+  const selectWorksheet = (sheet: string) => {
+    if (!parsed) return
     try {
       importWorksheet(parsed, sheet, true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The worksheet could not be read.')
-      setScreen('upload')
+      const reason = err instanceof Error ? err.message : 'The worksheet could not be read.'
+      setError(reason)
+      setFailed({ name: `the sheet “${sheet}” in ${parsed.fileName}`, reason, sheet: true })
     }
+    setScreen('upload')
   }
 
   const loadSample = async (directToDashboard = false) => {
@@ -211,7 +216,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       const sheet = next.sheetNames.includes('Tickets') ? 'Tickets' : recommendWorksheet(next)
       const imported = readWorksheet(next, sheet)
       const detected = autoDetectColumns(imported.headers, defaultColumnMapping)
-      setParsed(next); setSelectedSheet(sheet); setFileName(next.fileName); setHeaders(imported.headers); setRows(imported.rows); setColumnMapping(detected)
+      setParsed(next); setSelectedSheet(sheet); setSheetNote(sheetNotice(next, sheet)); setFileName(next.fileName); setHeaders(imported.headers); setRows(imported.rows); setColumnMapping(detected)
       setFilters({ ...defaultFilters, reportDate: localDateKey() }); setFailed(null)
       if (directToDashboard) setScreen('dashboard')
       else setScreen('columns')
@@ -264,12 +269,13 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     const absent = engineersWithoutTickets(tickets, config.teams)
     const { unproven } = dateReading(rows, columnMapping)
     return [
-      failed ? `Could not read ${failed.name}: ${failed.reason.replace(/[.\s]*$/, '.')} This report still uses ${fileName}.` : '',
+      failed ? `Could not read ${failed.name}: ${failed.reason.replace(/[.\s]*$/, '.')} This report still uses ${failed.sheet ? `the sheet “${selectedSheet}”` : fileName}.` : '',
+      sheetNote,
       hasActivityOn(tickets, today) ? '' : `${fileName} has no ticket submitted or resolved today (${formatDateKey(today)}). The report always covers today, so check that this is today's export.`,
       unproven ? `Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.` : '',
       absent.length ? `No tickets in this file for: ${absent.slice(0, 10).join(', ')}${absent.length > 10 ? ` and ${absent.length - 10} more` : ''}. If a name changed in BMC, update it in Engineer Selection.` : '',
     ].filter(Boolean)
-  }, [hasData, blockedBy, rows, columnMapping, tickets, config.teams, teamMappingErrors, failed, fileName, today])
+  }, [hasData, blockedBy, rows, columnMapping, tickets, config.teams, teamMappingErrors, failed, fileName, selectedSheet, sheetNote, today])
   const allColumnsMapped = hasData && Object.values(columnMapping).every((value) => Boolean(value))
   const teamNeedsAttention = hasData && (teamMappingErrors.length > 0 || validation.unclassifiedAssignees.length > 0)
   const rulesNeedAttention = hasData && (validation.unknownStatusCount > 0 || validation.unknownCategoryCount > 0)
@@ -372,7 +378,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
               {notices.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
             </div>
           )}
-          {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} error={error} onFile={(file) => void openFile(file)} onSheet={setSelectedSheet} onContinue={() => selectWorksheet()} onSample={() => void loadSample(false)} />}
+          {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} error={error} onFile={(file) => void openFile(file)} onSheet={selectWorksheet} onContinue={() => setScreen(hasSavedWorkflowSetup() ? 'dashboard' : 'columns')} onSample={() => void loadSample(false)} />}
           {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={pickColumn} onContinue={saveMappingAndContinue} />}
           {screen === 'teams' && <TeamMappingScreen config={config} tickets={tickets} onConfig={setConfig} onContinue={() => setScreen('rules')} />}
           {screen === 'rules' && <RulesScreen config={config} onConfig={setConfig} onContinue={() => setScreen(hasData ? 'dashboard' : 'upload')} />}
