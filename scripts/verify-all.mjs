@@ -3,6 +3,7 @@
 //   npm run build:gh-pages && npm run stage:pages && npm run verify
 // Needs Playwright (NODE_PATH=<dir containing playwright> if it is not in node_modules).
 //   VERIFY_JOBS=3            how many checks run at the same time
+//   --only=phone,weekly      only these checks (npm run verify -- --only=phone)
 //   --slow                   as on a slow office laptop (npm run verify:slow, scripts/lib/slow-computer.cjs)
 //   SKIP_IMAGE_GOLDENS=1     exported images are checked but not compared with the recorded ones,
 //                            which need one exact browser and font set (docs/merge/BASELINE.md)
@@ -46,7 +47,11 @@ const run = (script) => new Promise((done) => {
 });
 
 // Every scripts/verify-*.mjs is included, so a new check cannot be forgotten.
-const queue = readdirSync(resolve(root, 'scripts')).filter((name) => /^verify-.*\.mjs$/.test(name) && name !== 'verify-all.mjs').sort();
+const every = readdirSync(resolve(root, 'scripts')).filter((name) => /^verify-.*\.mjs$/.test(name) && name !== 'verify-all.mjs').sort();
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',').map((name) => `verify-${name}.mjs`);
+const unknown = only?.filter((name) => !every.includes(name)) ?? [];
+if (unknown.length) throw new Error(`Unknown: ${unknown.join(', ')}. There are: ${every.join(', ')}`);
+const queue = only ?? every;
 // The longest first, so that no worker starts one of them when the others have finished.
 const LONG = ['export-scope', 'unified', 'phone', 'email-scope', 'delivery', 'survey', 'file-reading'].map((name) => `verify-${name}.mjs`);
 queue.sort((a, b) => (LONG.indexOf(a) + 1 || 99) - (LONG.indexOf(b) + 1 || 99));
@@ -56,5 +61,5 @@ const worker = async () => { while (queue.length) results.push(await run(queue.s
 await Promise.all(Array.from({ length: Math.max(1, Number(process.env.VERIFY_JOBS) || 3) }, worker));
 for (const { server } of [email, survey]) server.close();
 const failed = results.filter((ok) => !ok).length;
-console.log(failed ? `${failed} of ${total} browser checks failed.` : `All ${total} browser checks passed.`);
+console.log(failed ? `${failed} of ${total} browser checks failed.` : only ? `${total} of ${every.length} browser checks ran and passed.` : `All ${total} browser checks passed.`);
 process.exitCode = failed ? 1 : 0;
