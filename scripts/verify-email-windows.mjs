@@ -324,6 +324,30 @@ job('F23 the recipients of the other window are wanted', { ...plain('A'), client
   assert.equal(a.to === b.to, false);
 });
 
+// A signature is saved a moment after typing. The question may come before that, or while browser storage is full.
+job('F23 a signature written just before Save settings', plain('A'), async (first, second) => {
+  const a = plain('A'), { L, F, page } = first, texts = async () => Object.fromEntries((await second.saved()).signatures.map((s) => [s.name, s.content.trim()]));
+  await first.load(); await second.load();
+  await page.clock.install({ time: new Date(NOW) }); await page.clock.pauseAt(new Date('2026-12-22T10:01:00+08:00')); // nothing is saved by itself
+  const add = async (name) => { await L('#addSignature').click(); await L('#profileName').fill(name); await L('#profileEditor').fill(`Signed by ${name}`); };
+  const cancel = async () => { await L('#saveSettings').click(); ok(Boolean(await first.question()), true, 'F23: a question is asked'); await L('#scopeCancel').click(); };
+  const other = async (n) => { await second.save({ toInput: `other${n}@example.com` }); await first.informed(second); await L('#settingsBtn').click(); };
+  const wanted = { team: 'Signed for Customer A' };
+  await other(1); await add('one'); await cancel(); await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok([await texts(), recipients(await second.saved())], [Object.assign(wanted, { one: 'Signed by one' }), recipients(a)], 'F23: Cancel, then Save settings: the new signature is saved');
+  await other(2); await add('two'); await cancel(); await L('#modalClose').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok([await texts(), (await second.saved()).to], [Object.assign(wanted, { two: 'Signed by two' }), 'other2@example.com'], 'F23: Cancel, then close: the new signature is saved, the recipients are not');
+  await other(3); await L('#profileList').selectOption({ label: 'one' }); await L('#profileEditor').fill('Signed by one, new phone'); await cancel(); await page.clock.runFor(1_000);
+  ok(await texts(), Object.assign(wanted, { one: 'Signed by one, new phone' }), 'F23: Cancel, then a moment later: the changed signature is saved');
+  match(await L('#settingsStatus').innerText(), /^These are this report’s own settings/, 'F23: and the note is right');
+  await L('#modalClose').click();
+  // Full storage: the signature could not be saved, Cancel does not forget it, and later there is room.
+  await other(4); await F().evaluate(() => { window.checkSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await add('three'); await page.clock.runFor(1_000); ok('three' in await texts(), false, 'F23: storage is full'); await cancel();
+  await F().evaluate(() => { Storage.prototype.setItem = window.checkSet; }); await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok(await texts(), Object.assign(wanted, { three: 'Signed by three' }), 'F23: and with room again it is saved');
+});
+
 job('F23 other ways of saving', plain('A'), async (first, second) => {
   const a = plain('A'), b = plain('B'), { L, page } = first;
   await first.load(); await first.contract('CN-EXAMPLE-A');
