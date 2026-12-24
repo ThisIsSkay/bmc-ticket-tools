@@ -78,10 +78,15 @@ The saved thumbnail and status remain visible after the filename clears. Files
 must be at most 8 MiB and are resized to fit 360×120; a roughly 3:1 image works
 best in the 120×40 header slot. Failed saves retain your previous logo.
 Other themes keep their approved header designs. Save settings, then **Export
-settings** to save one report setup including current filters and recipients.
-Import restores it; a saved group or contract that the file does not have stops the
-export until you untick it or choose **Clear saved scope**. Multiple named report presets
-are deferred. Imported tickets are never stored in the settings file.
+settings** to save one report setup including current filters and recipients. The file gets
+the scope on screen; the scope saved in the browser stays as it is.
+Import restores it. A file with a damaged value or a wrong email address is refused with the
+reason and changes nothing. A saved group or contract that the ticket file does not have stops the
+export until you untick it or choose **Clear saved scope**, which returns to all contracts, groups,
+types and statuses without monitoring (EVT) tickets and leaves the date alone. Multiple named report
+presets are deferred. Imported tickets are never stored in the settings file.
+Signatures and the header logo are saved as soon as you change them; everything else in Email settings
+is saved with **Save settings**.
 
 ## Run
 
