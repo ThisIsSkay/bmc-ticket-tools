@@ -1,6 +1,6 @@
 // Email Reports browser check (audit batch 2): the scope, dates and settings behind the customer
-// figures only change when someone changes them. B05, B08, B09, B20 and B24; F3, F4, F8 and F9 of
-// the review of 2026-12-24.
+// figures only change when someone changes them. B05, B08, B09, B20 and B24; F3, F4, F7 to F9,
+// F13, F20 and F21 of the review of 2026-12-24, and F7 of its architecture part.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-scope.mjs
 import assert from 'node:assert/strict';
@@ -58,7 +58,7 @@ const tools = ({ page, L, F }) => {
       const [download] = await Promise.all([page.waitForEvent('download'), L('#exportSettings').click()]);
       return JSON.parse(readFileSync(await download.path(), 'utf8'));
     },
-    imported: async (backup) => { await file('#importSettings', 'backup.json', JSON.stringify(backup), 'application/json'); await L('#toast.show').waitFor(); },
+    imported: async (backup) => { await file('#importSettings', 'backup.json', JSON.stringify(backup), 'application/json'); await F().waitForFunction(() => document.getElementById('importSettings').value === ''); }, // emptied last
   };
 };
 
@@ -257,6 +257,75 @@ job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => 
   await L('#reportContent').selectOption('pending');
   ok(await second.L('#reportContent').inputValue(), 'monthly', 'B24: in either window');
   assert.deepEqual(second.errors, []);
+});
+
+job('F7 a backup leaves the saved scope alone', async ({ L, load, mode, contract, saved, settings, exported }) => {
+  await load(csv(EUC, [...NET, 'CN-EXAMPLE-B']));
+  await mode('pending'); await contract('CN-EXAMPLE-A');
+  await L('#saveReportSetup').click();
+  await contract('CN-EXAMPLE-B');
+  const backup = await settings(exported);
+  ok(backup.settings.reportSetup.contracts, ['CN-EXAMPLE-B'], 'F7: the file has the scope on screen');
+  ok([(await saved()).reportSetup.contracts, await L('#setupStatus').innerText()], [['CN-EXAMPLE-A'], 'Unsaved scope changes'], 'F7: the saved scope stays');
+});
+
+job('F20 Clear saved scope', async ({ L, load, mode, day, total, saved, reload, settings, exported, imported }) => {
+  const file = csv(EUC, ['2026-11-10', '', 'EVT900000005', 'Assigned', 'EXAMPLE_EUC']), seen = async () => [await total(), await L('#eventFilter').inputValue(), await L('#asAt').inputValue()];
+  await load(file);
+  await mode('pending'); await day('#asAt', '2026-11-20');
+  await L('#eventFilter').selectOption('include');
+  await L('#saveReportSetup').click();
+  ok(await seen(), ['2', 'include', '2026-11-20'], 'F20: the saved scope includes monitoring');
+  await L('#resetSetup').click();
+  ok(await seen(), ['1', 'exclude', '2026-11-20'], 'F20: cleared, except the date, which has its own control');
+  match(await L('#toast').innerText(), /all contracts, groups, types and statuses, without monitoring \(EVT\).*The date stays/, 'F20: the page says what was cleared');
+  await reload(); await load(file);
+  ok(await seen(), ['1', 'exclude', '2026-11-20'], 'F20: the same after opening the page again');
+  // A backup without a scope means the default scope, also for monitoring.
+  const { settings: { reportSetup, ...plain } } = await settings(exported);
+  assert.ok(reportSetup);
+  await L('#eventFilter').selectOption('include');
+  await settings(() => imported({ version: 1, settings: plain }));
+  ok([(await seen())[1], 'reportSetup' in await saved()], ['exclude', false], 'F20: also after importing a backup without a scope');
+});
+
+job('F21 a settings file that cannot be used', async ({ L, F, load, mode, total, saved, reload, settings, exported, imported, errors }) => {
+  await load(csv(EUC, NET));
+  await L('#settingsBtn').click(); await L('#toInput').fill('own@example.com'); await L('#saveSettings').click();
+  const good = await settings(exported), before = await saved();
+  const setup = { groups: null, types: null, statuses: null, contracts: null, events: 'exclude' };
+  for (const [what, change, reason] of [
+    ['a wrong address', { to: 'Alex Example <alex@example.com>; jamie@example,com; sam@example.com' }, /Alex Example <alex@example\.com>/],
+    ['a damaged scope', { to: 'new@example.com', reportSetup: { ...setup, types: {} } }, /reportSetup/],
+    ['a damaged signature', { to: 'new@example.com', signatures: [null] }, /signatures/],
+  ]) {
+    await F().evaluate(() => { document.getElementById('toast').replaceChildren(); });
+    await settings(() => imported({ version: 1, settings: { ...good.settings, ...change } }));
+    match(await L('#toast').innerText(), reason, `F21, ${what}: the reason is named`);
+    match(await L('#toast').innerText(), /not used[\s\S]*Nothing was changed/, `F21, ${what}: and what it means`);
+    ok([await saved(), await L('#previewTo').innerText()], [before, 'own@example.com'], `F21, ${what}: nothing is changed`);
+  }
+  // Damaged settings that an older version has stored do not lock the page.
+  await F().evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ ...before, bcc: {}, signatures: [null, ...before.signatures], reportSetup: { ...setup, types: {}, contracts: ['CN-EXAMPLE-A'] } })]);
+  await reload(); await load(csv(EUC, NET));
+  await mode('pending');
+  ok([await total(), await L('#contractSelection').innerText(), await L('#previewTo').innerText()], ['2', 'All contracts', 'own@example.com'], 'architecture F7: the page works, with the default scope and everything that is readable');
+  ok(await settings(() => L('#profileName').inputValue()), before.signatures[0].name, 'architecture F7: and Email settings open');
+  await L('#pendingOrder').selectOption('oldest');
+  ok((await saved()).pendingOrder, 'oldest', 'architecture F7: and save');
+  ok(errors, [], 'architecture F7: no page errors');
+});
+
+job('F13 what is saved at once', async ({ L, load, settings, saved }) => {
+  await load(csv(EUC));
+  match(await settings(async () => {
+    const note = await L('#settingsStatus').innerText();
+    await L('#toInput').fill('typed@example.com');
+    await L('#profileEditor').fill('Fictional closing line');
+    return note;
+  }), /^Signatures and the header logo are saved at once\. Everything else is saved with Save settings\.$/, 'F13: Email settings say what is saved when');
+  const { to, signatures } = await saved();
+  ok([to || '', signatures[0].content.trim()], ['', 'Fictional closing line'], 'F13: and that is what happens after closing them');
 });
 
 job('F8 browser storage is full', async ({ page, L, F, load, mode, saved, email }) => {

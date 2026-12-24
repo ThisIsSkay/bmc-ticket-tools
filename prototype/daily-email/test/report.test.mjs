@@ -77,7 +77,8 @@ test('H1: sender warning shows while details are incomplete and no signature pro
  // Load and import both go through normalizeSettings(), which keeps emailSender.
  assert.match(app,/const candidate=normalizeSettings\(\{\.\.\.settings,/);
  assert.deepEqual(normalizeSettings({emailSender:{name:' Alex Example ',phone:null}},{emailSender:{},signatures:[]}).emailSender,{name:'Alex Example',title:'',company:'',phone:''});
- assert.match(app,/exportSettings'.*JSON\.stringify\(\{version:1,settings:state\.settings\}/);
+ // F7 (2026-12-24): all settings in use, with the scope on screen; the saved scope is not touched.
+ assert.match(app,/exportSettings'.*JSON\.stringify\(\{version:1,settings:\{\.\.\.state\.settings,/);
  assert.doesNotMatch(readFileSync(new URL('../lib/email-themes.mjs',import.meta.url),'utf8'),/\[Company name\]|\[Office phone\]/);
 });
 test('H2: a selected signature profile replaces the sender block, with Arial on p/div/td/th',()=>{
