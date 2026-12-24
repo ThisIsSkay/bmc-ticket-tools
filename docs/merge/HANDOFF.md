@@ -45,7 +45,7 @@ wrong figure and no wrong person. Its findings:
 | | Finding | Result |
 |---|---|---|
 | 1 | Two Survey windows: the draft written in one replaced the draft of the other, so customers of one survey could get the texts of another. The fault that batch 8 had corrected in Email only | Corrected, with a check for two customers |
-| 2 | Two Email windows: correcting only the greeting took over the recipients that the other window had saved | Save settings asks first and names both |
+| 2 | Two Email windows: correcting only the greeting took over the recipients that the other window had saved | Save settings asks first and names both. Cancel puts this report's own settings back, except what was typed |
 | 3 | WhatsApp: an old column choice is gone after the update and nobody is told | Above, under "on purpose" |
 | 4 | Survey: Find matches deleted every decision without asking | Asks, as Clear all data does |
 | 5 | Email and Survey did not say that the tickets come from a hidden sheet, or that another sheet has some too | Both say so, as WhatsApp |
