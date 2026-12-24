@@ -5,7 +5,7 @@ import {buildWorkbook} from './lib/workbook.mjs';
 import {dayNumber} from './lib/ageing.mjs';
 import {dateReading, decodeCsv, fileProblem, detectColumns, normalizeTickets, generateReport, availableFilterValues, lastActivityDate, parseCsv, updateReportWarnings} from './lib/report-core.mjs';
 import {parseXlsx} from './lib/xlsx-lite.mjs';
-import {renderEmail, renderEml, renderPlainText, renderPendingEmail, renderPendingPlainText, buildSubject, mailtoUrl, wrongAddresses} from './lib/mail.mjs';
+import {renderEmail, renderEml, renderPlainText, renderPendingEmail, renderPendingPlainText, buildSubject, mailtoUrl, recipients, wrongAddresses} from './lib/mail.mjs';
 import {normalizeSender, normalizeVariant, senderWarning} from './lib/email-themes.mjs';
 import {sanitizeSignatureHtml, prepareSignatureHtml, plainToSignatureHtml, imageFileToDataUrl, signatureImageSize} from './lib/signature-html.mjs';
 import {createDebouncedSaver, normalizeSettings, mergeSettings, sameValue, settingsProblem} from './lib/settings-persistence.mjs';
@@ -94,8 +94,16 @@ function fillForm(){
  settingsNote();
 }
 function settingsNote(){text('settingsStatus',$('otherWindowNotice').hidden?'Signatures and the header logo are saved at once. Everything else is saved with Save settings.':'Another window saved these settings. Press Save settings to use them here.');}
+const ADDRESS_BOXES=[['toInput','To','to'],['ccInput','Cc','cc'],['bccInput','Bcc','bcc']];
 /** The address boxes that hold something else, as [box, name, what is wrong]. */
-const wrongBoxes=()=>[['toInput','To'],['ccInput','Cc'],['bccInput','Bcc']].map(([id,name])=>[id,name,wrongAddresses($(id).value)]).filter(([,,wrong])=>wrong.length);
+const wrongBoxes=()=>ADDRESS_BOXES.map(([id,name])=>[id,name,wrongAddresses($(id).value)]).filter(([,,wrong])=>wrong.length);
+/** F23: a box that nobody edited here may hold the recipients of another customer, saved by another window. The
+ *  question to ask before this report uses them; '' when nothing changes for anybody. */
+function recipientQuestion(){
+ const people=list=>recipients(list).map(x=>x.toLowerCase()).sort().join(),show=list=>recipients(list).join('; ')||'none';
+ const changed=ADDRESS_BOXES.filter(([id,,key])=>$(id).value===formStart[id]&&people($(id).value)!==people(state.settings[key]));
+ return changed.length?['Another window saved other recipients.',...changed.map(([id,name,key])=>`${name}: ${show($(id).value)} (this report uses ${show(state.settings[key])} now).`),'','OK saves the settings, and this report then goes to these recipients. Cancel saves nothing.'].join('\n'):'';
+}
 function saveLocalSettings(){const candidate={...box,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};if(!saveBox(candidate,Object.fromEntries(SHARED.map(key=>[key,candidate[key]]))))return;signaturePersistence.cancel();updateSignatureSelector();refreshReport();$('modal').close();toast('Settings saved to this browser.');}
 let editingProfileId='';
 function profileOptions(keepEditor=false){
@@ -353,13 +361,15 @@ function previewScopeText(){
 // B01 (2026-12-23): the question is asked in the page, never with confirm(). Browsers allow a clipboard
 // write only for about 5 seconds after a click; a native question read for longer used that time up,
 // so the copy never ran and Ctrl+V pasted the previous report. Pressing OK here is a fresh click.
-let answerScope=null;
-function askScope(question){
- const dialog=$('scopeDialog'),[title,...lines]=question.split('\n');
+let answerScope=null,askedAbout='';
+/** about: what is not done without an OK. */
+function askScope(question,about='exported'){
+ const dialog=$('scopeDialog'),[title,...lines]=question.split('\n');askedAbout=about;
  text('scopeTitle',title);text('scopeText',lines.join('\n').trim());
  return new Promise(resolve=>{answerScope=answer=>{answerScope=null;dialog.close();resolve(answer);};dialog.showModal();$('scopeCancel').focus();}); // F10: a hurried second Enter exports nothing
 }
-function cancelScopeQuestion(reason,ms=12000){if(answerScope){answerScope(false);toast(reason,ms);}}
+/** Only an export depends on the report: the question about recipients (F23) stays open when it changes. */
+function cancelScopeQuestion(reason){if(answerScope&&askedAbout==='exported'){answerScope(false);toast(reason,12000);}}
 /** Resolves to true when the export may run: never a report that was not on screen (F9). */
 async function confirmScope(){return !dayPassed()&&await scopeConfirmed()&&!dayPassed();}
 function dayPassed(){const moved=followToday();if(moved)toast(`The monthly report is now as at ${$('asAt').value}, today’s date. Nothing was exported: check the report, then export again.`,12000);return moved;}
@@ -417,7 +427,11 @@ function init(){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();else{otherWindowSaved();followToday();}}); // a sleeping tab may have missed both
  const notAddress='Not an email address: ';
  for(const id of ['toInput','ccInput','bccInput'])$(id).addEventListener('input',()=>{if($('settingsStatus').textContent.startsWith(notAddress)&&!wrongBoxes().length)settingsNote();});
- $('saveSettings').addEventListener('click',()=>{const wrong=wrongBoxes();if(wrong.length){text('settingsStatus',notAddress+wrong.map(([,name,list])=>`${name} "${list.join('", "')}"`).join(', ')+'. Correct it, then save.');$(wrong[0][0]).focus();return;}if(profileShown()!==profileStart)syncProfile();saveLocalSettings();});
+ /** answered: the question that was answered with OK; another window may have saved something else meanwhile. */
+ const saveForm=async(answered='')=>{const wrong=wrongBoxes();if(wrong.length){text('settingsStatus',notAddress+wrong.map(([,name,list])=>`${name} "${list.join('", "')}"`).join(', ')+'. Correct it, then save.');$(wrong[0][0]).focus();return;}
+  const question=recipientQuestion();if(question&&question!==answered){if(await askScope(question,'saved'))saveForm(question);return;}
+  if(profileShown()!==profileStart)syncProfile();saveLocalSettings();};
+ $('saveSettings').addEventListener('click',()=>saveForm());
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
  $('profileName').addEventListener('change',syncProfile);
  $('profileEditor').addEventListener('input',syncProfile);
@@ -457,7 +471,7 @@ function init(){
  $('copyHtml').addEventListener('click',copyEmail);
  // detail 2 is the second half of a double-click on the export button, not an answer.
  $('scopeOk').addEventListener('click',event=>{if(event.detail<2)answerScope?.(true);});
- const cancelled=()=>cancelScopeQuestion('Cancelled: nothing was exported.',4000);$('scopeCancel').addEventListener('click',cancelled);$('scopeDialog').addEventListener('close',()=>{if(!$('scopeDialog').open)cancelled();}); // Escape; open again: the late event of the question before
+ const cancelled=()=>{if(answerScope){answerScope(false);toast(`Cancelled: nothing was ${askedAbout}.`);}};$('scopeCancel').addEventListener('click',cancelled);$('scopeDialog').addEventListener('close',()=>{if(!$('scopeDialog').open)cancelled();}); // Escape; open again: the late event of the question before
  // F10: a key that is held down repeats; only its first press may press a button.
  document.addEventListener('keydown',event=>{if(event.repeat&&['Enter',' '].includes(event.key)&&event.target.closest?.('button'))event.preventDefault();});
  // Outlook desktop without a script (owner, 2026-12-15): copy the formatted report, then open

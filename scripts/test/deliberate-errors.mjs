@@ -170,6 +170,7 @@ breaks('E27', 'email', 'Email .eml: Bcc people stay hidden', 'prototype/daily-em
 breaks('E28', 'email', 'Email .eml: Bcc people are in the draft', 'prototype/daily-email/lib/mail.mjs', `bcc&&'Bcc: '+bcc,`);
 breaks('E29', 'email', 'Email Outlook link: Bcc people stay hidden', 'prototype/daily-email/lib/mail.mjs', `(bcc?'bcc='+bcc+'&':'')`, `(bcc?'cc='+bcc+'&':'')`);
 breaks('E30', 'browser:email-scope', 'The preview names the recipients (Cc)', EMAIL, `text('previewCc',state.settings.cc||'—');`, `text('previewCc','—');`);
+breaks('E58', 'browser:email-windows', 'recipients that another window saved are used only after a question', EMAIL, "if(await askScope(question,'saved'))saveForm(question);return;", '');
 breaks('E31', 'browser:delivery', 'a recipient list too long for the Outlook link is said', EMAIL, `toast((m.recipientsInUrl?'Report copied. A new`, `toast((true?'Report copied. A new`);
 breaks('E32', 'browser:outstanding', 'the .eml has the subject of the preview (outstanding, monthly)', EMAIL, 'eml=renderEml(html,deliverySettings(),deliveryDate());', 'eml=renderEml(html,state.settings,deliveryDate());');
 breaks('E33', 'browser:unified', 'Outlook opens with the subject of the preview (outstanding, monthly)', EMAIL, 'const m=mailtoUrl(deliverySettings(),deliveryDate()),', 'const m=mailtoUrl(state.settings,deliveryDate()),');

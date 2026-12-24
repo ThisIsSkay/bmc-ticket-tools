@@ -247,7 +247,7 @@ job('F9 a page left open overnight', async ({ page, L, F, load, mode, day, contr
   ok([await subject(), await L('#asAtNoteText').innerText()], ['Monthly pending tickets — 2026-12-15', 'Using 2026-12-15, not today (2027-01-03).'], 'F9: a chosen date stays, and the notice follows the day');
 }, { now: '2026-12-30T17:00:00+08:00' });
 
-job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => {
+job('B24 two windows', async ({ L, F, load, profile, target, saved, settings }) => {
   const to = async (tab, value) => { await tab.L('#settingsBtn').click(); await tab.L('#toInput').fill(value); await tab.L('#saveSettings').click(); await tab.L('#modal').waitFor({ state: 'hidden' }); };
   await load(csv(EUC, NET));
   await to({ L }, 'old@example.com');
@@ -260,8 +260,11 @@ job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => 
   // Settings left open in one window while the other saves.
   await L('#settingsBtn').click();
   await to(second, 'newest@example.com');
+  await F().waitForFunction(() => document.getElementById('toInput').value === 'newest@example.com');
   await L('#ccInput').fill('copy@example.com');
   await L('#saveSettings').click();
+  match(await L('#scopeText').innerText(), /^To: newest@example\.com \(this report uses old@example\.com now\)\.\n\n/, 'F23: the address of the other window is asked about, the edited box is not');
+  await L('#scopeOk').click(); await L('#modal').waitFor({ state: 'hidden' });
   ok([(await saved()).to, (await saved()).cc], ['newest@example.com', 'copy@example.com'], 'B24: only the edited box is saved');
   // Bcc and the monthly subject are saved, shown again and used; a damaged Bcc address is refused.
   await L('#settingsBtn').click();

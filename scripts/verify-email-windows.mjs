@@ -132,7 +132,8 @@ job('F1 two customers', { ...customer('A'), client: 'new' }, async (first, secon
   match(await first.L('#settingsStatus').innerText(), /^Another window saved these settings/, 'and say where they come from');
   await first.L('#modalClose').click();
   await own(first, 'A', 'after closing Email settings');
-  await first.save({});
+  await first.L('#settingsBtn').click(); await first.L('#saveSettings').click();
+  await first.L('#scopeOk').click(); await first.L('#modal').waitFor({ state: 'hidden' }); // F23: asked first
   ok([await first.L('#previewTo').innerText(), (await first.preview()).includes('Signed for Customer B'), await first.notice()], [b.to, true, false], 'Save settings uses all of them, and the notice goes away');
 });
 
@@ -167,6 +168,8 @@ job('F6 Email settings open in both windows', customer('A'), async (first, secon
   await second.informed(first);
   ok([await second.box('toInput'), await second.box('ccInput')], ['b@example.com', 'mine@example.com'], 'a box nobody edited shows the new value, an edited one stays');
   await second.L('#saveSettings').click();
+  ok((await second.question())[1].split('\n').slice(0, 2), ['To: b@example.com (this report uses to@customer-A.example now).', ''], 'F23: the question names the box that nobody edited here');
+  await second.L('#scopeOk').click(); await second.L('#modal').waitFor({ state: 'hidden' });
   const { to, cc } = await second.saved();
   ok([to, cc], ['b@example.com', 'mine@example.com'], 'Save settings stores what the boxes show');
   await first.informed(second);
@@ -300,13 +303,13 @@ job('F23 the recipients of the other window are wanted', { ...plain('A'), client
   await second.save({ toInput: 'second@example.com' }); await first.informed(second);
   await L('#settingsBtn').click(); await L('#saveSettings').click();
   ok((await first.question())[1].split('\n')[0], line('To', 'second@example.com', b.to), 'F23: the question');
-  await second.save({ toInput: 'third@example.com', bccInput: '' }); await first.informed(second);
+  await second.save({ toInput: 'third@example.com\nfourth@example.com', bccInput: '' }); await first.informed(second);
   await first.load('next.csv');
   ok(Boolean(await first.question()), true, 'F23: a new file does not answer it');
   await L('#scopeOk').click();
-  ok([(await first.question())?.[1].split('\n').slice(0, 2), await L('#previewTo').innerText()], [[line('To', 'third@example.com', b.to), line('Bcc', 'nobody', b.bcc)], b.to], 'F23: other recipients are asked about again, before they are used');
+  ok([(await first.question())?.[1].split('\n').slice(0, 2), await L('#previewTo').innerText()], [[line('To', 'third@example.com; fourth@example.com', b.to), line('Bcc', 'none', b.bcc)], b.to], 'F23: other recipients are asked about again, before they are used');
   await L('#scopeOk').click(); await L('#modal').waitFor({ state: 'hidden' });
-  ok([await L('#previewTo').innerText(), recipients(await first.saved())], ['third@example.com', ['third@example.com', b.cc, '']], 'F23: and then used');
+  ok([(await first.eml()).slice(0, 3), recipients(await first.saved())], [['third@example.com; fourth@example.com', b.cc, ''], ['third@example.com\nfourth@example.com', b.cc, '']], 'F23: and then used');
   assert.equal(a.to === b.to, false);
 });
 
@@ -322,13 +325,14 @@ job('F23 other ways of saving', plain('A'), async (first, second) => {
   await L('#addSignature').click(); await L('#profileEditor').fill('Second'); await L('#removeSignature').click(); await unchanged('a removed signature');
   await page.keyboard.press('Escape'); await unchanged('closing the window');
   await L('#emailVariant').selectOption('C'); await L('#clientChoice').selectOption('gmail'); await L('#dailyClosed').check(); await unchanged('choices on the page');
+  await L('#reportContent').selectOption('pending'); await L('#saveReportSetup').click(); await unchanged('a saved scope'); await L('#resetSetup').click(); await unchanged('no saved scope');
 });
 
 job('F23 no question without a reason', { ...plain('A'), client: 'new' }, async (first, second) => {
   const a = plain('A'), { L } = first;
   await first.load(); await first.contract('CN-EXAMPLE-A');
-  await first.save({ greetingInput: 'Dear team,' }); await first.save({ toInput: 'new@example.com', ccInput: '' }); await first.save({});
-  ok([await first.asked(), await first.eml()], [0, ['new@example.com', '', a.bcc, 'Dear team,']], 'F23: one window at work');
+  await first.save({ greetingInput: 'Dear team,' }); await first.save({ toInput: 'new@example.com' }); await first.save({});
+  ok([await first.asked(), await first.eml()], [0, ['new@example.com', a.cc, a.bcc, 'Dear team,']], 'F23: one window at work');
   // The same recipients, written in another way, and other changes.
   await second.save({ toInput: ' NEW@example.com ; ', bccInput: `${a.bcc};`, subjectInput: 'Another subject {date}' }); await first.informed(second);
   await first.save({ greetingInput: 'Dear all,' });
