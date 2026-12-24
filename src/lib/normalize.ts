@@ -54,8 +54,7 @@ function supportGroupTeam(value: unknown): Team | null {
 }
 
 export function inferTeamMappingFromTickets(tickets: Ticket[], recentDays = 90): TeamMapping {
-  const dated = tickets.map((ticket) => ticket.createdDate?.getTime() ?? 0).filter((value) => value > 0)
-  const latest = dated.length ? Math.max(...dated) : 0
+  const latest = tickets.reduce((last, ticket) => Math.max(last, ticket.createdDate?.getTime() ?? 0), 0)
   const cutoff = latest ? latest - recentDays * 86400000 : 0
   const counts = new Map<string, { display: string; teams: Record<Team, number> }>()
 
@@ -111,9 +110,11 @@ export function normalizeStatus(status: unknown, mappings: AppConfig['statuses']
 
 // A keyword is a whole word or phrase: "schedule" is not found in "schedules" (B36). Punctuation counts as a space.
 const wordsOf = (value: string): string => ` ${normalizeText(value.replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))} `
+const prepared = new WeakMap<string[], string[]>() // each list once, not again for every ticket
 const matchesAny = (text: string, keywords: string[]): boolean => {
   const words = wordsOf(text)
-  return keywords.some((keyword) => wordsOf(keyword).trim() !== '' && words.includes(wordsOf(keyword)))
+  if (!prepared.has(keywords)) prepared.set(keywords, keywords.map(wordsOf).filter((keyword) => keyword.trim() !== ''))
+  return prepared.get(keywords)!.some((keyword) => words.includes(keyword))
 }
 
 const KIND_BY_PREFIX: Record<string, TicketKind> = {

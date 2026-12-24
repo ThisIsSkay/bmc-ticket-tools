@@ -12,7 +12,7 @@ import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet
 import { buildValidation, engineersWithoutTickets, hasActivityOn, unreadableDates } from './lib/report'
 import { dateReading, normalizeRows, validateTeamMapping } from './lib/normalize'
 import { columnLabels, defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
-import { hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, rememberColumn, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
+import { hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, rememberColumn, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme, settingsUnsaved } from './lib/storage'
 import { formatDateKey, formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
 import type { AppConfig, ColumnKey, ColumnMapping, FeedbackValues, Filters, ParsedWorkbook, RawRow } from './types'
 import type { AppTheme } from './lib/storage'
@@ -261,8 +261,10 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     if (settings.feedback) setFeedback({ ...feedback, ...settings.feedback })
   }
 
+  // Looked at again every second, with the clock. Shown on every screen, because a change can be made on any of them.
+  const notSaved = settingsUnsaved() ? 'Your browser could not save the last change, because its storage is full or blocked. It counts only until this page is closed. To keep your settings, export them in Configuration.' : ''
   // Shown above the report wherever it can be read or exported. Without a report they say why, on the screen shown instead.
-  const notices = useMemo(() => {
+  const reportNotices = useMemo(() => {
     if (!hasData) return []
     if (blockedBy === 'columns') return [`The report needs a column for: ${requiredColumnKeys.filter((key) => !columnMapping[key]).map((key) => columnLabels[key]).join(', ')}. Choose it below.`]
     if (blockedBy === 'teams') return [`The report needs each engineer in one team. In more than one: ${teamMappingErrors.join(', ')}. Remove the name where it does not belong.`]
@@ -279,6 +281,8 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       absent.length ? `No tickets in this file for: ${absent.slice(0, 10).join(', ')}${absent.length > 10 ? ` and ${absent.length - 10} more` : ''}. If a name changed in BMC, update it in Engineer Selection.` : '',
     ].filter(Boolean)
   }, [hasData, blockedBy, rows, columnMapping, tickets, config.teams, teamMappingErrors, failed, fileName, selectedSheet, sheetNote, today])
+  const notices = [notSaved, ...reportNotices].filter(Boolean)
+  const noticesHere = screen === 'dashboard' || screen === 'details' || screen === blockedBy ? notices : notSaved ? [notSaved] : []
   const allColumnsMapped = hasData && Object.values(columnMapping).every((value) => Boolean(value))
   const teamNeedsAttention = hasData && (teamMappingErrors.length > 0 || validation.unclassifiedAssignees.length > 0)
   const rulesNeedAttention = hasData && (validation.unknownStatusCount > 0 || validation.unknownCategoryCount > 0)
@@ -376,9 +380,9 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
         </div>
 
         <main className="app-content">
-          {(screen === 'dashboard' || screen === 'details' || screen === blockedBy) && notices.length > 0 && (
+          {noticesHere.length > 0 && (
             <div className="mb-4 space-y-2" role="status">
-              {notices.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
+              {noticesHere.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
             </div>
           )}
           {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} error={error} onFile={(file) => void openFile(file)} onSheet={selectWorksheet} onContinue={() => setScreen(hasSavedWorkflowSetup() ? 'dashboard' : 'columns')} onSample={() => void loadSample(false)} />}

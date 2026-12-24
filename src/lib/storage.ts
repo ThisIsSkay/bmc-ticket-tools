@@ -20,11 +20,16 @@ const KEYS = {
 // settings) or full: every tool on this site shares one quota, and the email
 // tool stores signature images and a logo there. The report keeps working for
 // this visit; the settings are simply not remembered.
+const unsaved = new Set<string>()
+/** True while the last change of a setting could not be saved, so that the page can say so. */
+export const settingsUnsaved = (): boolean => unsaved.size > 0
 function writeItem(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value)
+    unsaved.delete(key)
     return true
   } catch (error) {
+    unsaved.add(key)
     console.warn(`Could not save ${key} to browser storage`, error)
     return false
   }
@@ -112,6 +117,7 @@ export function saveColumnMapping(mapping: ColumnMapping): boolean {
 
 /** Column names a person picked where detection found nothing or something else. autoDetectColumns says where they count. */
 export function loadColumnChoices(): ColumnChoices {
+  if (choicesOfThisVisit) return choicesOfThisVisit
   const raw = readUnknown(KEYS.choices)
   if (raw && typeof raw === 'object') return raw as ColumnChoices
   // Older versions saved every detected column too, right or wrong. Trust only a name that detection
@@ -122,8 +128,12 @@ export function columnsPickedByHand(mapping: ColumnMapping): Partial<ColumnMappi
   return Object.fromEntries(Object.entries(mapping).filter(([key, name]) => typeof name === 'string' && name
     && !columnSynonyms[key as keyof ColumnMapping]?.some((known) => headingKey(name).includes(headingKey(known)))))
 }
+// Choices are read again for every file, so what could not be saved is kept here until the page is closed.
+let choicesOfThisVisit: ColumnChoices | null = null
 export function saveColumnChoices(choices: ColumnChoices): boolean {
-  return writeItem(KEYS.choices, JSON.stringify(choices))
+  const saved = writeItem(KEYS.choices, JSON.stringify(choices))
+  choicesOfThisVisit = saved ? null : choices
+  return saved
 }
 /**
  * Called when a person picks a column, never on import (B03). offered: what detection finds for it in this file.

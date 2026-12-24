@@ -55,7 +55,7 @@ export function ConfigScreen({
       </div>
       <div className="panel p-5">
         <h3 className="mb-3 font-bold">Bundled starter files</h3>
-        <div className="flex gap-3 text-sm"><a className="btn-secondary" href="default-team-mapping.json" download>Default team mapping JSON</a><a className="btn-secondary" href="default-rules.json" download>Default rules JSON</a><a className="btn-secondary" href="sample-bmc-export.xlsx" download>Sample BMC workbook</a></div>
+        <div className="flex gap-3 text-sm"><a className="btn-secondary" href={`${import.meta.env.BASE_URL}default-team-mapping.json`} download>Default team mapping JSON</a><a className="btn-secondary" href={`${import.meta.env.BASE_URL}default-rules.json`} download>Default rules JSON</a><a className="btn-secondary" href={`${import.meta.env.BASE_URL}sample-bmc-export.xlsx`} download>Sample BMC workbook</a></div>
       </div>
       <div className="panel overflow-hidden">
         <div className="border-b bg-gray-50 px-4 py-3 font-bold">Current configuration preview</div>

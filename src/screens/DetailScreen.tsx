@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Filters, RawRow, Ticket } from '../types'
+import { cellText } from '../lib/clock'
 import { filterTickets } from '../lib/report'
 
 const PAGE_SIZE = 50
@@ -19,8 +20,8 @@ export function DetailScreen({ tickets, filters, rawHeaders }: { tickets: Ticket
         <table className="min-w-max border-collapse text-xs">
           <thead className="sticky top-0 z-10 bg-gray-900 text-white"><tr>{['Row','Duplicate','Team','Report Status','Category','Ticket ID','Assigned To','Created','Closed', ...rawHeaders].map((header) => <th key={header} className="whitespace-nowrap border border-gray-700 px-3 py-2 text-left">{header}</th>)}</tr></thead>
           <tbody>{shown.map((ticket) => <tr key={`${ticket.sourceIndex}-${ticket.id}`} className={ticket.duplicateId ? 'bg-amber-50' : 'bg-white'}>
-            <td className="border px-3 py-2">{ticket.sourceIndex + 2}</td><td className="border px-3 py-2 font-bold">{ticket.duplicateId ? 'Yes' : 'No'}</td><td className="border px-3 py-2">{ticket.team}</td><td className="border px-3 py-2">{ticket.reportStatus}</td><td className="border px-3 py-2">{ticket.category}</td><td className="border px-3 py-2 font-semibold">{ticket.id}</td><td className="border px-3 py-2">{ticket.assignedTo || '(blank)'}</td><td className="border px-3 py-2">{ticket.createdDate?.toLocaleString() ?? 'Invalid / blank'}</td><td className="border px-3 py-2">{ticket.closedDate?.toLocaleString() ?? ''}</td>
-            {rawHeaders.map((header) => <td key={header} className="max-w-72 truncate border px-3 py-2" title={String((ticket.raw as RawRow)[header] ?? '')}>{String((ticket.raw as RawRow)[header] ?? '')}</td>)}
+            <td className="border px-3 py-2">{ticket.sourceIndex + 2}</td><td className="border px-3 py-2 font-bold">{ticket.duplicateId ? 'Yes' : 'No'}</td><td className="border px-3 py-2">{ticket.team}</td><td className="border px-3 py-2">{ticket.reportStatus}</td><td className="border px-3 py-2">{ticket.category}</td><td className="border px-3 py-2 font-semibold">{ticket.id}</td><td className="border px-3 py-2">{ticket.assignedTo || '(blank)'}</td><td className="border px-3 py-2">{ticket.createdDate ? cellText(ticket.createdDate) : 'Invalid / blank'}</td><td className="border px-3 py-2">{cellText(ticket.closedDate)}</td>
+            {rawHeaders.map((header) => <td key={header} className="max-w-72 truncate border px-3 py-2" title={cellText((ticket.raw as RawRow)[header])}>{cellText((ticket.raw as RawRow)[header])}</td>)}
           </tr>)}</tbody>
         </table>
       </div>

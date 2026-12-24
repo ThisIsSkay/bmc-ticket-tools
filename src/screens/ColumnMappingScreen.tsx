@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { columnLabels, requiredColumnKeys } from '../config/defaults'
+import { cellText } from '../lib/clock'
 import type { ColumnKey, ColumnMapping, RawRow } from '../types'
 
 export function ColumnMappingScreen({
@@ -54,7 +55,7 @@ export function ColumnMappingScreen({
         <div className="max-h-80 overflow-auto">
           <table className="min-w-full border-collapse text-xs">
             <thead className="sticky top-0 bg-gray-900 text-white"><tr>{headers.map((header) => <th className="whitespace-nowrap border border-gray-700 px-3 py-2 text-left" key={header}>{header}</th>)}</tr></thead>
-            <tbody>{preview.map((row, index) => <tr key={index}>{headers.map((header) => <td className="max-w-72 truncate border border-gray-200 px-3 py-2" key={header} title={String(row[header] ?? '')}>{String(row[header] ?? '')}</td>)}</tr>)}</tbody>
+            <tbody>{preview.map((row, index) => <tr key={index}>{headers.map((header) => <td className="max-w-72 truncate border border-gray-200 px-3 py-2" key={header} title={cellText(row[header])}>{cellText(row[header])}</td>)}</tr>)}</tbody>
           </table>
         </div>
       </div>

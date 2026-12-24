@@ -7,7 +7,7 @@ import { aggregateTickets, closedOnReportDateTickets, outOfScopeByGroup, reportP
 import { copyReportToClipboard, printReport, saveReportAsJpeg, saveReportAsPng } from '../lib/export'
 import { ReportCanvas } from '../components/ReportCanvas'
 import { defaultFilters } from '../config/defaults'
-import { localDateKey } from '../lib/clock'
+import { cellText, localDateKey } from '../lib/clock'
 
 export function DashboardScreen({
   tickets,
@@ -89,13 +89,16 @@ export function DashboardScreen({
     if (!reportRef.current) return
     // B14: the image shows the time it is made, not when the page was opened.
     flushSync(() => { setBusy(name); setMessage(''); setGeneratedAt(new Date()) })
-    try { await fn(reportRef.current); setMessage(`${name} completed.`) }
+    const exported = version.current
+    try { await fn(reportRef.current); setMessage(`${name} completed.${version.current === exported ? '' : ' The report has changed since, so do it again for the new figures.'}`) }
     catch (error) { setMessage(error instanceof Error ? error.message : `${name} failed.`) }
     finally { setBusy('') }
   }
 
-  // A new file: new time, and no message about the image made from the one before.
-  useEffect(() => { setGeneratedAt(new Date()); setMessage('') }, [tickets])
+  useEffect(() => { setGeneratedAt(new Date()) }, [tickets]) // a new file: new time
+  // The message is about the image made from the report as it was. filters holds the day as well.
+  const version = useRef(0)
+  useEffect(() => { version.current += 1; setMessage('') }, [tickets, filters, feedback])
 
   const resetFilters = () => onFilters({ ...defaultFilters, reportDate })
 
@@ -188,7 +191,7 @@ export function DashboardScreen({
                       <td>{ticket.assignedTo || '(blank)'}</td>
                       <td>{ticket.category}</td>
                       <td>{ticket.rawStatus || '(blank)'}</td>
-                      <td className="whitespace-nowrap">{ticket.closedDate ? ticket.closedDate.toLocaleString() : '—'}</td>
+                      <td className="whitespace-nowrap">{ticket.closedDate ? cellText(ticket.closedDate) : '—'}</td>
                       <td>{ticket.summary || '—'}</td>
                     </tr>
                   ))}</tbody>

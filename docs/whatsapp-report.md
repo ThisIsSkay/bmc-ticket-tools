@@ -179,7 +179,8 @@ The report canvas is the only DOM section captured. Buttons, filters, browser co
 - Missing required columns block processing.
 - Invalid dates are flagged.
 - A notice above the report says when the export has no ticket submitted or resolved today, when selected engineers have no ticket in the file, when dates can be read two ways, and how many tickets of the three teams have no readable Submit Date or, if completed, no readable Resolved Date: these miss in New and Closed on every day.
-- The four export buttons are off while a new file is being read.
+- The four export buttons are off while a new file is being read. The message that an export is completed goes away when the report changes.
+- When the browser cannot save a setting, because its storage is full or blocked, a notice on every screen says so: the change counts until the page is closed.
 - Filters clear with each new file, and the feedback numbers start at 0 each day.
 - Blank Assigned Engineer values remain unclassified.
 - Duplicate engineer aliases across teams block the report until resolved.
