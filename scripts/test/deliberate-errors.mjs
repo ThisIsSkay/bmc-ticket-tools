@@ -171,6 +171,9 @@ breaks('E28', 'email', 'Email .eml: Bcc people are in the draft', 'prototype/dai
 breaks('E29', 'email', 'Email Outlook link: Bcc people stay hidden', 'prototype/daily-email/lib/mail.mjs', `(bcc?'bcc='+bcc+'&':'')`, `(bcc?'cc='+bcc+'&':'')`);
 breaks('E30', 'browser:email-scope', 'The preview names the recipients (Cc)', EMAIL, `text('previewCc',state.settings.cc||'—');`, `text('previewCc','—');`);
 breaks('E58', 'browser:email-windows', 'recipients that another window saved are used only after a question', EMAIL, "if(await askScope(question,'saved'))saveForm(question);return;", '');
+breaks('E59', 'browser:email-interface', 'Email settings: selecting text to beyond the edge does not close the window', EMAIL, 'if(onLayer(e)&&outside)closeSettings();', 'if(onLayer(e))closeSettings();');
+breaks('E63', 'browser:email-interface', 'Email: an emptied report date keeps the last report', EMAIL, "reportDate:$('dateInput').value||state.date,", "reportDate:$('dateInput').value,");
+breaks('E64', 'browser:email-interface', 'Email: a message stays as long as it takes to read it', EMAIL, 'Math.max(ms,msg.split(/\\s+/).length/3*1000)', 'ms');
 breaks('E31', 'browser:delivery', 'a recipient list too long for the Outlook link is said', EMAIL, `toast((m.recipientsInUrl?'Report copied. A new`, `toast((true?'Report copied. A new`);
 breaks('E32', 'browser:outstanding', 'the .eml has the subject of the preview (outstanding, monthly)', EMAIL, 'eml=renderEml(html,deliverySettings(),deliveryDate());', 'eml=renderEml(html,state.settings,deliveryDate());');
 breaks('E33', 'browser:unified', 'Outlook opens with the subject of the preview (outstanding, monthly)', EMAIL, 'const m=mailtoUrl(deliverySettings(),deliveryDate()),', 'const m=mailtoUrl(state.settings,deliveryDate()),');

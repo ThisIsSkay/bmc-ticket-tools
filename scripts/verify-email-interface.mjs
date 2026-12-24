@@ -277,6 +277,8 @@ job('F19 messages stay long enough to read', async ({ page, L, F, load }) => {
     await page.clock.runFor(12_000); ok(await toast.isVisible(), false, `F19 ${what}: and gone in the end`);
   };
   await L('#openOutlook').click(); await L('#scopeOk').click(); await toast.getByText('press Ctrl+V').waitFor(); await lasts('what to do in Outlook', 15);
+  await F().evaluate(() => { navigator.clipboard.write = undefined; });
+  await L('#openOutlook').click(); await L('#scopeOk').click(); await toast.getByText('Only plain text was copied').waitFor(); await lasts('what to do when only plain text was copied', 15);
   await L('#settingsBtn').click(); await L('#saveSettings').click(); await toast.getByText('Settings saved').waitFor(); await lasts('a short message', 4);
   await L('#contractSelection').click(); await L('#allContracts').uncheck(); await L('#copyHtml').click(); await toast.getByText('No contract').waitFor(); await lasts('why nothing was exported', 4);
 });
