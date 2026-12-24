@@ -75,8 +75,8 @@
   </main>
   <footer>Reference project: <a href="https://github.com/ThisIsSkay/bmc-ticket-tools" target="_blank" rel="noopener">bmc-ticket-tools</a> · Pilot implementation · No external API or account credentials</footer>
 </div>
-<div id="modal" class="modal" hidden>
- <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<dialog id="modal" class="modal" aria-labelledby="modalTitle">
+ <div class="modal-card">
   <div class="modal-head"><div><h2 id="modalTitle">Email setup</h2><p>Saved to this browser only; no account credentials required.</p></div><button id="modalClose" class="icon-btn" aria-label="Close settings">×</button></div>
   <div class="modal-body">
    <div class="grid-two"><label>To addresses <small>(semicolon-separated)</small><textarea id="toInput" rows="2" placeholder="recipient@example.com"></textarea></label><label>CC addresses<small>(semicolon-separated)</small><textarea id="ccInput" rows="2" placeholder="manager@example.com"></textarea></label></div>
@@ -113,7 +113,7 @@
   </div>
   <div class="modal-footer"><span id="settingsStatus" class="muted">Signatures and the header logo are saved at once. Everything else is saved with Save settings.</span><button id="saveSettings" class="btn primary">Save settings</button></div>
  </div>
-</div>
+</dialog>
 <dialog id="scopeDialog" class="scope-dialog" aria-labelledby="scopeTitle" aria-describedby="scopeText">
  <h2 id="scopeTitle">Check the customer scope before exporting.</h2>
  <p id="scopeText"></p>

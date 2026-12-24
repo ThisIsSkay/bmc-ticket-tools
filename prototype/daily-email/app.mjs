@@ -53,7 +53,7 @@ function otherWindowNotice(){
 }
 /** Another window saved: open Email settings show it, except what is being edited here. */
 function otherWindowSaved(){
- otherWindowNotice();if($('modal').hidden)return;
+ otherWindowNotice();if(!$('modal').open)return;
  if(profileShown()!==profileStart)syncProfile();
  const editing=()=>JSON.stringify(box.signatures.find(p=>p.id===editingProfileId)),was=editing(),logo=box.headerLogo,last=readBox();
  box=mergeSettings(last,boxStart,box);boxStart=structuredClone(last);
@@ -62,9 +62,11 @@ function otherWindowSaved(){
 const signaturePersistence=createDebouncedSaver(()=>saveBox(box),400);
 function text(id,value){$(id).textContent=String(value??'');}
 function h(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/** The open settings window covers everything outside it, so messages are shown inside it then (F12). */
+function placeToast(){const place=$('modal').open?$('modal'):document.body;if($('toast').parentElement!==place)place.append($('toast'));}
 /** A message stays its full time: a later one is added below it, so that a cancelled export is never missed (F11). */
 function toast(msg,ms=4000){
- const list=$('toast'),line=document.createElement('div');line.textContent=msg;
+ placeToast();const list=$('toast'),line=document.createElement('div');line.textContent=msg;
  for(const same of [...list.children])if(same.textContent===msg)same.remove();
  list.append(line);list.classList.add('show');setTimeout(()=>{line.remove();list.classList.toggle('show',list.childElementCount>0);},ms);
 }
@@ -89,7 +91,7 @@ function fillForm(){
  for(const [id,value] of values)if(!(id in formStart)||$(id).value===formStart[id]){$(id).value=value;formStart[id]=$(id).value;}
  text('settingsStatus',$('otherWindowNotice').hidden?'Signatures and the header logo are saved at once. Everything else is saved with Save settings.':'Another window saved these settings. Press Save settings to use them here.');
 }
-function saveLocalSettings(){const candidate={...box,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};if(!saveBox(candidate,Object.fromEntries(SHARED.map(key=>[key,candidate[key]]))))return;signaturePersistence.cancel();updateSignatureSelector();refreshReport();$('modal').hidden=true;toast('Settings saved to this browser.');}
+function saveLocalSettings(){const candidate={...box,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};if(!saveBox(candidate,Object.fromEntries(SHARED.map(key=>[key,candidate[key]]))))return;signaturePersistence.cancel();updateSignatureSelector();refreshReport();$('modal').close();toast('Settings saved to this browser.');}
 let editingProfileId='';
 function profileOptions(keepEditor=false){
  const list=$('profileList');
@@ -175,7 +177,7 @@ function updateLogoPanel(message='',error=false){
 const NOT_REPLACED='Not saved: browser storage is full or unavailable. Previous logo and saved settings were kept.';
 function commitSettings(candidate,options){try{writeSettings(candidate,options);return true;}catch{updateLogoPanel(NOT_REPLACED,true);toast(NOT_SAVED);return false;}}
 function saveLogo(logo){const done=saveBox({...box,...logo},logo);if(!done)updateLogoPanel(NOT_REPLACED,true);return done;}
-function showModal(){otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();$('modal').hidden=false;}
+function showModal(){otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();if(!$('modal').open)$('modal').showModal();placeToast();}
 // B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
 function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
 function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);
@@ -395,8 +397,12 @@ function init(){
  $('downloadWorkbook').addEventListener('click',async()=>{try{if(!await confirmScope())return;fileDownload(workbookBytes(),exportBase()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){toast(e.message)}});
  $('headerLogo').addEventListener('change',async event=>{const input=event.target,file=input.files[0];if(!file)return;input.disabled=true;$('clearHeaderLogo').disabled=true;$('importSettings').disabled=true;updateLogoPanel('Processing image…');try{const logo={headerLogo:await readHeaderLogo(file),headerLogoName:file.name};if(saveLogo(logo)){updateLogoPanel('Logo saved. It appears at the top of every report email.');refreshReport();}}catch(e){updateLogoPanel(e.message,true);}finally{input.value='';input.disabled=false;$('clearHeaderLogo').disabled=false;$('importSettings').disabled=false;}});
  $('clearHeaderLogo').addEventListener('click',()=>{if(saveLogo({headerLogo:'',headerLogoName:''})){updateLogoPanel('Header logo removed.');refreshReport();}});$('dateInput').value=dateDefault();$('clientChoice').value=state.settings.client||'classic';$('emailVariant').value=normalizeVariant(state.settings.emailVariant);syncReportControls();updateSignatureSelector();updateClientNotes();
- $('settingsBtn').addEventListener('click',showModal);$('modalClose').addEventListener('click',()=>{signaturePersistence.flush();$('modal').hidden=true});
- $('modal').addEventListener('click',e=>{if(e.target===$('modal')){signaturePersistence.flush();$('modal').hidden=true;}});
+ $('settingsBtn').addEventListener('click',showModal);$('modalClose').addEventListener('click',()=>$('modal').close());
+ $('modal').addEventListener('close',()=>{signaturePersistence.flush();placeToast();}); // every way of closing, also Escape
+ // F3: a click outside closes the window only when it was pressed and released there, not at the end of selecting text.
+ let outside=false;const onLayer=e=>e.target===$('modal');
+ $('modal').addEventListener('pointerdown',e=>{outside=onLayer(e);});$('modal').addEventListener('pointerup',e=>{outside=outside&&onLayer(e);});
+ $('modal').addEventListener('click',e=>{if(onLayer(e)&&outside)$('modal').close();});
  window.addEventListener('storage',event=>{if(event.key===CONFIG_KEY)otherWindowSaved();});
  window.addEventListener('pagehide',()=>signaturePersistence.flush());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();else{otherWindowSaved();followToday();}}); // a sleeping tab may have missed both
