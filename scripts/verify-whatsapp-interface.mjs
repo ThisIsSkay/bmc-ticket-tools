@@ -293,6 +293,8 @@ job('the control in use is not hidden under the fixed bars', BOTH, async ({ page
     if (panel) await L('.review-pill').click();
     for (const screen of ['Column Mapping', 'Engineer Selection', 'Rules', 'Dashboard']) {
       await menu(screen);
+      // Without its charts, which come a moment later, the whole report is a Tab stop, and it is taller than the window.
+      if (screen === 'Dashboard') await L('.report-canvas svg[tabindex]').nth(1).waitFor();
       await page.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); [...document.querySelectorAll('.app-content :is(button:enabled, select, summary)')].at(-1).focus(); });
       const hidden = [];
       for (let i = 0; i < 45; i += 1) {
