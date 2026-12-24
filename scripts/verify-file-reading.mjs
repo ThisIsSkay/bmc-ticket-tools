@@ -65,7 +65,9 @@ job('B06 B18 one file in three tabs', ['app'], async ({ open }) => {
   const settled = (marks) => page.waitForFunction((want) => [...document.querySelectorAll('.tool-tab-badge')].map((b) => b.textContent).join('') === want, marks);
   const status = page.locator('.shared-file-status');
   await settled('✓✓✓');
-  ok(await badges(), Array(3).fill('✓ fictional.xlsx · 20 rows'), 'every tab reads all 20 tickets');
+  // The Survey names the sheet, because Small has ticket columns too (release review of 2026-12-24, finding 5).
+  const read = '✓ fictional.xlsx · 20 rows';
+  ok(await badges(), [read, read, `${read} from sheet “Tickets”. “Small” (1 row) also has ticket columns; choose the sheet in File settings and columns.`], 'every tab reads all 20 tickets');
   match(await status.innerText(), /^Loaded in all three tabs/, 'and the bar says so');
   const survey = page.frameLocator('iframe[title="Customer Survey"]');
   await page.locator('.tool-tab', { hasText: 'Customer Survey' }).click();
