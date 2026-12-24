@@ -197,7 +197,7 @@ export function TeamMappingScreen({
 
       <details className="panel p-4">
         <summary className="cursor-pointer font-bold">Advanced: edit aliases / spelling variations</summary>
-        <p className="mt-2 text-xs text-gray-500">One name or alias per line. Matching ignores case and leading/trailing spaces.</p>
+        <p className="mt-2 text-xs text-gray-500">One name or alias per line; a comma is part of the name. Matching ignores case and leading/trailing spaces.</p>
         <div className="mt-4 grid grid-cols-3 gap-4">
           {TEAMS.map((team) => <div key={team}><label className="label" htmlFor={`aliases-${team}`}>{team} aliases</label><ListField id={`aliases-${team}`} className="field h-44 resize-y font-mono text-xs" value={config.teams[team]} onCommit={(value) => setTeam(team, value)} /></div>)}
         </div>
