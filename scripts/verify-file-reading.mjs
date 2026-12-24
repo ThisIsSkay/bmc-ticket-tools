@@ -204,6 +204,19 @@ job('CSV files of other programs', BOTH, async ({ open }) => {
   ok([...a.errors, ...b.errors], [], 'page errors');
 });
 
+job('WhatsApp names tickets whose date cannot be read', BOTH, async ({ open }) => {
+  const { L, whatsapp, counts, notices, errors } = await open('whatsapp');
+  await whatsapp(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22'), ticket('INC900000002', 'Closed', '2026-12-01', 'soon'), ticket('INC900000003', 'Resolved', '2026-12-01'), ticket('INC900000004', 'Assigned', '30/02/2026')));
+  await L('.excel-pending-table').waitFor();
+  ok((await counts()).slice(1, 3), [1, 1], 'one of the three completed tickets can be counted');
+  match(await notices(), /2 completed tickets have no readable Resolved Date, so they are not in any Closed figure\./, 'the others are named');
+  match(await notices(), /1 ticket has no readable Submit Date, so it is not in any New figure\./, 'and so is one that cannot be New');
+  await whatsapp(csv(HEAD, ...tickets(3)));
+  await L('.excel-pending-table').waitFor();
+  noMatch(await notices(), /readable/, 'nothing to say when all dates can be read');
+  ok(errors, [], 'page errors');
+});
+
 job('B31 a repeated heading in WhatsApp', BOTH, async ({ open }) => {
   const { L, whatsapp, errors } = await open('whatsapp');
   await whatsapp(csv([...HEAD, 'Status'], [...ticket('INC900000001'), 'Closed']));

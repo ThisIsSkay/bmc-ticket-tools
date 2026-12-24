@@ -160,6 +160,19 @@ describe('B16 and yesterday’s export', () => {
   })
 })
 
+it('tickets of the three teams that miss in a figure because a date cannot be read are counted once', () => {
+  const dates = (rows: RawRow[], config = withTeams()) => report.unreadableDates(normalizeRows(rows, { ...columns, createdDate: 'created' }, config))
+  const open = (id: string, extra: RawRow = {}) => row(id, 'Pending', '', extra)
+  expect(dates([row('INC900000001', 'Resolved'), row('INC900000002', 'Closed', 'soon'), row('INC900000003', 'Resolved', TODAY), open('INC900000004')])).toEqual({ created: 0, closed: 2 })
+  expect(dates([open('INC900000001', { created: '' }), open('INC900000002', { created: '30/02/2026' }), row('INC900000003', 'Resolved', TODAY, { created: 'soon' })])).toEqual({ created: 3, closed: 0 })
+  // Only the row that counts: the newest of a repeated ticket.
+  expect(dates([row('INC900000001', 'Resolved'), row('inc900000001', 'Resolved', TODAY)])).toEqual({ created: 0, closed: 0 })
+  expect(dates([row('INC900000001', 'Resolved', TODAY), row('inc900000001', 'Resolved')])).toEqual({ created: 0, closed: 1 })
+  // Others cannot miss in the report: another team, and cancelled tickets, which are never New.
+  expect(dates([row('INC900000001', 'Resolved', '', { who: 'Pat Example', created: '' }), row('INC900000002', 'Cancelled', '', { created: '' })])).toEqual({ created: 0, closed: 0 })
+  expect(dates([row('INC900000001', 'Completed')], withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['completed'] } }))).toEqual({ created: 0, closed: 1 })
+})
+
 describe('B11 imported files are checked first', async () => {
   const load = () => import('../lib/configImport')
   const current = withTeams({ statuses: { ...defaultConfig.statuses, Pending: ['pending', 'awaiting vendor'] } })
