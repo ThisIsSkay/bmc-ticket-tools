@@ -47,13 +47,15 @@ test('closed/resolved list and turning the created list off',()=>{
  const html=renderEmail(report,{...base,dailySections:{created:false,closed:true,pending:false}},filters,'A');
  assert.match(html,new RegExp(`Tickets closed/resolved on 2026-11-10 \\(${report.counts.closed}\\)`));
  assert.doesNotMatch(html,/Tickets created on/);assert.doesNotMatch(html,/Outstanding tickets \(/);
+ // The list holds the closed tickets, not the created ones: INC002 was submitted a day earlier, INC001 is open.
+ assert.match(html,/INC002/);assert.match(html,/SRV003/);assert.doesNotMatch(html,/INC001/);
  assert.match(html,/Summary by assigned group/,'counts and summaries are always there');
  const none=renderEmail(report,{...base,dailySections:{created:false,closed:false,pending:false}},filters,'B');
  assert.doesNotMatch(none,/Tickets created on|Tickets closed\/resolved on|Outstanding tickets \(/);
 });
 test('plain text carries the same lists',()=>{
  const text=renderPlainText(report,{...base,dailySections:{created:true,closed:true,pending:true}},filters);
- assert.match(text,/Tickets closed\/resolved on 2026-11-10 \(2\)/);
+ assert.match(text,/Tickets closed\/resolved on 2026-11-10 \(2\)\n1\. INC002 .*\n2\. SRV003 /);
  assert.match(text,/Outstanding tickets \(3\)\nTicket ID \| Type \| Summary \| Assigned group \| Engineer \| Status \/ Priority \| Submitted\n1\. INC001/);
  assert.match(text,/Pending · Priority: High/);assert.match(text,/VPN <slow> & "drops"/,'plain text keeps the text as typed, quotation marks included (B25)');assert.doesNotMatch(text,/&lt;|<td|<p/);
 });

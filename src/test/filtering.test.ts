@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultColumnMapping, defaultConfig, defaultFilters } from '../config/defaults'
 import { normalizeRows } from '../lib/normalize'
-import { filterTickets } from '../lib/report'
+import { filterTickets, reportTickets } from '../lib/report'
 import type { AppConfig, ColumnMapping } from '../types'
 
 const mapping: ColumnMapping = { ...defaultColumnMapping, ticketId: 'ID', assignedTo: 'Engineer', status: 'Status', ticketType: 'Type', summary: 'Summary', createdDate: 'Created' }
@@ -20,5 +20,13 @@ describe('filtering', () => {
     expect(filterTickets(tickets, { ...defaultFilters, reportDate: '2026-09-09', category: 'Incident' })).toHaveLength(1)
     expect(filterTickets(tickets, { ...defaultFilters, reportDate: '2026-09-09', assignee: 'Alex Example' })).toHaveLength(1)
     expect(filterTickets(tickets, { ...defaultFilters, reportDate: '2026-09-09', search: 'firewall' })[0].id).toBe('SRV00000C')
+  })
+  it('“Created to” includes the whole day, and the report keeps tickets resolved on the report date', () => {
+    const rows = normalizeRows([
+      { ID: 'INC00000D', Engineer: 'Alex Example', Status: 'Pending', Type: 'Incident', Summary: 'Late in the day', Created: '2026-09-09 15:30' },
+      { ID: 'INC00000E', Engineer: 'Alex Example', Status: 'Resolved', Type: 'Incident', Summary: 'Old, resolved today', Created: '2026-08-01', Closed: '2026-09-10' },
+    ], { ...mapping, closedDate: 'Closed' }, config)
+    const filters = { ...defaultFilters, reportDate: '2026-09-10', startDate: '2026-09-09', endDate: '2026-09-09' }
+    expect(reportTickets(rows, filters).map((t) => t.id)).toEqual(['INC00000D', 'INC00000E'])
   })
 })

@@ -23,6 +23,7 @@ describe('team classification', () => {
   it('detects aliases placed in multiple teams', () => {
     const mapping = { ...teams, Network: [...teams.Network, 'Alex Example'] }
     expect(validateTeamMapping(mapping)).toContain('Alex Example')
+    expect(validateTeamMapping({ ...teams, Network: ['  ALEX example '] })).toEqual(['ALEX example'])
   })
 
   it('suggests engineers from their dominant recent BMC Assigned Group', () => {
@@ -50,6 +51,8 @@ describe('category categorization', () => {
     expect(categorizeTicket('Service Request', 'Service Request', 'Request: Onboarding - Onboard new joiner', defaultConfig.categories)).toBe('Onboarding')
     expect(categorizeTicket('Service Request', 'Forward Schedule / Preventive Maintenance', 'Cuppage maintenance', defaultConfig.categories)).toBe('Schedule')
     expect(categorizeTicket('Incident', 'Incident', 'Printer issue', defaultConfig.categories)).toBe('Incident')
+    expect(categorizeTicket('Service Request', 'Preventive Maintenance', 'Quarterly check', defaultConfig.categories)).toBe('Schedule')
+    expect(categorizeTicket('Service Request', 'Service Request', 'Offboarding of Pat, onboarding of Sam', defaultConfig.categories)).toBe('Onboarding')
   })
 })
 
@@ -58,5 +61,6 @@ describe('status normalization', () => {
     expect(normalizeStatus('  RESOLVED ', defaultConfig.statuses)).toBe('Closed')
     expect(normalizeStatus('Pending', defaultConfig.statuses)).toBe('Pending')
     expect(normalizeStatus('Vendor Queue', defaultConfig.statuses)).toBe('Other')
+    expect(normalizeStatus('Canceled', { ...defaultConfig.statuses, Cancelled: ['cancelled'] })).toBe('Cancelled')
   })
 })

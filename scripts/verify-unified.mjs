@@ -371,6 +371,7 @@ try {
     assert.match(await em.locator('#importInfo').innerText(), /Fictional_Export_A\.xlsx · 24 rows/);
     await up.locator('.tool-tab', { hasText: 'WhatsApp Report' }).click();
     assert.match(await up.locator('.status-strip, header').first().innerText(), /Fictional_Export_A\.xlsx/);
+    assert.doesNotMatch(await up.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage)), /INC0009|Fictional ticket|Alex Example/, 'no ticket data in the browser storage');
     // A new file replaces the old one everywhere.
     await choose(exportFile('Fictional_Export_B.xlsx', 30));
     assert.deepEqual(await badges(), ['✓', '✓', '✓']);
@@ -420,7 +421,7 @@ try {
     assert.match(classicNote, /press Ctrl\+V/);
     assert.match(classicNote, /attach the downloaded Excel details yourself/);
     assert.doesNotMatch(classicNote, /PowerShell|\.ps1|script/i, 'no script mentioned (the .ps1 helper was removed on 2026-12-17)');
-    await clickExport((s) => em.locator(s), '#openOutlook');
+    assert.match(await clickExport((s) => em.locator(s), '#openOutlook'), /To: team@example\.com/, 'asks first, and names the recipients');
     const frame = op.frames().find((f) => f.url().includes('/daily-email/'));
     await frame.waitForFunction(() => window.__mailto.length === 1);
     const mailto = await frame.evaluate(() => window.__mailto[0]);
@@ -437,6 +438,11 @@ try {
     await op.waitForTimeout(300);
     const copied = await frame.evaluate(async () => { const items = await navigator.clipboard.read(); return (await items[0].getType('text/html')).text(); });
     assert.equal(html, copied, 'identical to Copy formatted email');
+    // The other reports have their own subject.
+    await em.locator('#reportContent').selectOption('monthly');
+    await clickExport((s) => em.locator(s), '#openOutlook');
+    await frame.waitForFunction(() => window.__mailto.length === 2);
+    assert.equal(new URLSearchParams((await frame.evaluate(() => window.__mailto[1])).split('?')[1]).get('subject'), await em.locator('#previewSubject').textContent(), 'the monthly report opens with its own subject');
     // Gmail hides it (no Outlook involved).
     await em.locator('#clientChoice').selectOption('gmail');
     assert.ok(await em.locator('#openOutlook').isHidden());
@@ -452,7 +458,7 @@ try {
       // Files whose name starts with "slow" take 1.5 s to read (CX-6); mailto launches are captured (CX-2).
       for (const method of ['arrayBuffer', 'text']) {
         const original = Blob.prototype[method];
-        Blob.prototype[method] = function () { const p = original.call(this); return String(this.name || '').startsWith('slow') ? p.then((v) => new Promise((done) => setTimeout(() => done(v), 1500))) : p; };
+        Blob.prototype[method] = function () { const p = original.call(this); if (!String(this.name || '').startsWith('slow')) return p; window.top.__slowReads = (window.top.__slowReads || 0) + 1; return p.then((v) => new Promise((done) => setTimeout(() => { window.top.__slowReads -= 1; done(v); }, 1500))); };
       }
       window.__mailto = [];
       const click = HTMLAnchorElement.prototype.click;
@@ -494,7 +500,8 @@ try {
     await pick(exportFile('slow.xlsx', 15));
     await pick(exportFile('quick.xlsx', 9));
     await settle('quick.xlsx');
-    await cp.waitForTimeout(2500); // let the slow read finish
+    // Until the slow reads have finished everywhere; Email reads the file twice, one after the other.
+    await cp.waitForFunction(() => { window.__quietSince = window.__slowReads ? 0 : window.__quietSince || performance.now(); return window.__quietSince && performance.now() - window.__quietSince > 500; });
     assert.deepEqual(await badges(), ['✓', '✓', '✓'], 'CX-6: every tab keeps the newest file');
     assert.match(await em.locator('#importInfo').innerText(), /quick\.xlsx · 9 rows/, 'CX-6: Email keeps quick.xlsx');
     assert.match(await sv.locator('#ticketInfo').innerText(), /^quick\.xlsx · 9 rows/);

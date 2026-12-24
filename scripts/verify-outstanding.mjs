@@ -43,6 +43,7 @@ try{
   for(const engineer of [false,true]){
    await page.locator('#showEngineer').setChecked(engineer);
    const markup=await html();check(markup.includes('Outstanding tickets (5)'),'Pending heading');
+   check(markup.includes({A:'#1B3A5C',B:'#0B5CAD',C:'#2E3D4F',D:'#1F5F55'}[variant]),`theme ${variant} has its own colour`);
    check(markup.includes('>Engineer</th>')===engineer,'Engineer visibility');
    check(Math.abs(await width()-800)<1,`${variant} sample width`);
    await page.evaluate(()=>{window.clipboardText=undefined;window.clipboardHtml=undefined;});
@@ -88,6 +89,7 @@ try{
  check(await page.locator('#outstandingTotal').textContent()==='3','Cleared daily date does not change outstanding totals');
  await page.locator('#settingsBtn').click();await page.locator('#pendingSubjectInput').fill('Customer outstanding');await page.locator('#pendingIntroInput').fill('Current export for review.');await page.locator('#saveSettings').click();
  check(await page.locator('#previewSubject').textContent()==='Customer outstanding','Custom pending subject');
+ await page.selectOption('#clientChoice','new');check(/^Subject: Customer outstanding\r?$/m.test((await download('#downloadEml')).content),'The .eml has the subject of the preview');await page.selectOption('#clientChoice','classic');
  await page.locator('#settingsBtn').click();const backup=await download('#exportSettings');await page.locator('#modalClose').click();
  await page.selectOption('#reportContent','daily');
  await page.locator('#settingsBtn').click();await page.locator('#importSettings').setInputFiles({name:'settings.json',mimeType:'application/json',buffer:Buffer.from(backup.content)});await page.waitForFunction(()=>document.getElementById('importSettings').value==='');await page.locator('#modalClose').click();
