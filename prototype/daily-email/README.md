@@ -123,7 +123,7 @@ Both screens should share the normalized import data and configuration. The curr
 - A completed ticket without a readable Resolved Date, or any ticket without a readable Submit Date, is in no daily figure; a notice says how many there are.
 - A daily email for a date before the newest activity in the file (any contract or group, also Last Modified Date) says **Outstanding at export**, because that count is a current snapshot.
 - The file is read by the same rules as in the other tabs: docs/whatsapp-report.md, "How the file is read".
-- If the Resolved Date column is missing, reporting is blocked rather than showing an incorrect zero.
+- A file is refused, with the reason, when a column for Ticket ID, Submit Date, Status or Resolved Date is missing, when one of these or Contract, Assigned Group or Last Modified Date appears twice, or when it has no tickets. The report that is on screen stays.
 
 **Snapshot limitation:** a reopened ticket with a current status of Pending does not count as closed on an earlier date based on its old Resolved Date. Historical throughput requires BMC lifecycle audit data. Duplicate ordering can also be wrong if export rows aren't chronological and lack a modified timestamp; audit before operational use.
 

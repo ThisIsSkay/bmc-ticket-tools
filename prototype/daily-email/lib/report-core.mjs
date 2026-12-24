@@ -25,7 +25,15 @@ export const mandatoryColumns = ['id','created','status','resolved'];
 /** Headings the report depends on that appear more than once: which column is right is not guessed (B31). */
 export function repeatedColumns(headers,mapping) {
   const clean = headers.map(x=>keyify(x));
-  return mandatoryColumns.map(key=>mapping[key]).filter(name=>name&&clean.filter(x=>x===keyify(name)).length>1);
+  return [...mandatoryColumns,'contract','group','modified'].map(key=>mapping[key]).filter(name=>name&&clean.filter(x=>x===keyify(name)).length>1);
+}
+/** Why this file cannot be reported on, or ''. Asked before it replaces the report on screen (F18). */
+export function fileProblem(headers,rows) {
+  const mapping=detectColumns(headers),names={id:'Ticket ID',created:'Submit Date',status:'Status',resolved:'Resolved Date'};
+  const missing=mandatoryColumns.filter(key=>!mapping[key]).map(key=>names[key]),repeated=repeatedColumns(headers,mapping);
+  if(missing.length)return `There is no column for ${missing.join(', ')}. Use the complete BMC export.`;
+  if(repeated.length)return `The heading ${repeated.join(', ')} appears more than once. Keep one column with that name, then load the file again.`;
+  return rows.length?'':'It has column headings but no tickets.';
 }
 const SLASH=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})(?!\d)/;
 /**

@@ -3,7 +3,7 @@ import {exportGuard,EMPTY_SCOPE_MESSAGE} from './lib/export-guard.mjs';
 import {readHeaderLogo,logoDisplaySize,logoWarning,persistCandidate} from './lib/header-logo.mjs';
 import {buildWorkbook} from './lib/workbook.mjs';
 import {dayNumber} from './lib/ageing.mjs';
-import {dateReading, decodeCsv, repeatedColumns, detectColumns, mandatoryColumns, normalizeTickets, generateReport, availableFilterValues, lastActivityDate, parseCsv, updateReportWarnings} from './lib/report-core.mjs';
+import {dateReading, decodeCsv, fileProblem, detectColumns, normalizeTickets, generateReport, availableFilterValues, lastActivityDate, parseCsv, updateReportWarnings} from './lib/report-core.mjs';
 import {parseXlsx} from './lib/xlsx-lite.mjs';
 import {renderEmail, renderEml, renderPlainText, renderPendingEmail, renderPendingPlainText, buildSubject, mailtoUrl, wrongAddresses} from './lib/mail.mjs';
 import {normalizeSender, normalizeVariant, senderWarning} from './lib/email-themes.mjs';
@@ -16,7 +16,7 @@ const $=id=>document.getElementById(id);
 const CONFIG_KEY='bmc-daily-email-report:settings:v1';
 const MONTHLY={monthlySubject:'Monthly pending tickets — {date}',monthlyIntro:'Please find below the monthly pending ticket report as at {date}.'};
 const DEFAULTS={...MONTHLY,to:'',cc:'',bcc:'',subject:'Daily BMC Ticket Report – {date}',greeting:'Hi Team,',intro:'Please find below the daily BMC ticket activity report.',client:'classic',reportContent:'daily',showEngineer:false,pendingSubject:PENDING_SUBJECT,pendingIntro:PENDING_INTRO,emailVariant:'A',emailSender:{name:'',title:'',company:'',phone:''},signatureId:'',signatures:[{id:'support',name:'IT Support Team',content:'Best regards,\nIT Support Team'}]};
-const state={contracts:null,groups:null,file:null,rows:[],tickets:[],mapping:{},date:'',report:null,pendingView:null,settings:loadSettings(),sourceInfo:'',dataErrors:[],dataWarnings:[]};
+const state={contracts:null,groups:null,file:null,rows:[],tickets:[],mapping:{},date:'',report:null,pendingView:null,settings:loadSettings(),sourceInfo:'',dataWarnings:[]};
 // Read by the unified app for its "Leave this page?" warning (owner, 2026-12-15); true once a file is loaded.
 window.bmcHasData=()=>state.rows.length>0;
 function loadSettings(){try{return normalizeSettings(JSON.parse(localStorage.getItem(CONFIG_KEY)),DEFAULTS);}catch{return normalizeSettings(null,DEFAULTS)}}
@@ -176,24 +176,23 @@ function saveLogo(logo){const done=saveBox({...box,...logo},logo);if(!done)updat
 function showModal(){otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();$('modal').hidden=false;}
 // B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
 function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
-function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);state.dataErrors=mandatoryColumns.filter(k=>!state.mapping[k]);
- const repeated=repeatedColumns(headers,state.mapping);
+/** sig: the file's fingerprint. Throws when the file cannot be used, before anything is replaced (F18). */
+function importRows(headers,rows,filename,meta,sig=''){const problem=fileProblem(headers,rows);if(problem)throw Error(problem);
+ state.importError='';state.fileSig=sig;state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);
  const missingOptional=['assigned','group','description','kind','contract'].filter(k=>!state.mapping[k]);
- const warnings=[];if(state.dataErrors.length)warnings.push('Required columns not detected: '+state.dataErrors.join(', '));
- if(repeated.length){state.dataErrors.push('repeated');warnings.unshift(`The heading ${repeated.join(', ')} appears more than once. Keep one column with that name, then load the file again.`);}
- if(!state.mapping.resolved)warnings.push('Resolved Date is required for closed-on-date counts. Select a complete BMC export.');
+ const warnings=[];
  if(missingOptional.length)warnings.push('Optional column(s) not found: '+missingOptional.join(', '));
  const {unproven}=dateReading(rows,state.mapping);
  if(unproven)warnings.push(`Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.`);
  state.dataWarnings=warnings;
  updateReportWarnings($('fileWarning'),state.dataWarnings);
- state.tickets=state.dataErrors.length?[]:normalizeTickets(rows,state.mapping);
+ state.tickets=normalizeTickets(rows,state.mapping);
  fillSelect('groupFilter',availableFilterValues(state.tickets,'group'),'All groups');
  fillContracts();
  fillPendingGroups();applySetup();restoreReferenceDate();
  $('latestBtn').disabled=!state.tickets.length;
  state.date=lastActivityDate(state.tickets)||dateDefault();$('dateInput').value=state.date;
- text('fileLabel',filename);text('sourceMeta',state.sourceInfo=meta||`${rows.length.toLocaleString()} rows loaded`);reportTicketFile(!state.dataErrors.length&&state.tickets.length>0,state.dataErrors.length?state.dataWarnings[0]:`${filename} · ${rows.length.toLocaleString()} rows`);text('importInfo',`Source: ${filename} · ${rows.length.toLocaleString()} rows · ${headers.length} columns · ${state.tickets.length.toLocaleString()} records normalized`);
+ text('fileLabel',filename);text('sourceMeta',state.sourceInfo=meta||`${rows.length.toLocaleString()} rows loaded`);reportTicketFile(true,`${filename} · ${rows.length.toLocaleString()} rows`);text('importInfo',`Source: ${filename} · ${rows.length.toLocaleString()} rows · ${headers.length} columns · ${state.tickets.length.toLocaleString()} records normalized`);
  refreshReport();
 }
 // CX-6 (2026-12-15): only the newest file chosen may load; a slower, older read is dropped.
@@ -207,12 +206,11 @@ async function importFile(file){if(!file)return;const seq=++importSeq;setReading
  else if(/\.xlsx$/i.test(name)){const buffer=await file.arrayBuffer();if(seq!==importSeq)return;book=parseXlsx(buffer);book=await book;if(seq!==importSeq)return;}
  else throw new Error('Choose an .xlsx or .csv file.');
  const sig=await contentSig(file);if(seq!==importSeq)return;
- state.importError='';state.fileSig=sig;
- importRows(book.headers,book.rows,name,`${book.rows.length.toLocaleString()} rows · worksheet: ${book.name}`);
+ importRows(book.headers,book.rows,name,`${book.rows.length.toLocaleString()} rows · worksheet: ${book.name}`,sig);
  }catch(error){if(seq!==importSeq)return;
   // CX-4 (2026-12-15): a rejected file never silently hands over to the previous one. The last good
   // report stays (as in the Survey) and a warning that stays on screen says which file it uses.
-  const reason=error?.message||'Could not read the selected file';
+  const reason=(error?.message||'the file is damaged').replace(/([^.!?])$/,'$1.');
   state.importError=`Could not read ${file?.name||'the selected file'}: ${reason}${state.file?` The report below still uses ${state.file}.`:''}`;
   toast('Import failed.');reportTicketFile(false,state.importError,file?.name);
   if(state.file)refreshReport();else{$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError]);}
@@ -292,7 +290,6 @@ function fileNotices(){const group=$('groupFilter').value,{resolved=0,created=0}
  created?`${some(created,'ticket has','tickets have')} no readable Submit Date, so ${created===1?'it is':'they are'} not in any Created figure.`:'',
  !isPending()&&state.tickets.length&&group!=='All'&&!state.tickets.some(ticket=>ticket.group===group)?`Assigned group ${group} has no tickets in this export. Choose another group, or All groups.`:''].filter(Boolean);}
 function refreshReport(){cancelScopeQuestion('The report changed, so the export was cancelled. Check the report, then export again.');state.scopeError=groupScopeError();updateDateNote();syncReportControls();scopeStatus();if(!state.tickets.length||(!isPending()&&!$('dateInput').value)){$('result').hidden=true;return;}
- if(state.dataErrors.length){$('result').hidden=true;updateReportWarnings($('fileWarning'),[state.importError,...state.dataWarnings].filter(Boolean));return;}
  const contractError=contractScopeError();text('contractWarning',contractError);$('contractWarning').hidden=!contractError;
  const options=filters();state.date=options.reportDate;state.report=generateContractReport(state.tickets,isPending()?{...options,groupFilter:'All'}:options,state.contracts);const r=state.report;
  state.pendingView=isPending()?buildPendingView(r,{...options,groups:selectedPendingGroups(),types:typeSelection(),statuses:statusSelection(),asAt:$('asAt').value,order:state.settings.pendingOrder,groupBy:state.settings.pendingGroupBy===true}):null;
@@ -319,7 +316,7 @@ async function writeReport(){if(!state.report)throw Error('Load a report first.'
  throw Error('Clipboard unavailable. Download HTML instead.');}
 async function copyEmail(){try{if(!await confirmScope())return;toast(await writeReport()==='plain'?'Formatted clipboard unsupported: copied plain text.':'Formatted email copied.');}catch(err){toast(err.message||'Copy failed. Use Download HTML.',12000);}}
 async function loadDemo(){const seq=++importSeq;setReading('fictional-tickets.csv');try{const res=await fetch('./samples/fictional-tickets.csv');if(seq!==importSeq)return;if(!res.ok)throw Error('Demo file unavailable');const text=await res.text();if(seq!==importSeq)return; // CX-17: a newer file chosen meanwhile wins
- state.importError='';state.fileSig='';const csv=parseCsv(text);importRows(csv.headers,csv.rows,'fictional-tickets.csv','Fictional sample only · contains no customer data');
+ const csv=parseCsv(text);importRows(csv.headers,csv.rows,'fictional-tickets.csv','Fictional sample only · contains no customer data');
  }finally{if(seq===importSeq)setReading('');}}
 function typeSelection(){return $('allPendingTypes').checked?null:[...$('pendingTypes').selectedOptions].map(o=>o.value);}
 function statusSelection(){return $('allPendingStatuses').checked?null:[...$('pendingStatuses').selectedOptions].map(o=>o.value);}
