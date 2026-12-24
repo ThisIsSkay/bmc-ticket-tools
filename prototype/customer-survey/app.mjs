@@ -197,15 +197,20 @@ const SHOWN=20;
 function search(query){
  const typed=exact(query),{tokens,compact}=keys(query),asTyped=e=>exact(`${e.name} ${e.email} ${e.company} ${e.department}`).includes(typed);
  const alike=e=>compact!==''&&[e.keys,...e.aliasKeys].some(k=>k.compact.includes(compact)||tokens.every(t=>k.tokens.some(word=>word.startsWith(t))));
- return [...entries.filter(asTyped),...entries.filter(e=>!asTyped(e)&&alike(e))];
+ const first=[],then=[];for(const e of entries)if(asTyped(e))first.push(e);else if(alike(e))then.push(e);
+ return [...first,...then];
 }
-const searchNote=(query)=>{const found=query?search(query).length:-1;return found===0?'Nobody found.':found>SHOWN?`${SHOWN} of ${found} people shown. Type more of the name.`:'';};
-function candidateOptions(r,query=''){
- const selected=chosen.get(r.id);const candidates=query?search(query).slice(0,SHOWN):r.candidates.slice(0,5).map(c=>c.entry);if(selected!==undefined&&!candidates.some(e=>e.id===selected))candidates.push(entries[selected]);
+/** The recipient list of a row and what to say about the search. */
+function choices(r){
+ const query=searches.get(r.id)||'',found=query?search(query):null;
+ return {options:candidateOptions(r,found),note:!found?'':!found.length?'Nobody found.':found.length>SHOWN?`${SHOWN} of ${found.length} people shown. Type more of the name.`:''};
+}
+function candidateOptions(r,found){
+ const selected=chosen.get(r.id);const candidates=found?found.slice(0,SHOWN):r.candidates.slice(0,5).map(c=>c.entry);if(selected!==undefined&&!candidates.some(e=>e.id===selected))candidates.push(entries[selected]);
  return '<option value="">Choose a recipient</option>'+candidates.map(e=>`<option value="${e.id}" ${selected===e.id?'selected':''}>${escape(e.name)} — ${escape(e.email)}${e.valid?'':' (invalid)'}</option>`).join('');
 }
 function render(){const filter=$('filter').value,visible=results.filter(r=>filter==='All'||(decisions.get(r.id)?.status||r.status)===filter);const pages=Math.max(1,Math.ceil(visible.length/30));page=Math.min(page,pages-1);$('counts').textContent=`${results.length} ticket rows · ${[...decisions.values()].filter(d=>d.status==='Confirmed').length} confirmed · ${visible.length} shown by filter`;
- $('reviewRows').innerHTML=visible.slice(page*30,page*30+30).map(r=>{const decision=decisions.get(r.id);return `<tr data-id="${r.id}"><td><strong>${escape(r.ticket)}</strong><small>Source row ${r.sourceRow}</small><br>${escape(r.name||'(blank requester)')}<small>${escape([r.company,r.department,r.status,scope.meta[r.id]?.day&&'Resolved '+scope.meta[r.id].day,scope.meta[r.id]?.group].filter(Boolean).join(' · '))}</small>${r.duplicateTicket?'<strong class="error">Duplicate ticket ID: verify this source row</strong>':''}</td><td>${escape(decision?.status||r.status)}<small>${escape(r.reverseWarning||'')}</small>${r.candidates.slice(0,5).map(c=>`<p>${escape(c.entry.name)}<small>${escape(c.reason)}${c.contradictions.length?' · Different '+escape(c.contradictions.join(', ')):''} ${escape(c.entry.warnings.join('; '))}</small></p>`).join('')}${r.candidates.length>5?'<small>More candidates exist. Search the directory below.</small>':''}</td><td><label>Search all directory records<input data-search aria-label="Search directory for ${escape(r.ticket)}" placeholder="Name or email" value="${escape(searches.get(r.id)||'')}"></label><label>Recipient<select data-choice>${candidateOptions(r,searches.get(r.id)||'')}</select></label><small data-more role="status">${searchNote(searches.get(r.id)||'')}</small><small data-evidence></small></td><td><button data-action="confirm">Confirm selected person</button><button data-action="exclude">Exclude ticket</button><button data-action="none">No suitable match</button><button data-action="reset">Reset decision</button></td></tr>`;}).join('');
+ $('reviewRows').innerHTML=visible.slice(page*30,page*30+30).map(r=>{const decision=decisions.get(r.id),{options,note}=choices(r);return `<tr data-id="${r.id}"><td><strong>${escape(r.ticket)}</strong><small>Source row ${r.sourceRow}</small><br>${escape(r.name||'(blank requester)')}<small>${escape([r.company,r.department,r.status,scope.meta[r.id]?.day&&'Resolved '+scope.meta[r.id].day,scope.meta[r.id]?.group].filter(Boolean).join(' · '))}</small>${r.duplicateTicket?'<strong class="error">Duplicate ticket ID: verify this source row</strong>':''}</td><td>${escape(decision?.status||r.status)}<small>${escape(r.reverseWarning||'')}</small>${r.candidates.slice(0,5).map(c=>`<p>${escape(c.entry.name)}<small>${escape(c.reason)}${c.contradictions.length?' · Different '+escape(c.contradictions.join(', ')):''} ${escape(c.entry.warnings.join('; '))}</small></p>`).join('')}${r.candidates.length>5?'<small>More candidates exist. Search the directory below.</small>':''}</td><td><label>Search all directory records<input data-search aria-label="Search directory for ${escape(r.ticket)}" placeholder="Name or email" value="${escape(searches.get(r.id)||'')}"></label><label>Recipient<select data-choice>${options}</select></label><small data-more role="status">${note}</small><small data-evidence></small></td><td><button data-action="confirm">Confirm selected person</button><button data-action="exclude">Exclude ticket</button><button data-action="none">No suitable match</button><button data-action="reset">Reset decision</button></td></tr>`;}).join('');
  for(const tr of $('reviewRows').rows)showEvidence(tr);
  $('page').textContent=`Page ${page+1} of ${pages}`;$('previous').disabled=page===0;$('next').disabled=page+1>=pages;
  const confirmed=results.filter(r=>decisions.get(r.id)?.status==='Confirmed');$('preview').hidden=!confirmed.length;$('confirmed').innerHTML=confirmed.map(r=>{const e=entries[decisions.get(r.id).entryId];return `<p>${escape(r.ticket)} — ${escape(r.name)} → ${escape(e.name)} &lt;${escape(e.email)}&gt;</p>`;}).join('');
@@ -213,7 +218,7 @@ function render(){const filter=$('filter').value,visible=results.filter(r=>filte
  const bulk=uniqueToConfirm();$('confirmUnique').disabled=!bulk.length;$('confirmUnique').textContent=`Confirm all unique proposals (${bulk.length})`;
 }
 function showEvidence(tr){const entry=entries[chosen.get(Number(tr.dataset.id))];tr.querySelector('[data-evidence]').textContent=entry?[entry.email,...entry.warnings].filter(Boolean).join(' · '):'No recipient selected.';}
-$('reviewRows').addEventListener('input',event=>{if(!event.target.matches('[data-search]'))return;const tr=event.target.closest('tr'),r=results.find(r=>r.id===Number(tr.dataset.id));searches.set(r.id,event.target.value);tr.querySelector('[data-choice]').innerHTML=candidateOptions(r,event.target.value);tr.querySelector('[data-more]').textContent=searchNote(event.target.value);});
+$('reviewRows').addEventListener('input',event=>{if(!event.target.matches('[data-search]'))return;const tr=event.target.closest('tr'),r=results.find(r=>r.id===Number(tr.dataset.id));searches.set(r.id,event.target.value);const {options,note}=choices(r);tr.querySelector('[data-choice]').innerHTML=options;tr.querySelector('[data-more]').textContent=note;});
 $('reviewRows').addEventListener('change',event=>{if(!event.target.matches('[data-choice]'))return;const tr=event.target.closest('tr'),id=Number(tr.dataset.id);if(event.target.value==='')chosen.delete(id);else chosen.set(id,Number(event.target.value));decisions.delete(id);render();focusRow(id,0,'[data-choice]');});
 // render() builds the rows anew, so the keyboard would start again at the first ticket. It goes back to the same
 // control. If a filter took the ticket away, it goes to the choice box of the next one, where Enter decides nothing.
@@ -389,7 +394,7 @@ function launchCompose(){
   ()=>draftNotice(`${opened}, but the BCC addresses could not be copied. Come back here, press Copy BCC addresses, then paste them into Bcc.${fallback}`,true));
 }
 $('sendConfirm').onclick=event=>{if(event.detail<2)launchCompose();}; // not the second half of a double-click on the button behind it
-$('sendCancel').onclick=closeSend;$('sendClose').onclick=closeSend;
+$('sendCancel').onclick=$('sendClose').onclick=()=>{closeSend();draftNotice('Nothing was opened.');};
 $('sendDialog').addEventListener('close',()=>{pendingCompose=null;});
 $('openGmail').onclick=()=>openCompose('gmail');
 $('openOutlook').onclick=()=>openCompose('outlook');

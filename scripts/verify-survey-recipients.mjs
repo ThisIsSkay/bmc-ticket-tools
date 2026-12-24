@@ -125,6 +125,7 @@ job('nothing opens before the question was seen', BOTH, { browser: { viewport: {
     same([await asking(), await s.opened()], [true, []], `${button}: a held Enter only asks`);
     await s.page.keyboard.press('Enter');
     same([await asking(), await s.opened()], [false, []], `${button}: a second Enter cancels, because Cancel has the focus`);
+    match(await s.text('draftStatus'), /^Nothing was opened\./, 'and the page says so');
     await s.L(button).click();
     await s.L('#sendConfirm').evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })));
     same([await asking(), await s.opened()], [true, []], `${button}: the second half of a double-click does not answer`);
