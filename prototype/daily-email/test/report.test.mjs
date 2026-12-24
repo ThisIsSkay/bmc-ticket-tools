@@ -658,10 +658,9 @@ test('REGRESSION: default debounce persists after delay without a custom clock',
  assert.equal(writes,1);
 });
 
-test('REGRESSION: closing settings, backdrop, and pagehide flush pending signatures',()=>{
+// Closing the settings window saves a pending signature as well: scripts/verify-email-interface.mjs does it (F3, F12).
+test('REGRESSION: leaving or hiding the page flushes pending signatures',()=>{
  const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
- assert.match(app,/modalClose'.*?signaturePersistence\.flush\(\)/s);
- assert.match(app,/if\(e\.target===\$\('modal'\)\)\{signaturePersistence\.flush\(\)/s);
  assert.match(app,/addEventListener\('pagehide',\(\)=>signaturePersistence\.flush\(\)\)/);
  assert.match(app,/visibilitychange'.*?signaturePersistence\.flush\(\)/s);
 });

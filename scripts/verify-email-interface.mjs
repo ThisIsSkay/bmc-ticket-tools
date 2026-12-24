@@ -1,0 +1,101 @@
+// The page of Email Reports for mouse, keyboard, screen reader and tablets (interface review of 2026-12-24).
+// F3 and F12 the settings window. Fictional data only.
+//   npm run build:gh-pages && npm run stage:pages
+//   NODE_PATH=<dir containing playwright> node scripts/verify-email-interface.mjs
+import assert from 'node:assert/strict';
+import { inParallel, openSite } from './lib/site.mjs';
+
+const KEY = 'bmc-daily-email-report:settings:v1';
+const NOW = '2026-12-22T10:00:00+08:00';
+const CSV = 'Submit Date,Resolved Date,Last Modified Date,Ticket ID,Description,Status,Incident Type,Assigned Engineer,Assigned Group,Contract Number,Priority\n2026-12-22,,2026-12-22,INC900000001,Fictional ticket,Assigned,Incident,Alex Example,EXAMPLE_EUC,CN-EXAMPLE-A,Low\n';
+const SETTINGS = { to: 'to@example.com', client: 'new', signatureId: 'team', signatures: [{ id: 'team', name: 'Team', content: 'Best regards', html: 'Best regards' }] };
+
+const site = await openSite();
+let checks = 0;
+const ok = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1; };
+const near = (actual, expected, message) => { assert.ok(Math.abs(actual - expected) <= 1.5, `${message}: ${actual}, expected ${expected}`); checks += 1; };
+
+const jobs = [];
+const job = (name, action, { targets = ['standalone', 'app'], storage = SETTINGS, viewport = { width: 1366, height: 768 } } = {}) => { for (const target of targets) jobs.push([`${name} (${target})`, async () => {
+  const profile = await site.profile({ storage: storage && { [KEY]: storage }, viewport });
+  const tab = await profile.open('email', target, { now: NOW }), { L, F } = tab;
+  await action({
+    ...tab, profile, target,
+    load: async (body = CSV, name = 'fictional.csv') => { await L('#fileInput').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(body) }); await F().waitForFunction((n) => document.getElementById('fileLabel').textContent === n, name); },
+    saved: () => F().evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY),
+    focus: () => F().evaluate(() => { const e = document.activeElement; return { id: e?.id || '', inside: Boolean(e && e !== document.body && document.getElementById('modal').contains(e)) }; }),
+    open: () => L('#modal').isVisible(),
+    /** The middle of an element is what a click there would hit, so nothing covers it. */
+    onTop: (id) => F().evaluate((i) => { const e = document.getElementById(i), r = e.getBoundingClientRect(), hit = r.width > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return Boolean(hit && e.contains(hit)); }, id),
+  });
+  assert.deepEqual(tab.errors, [], `${name}: page errors`);
+  await profile.close();
+}]); };
+
+job('F3 the settings window and the mouse', async ({ page, L, open, focus }) => {
+  await L('#settingsBtn').click();
+  await L('#toInput').fill('team@example.com'); await L('#greetingInput').fill('Dear Example team,');
+  const card = await L('.modal-card').boundingBox(), box = await L('#greetingInput').boundingBox();
+  const inside = [box.x + 90, box.y + 18], outside = [card.x - 12, box.y + 20];
+  const drag = async (from, to) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps: 5 }); await page.mouse.up(); };
+  for (const [what, from, to] of [['text selected to beyond the edge', inside, outside], ['pressed outside, released inside', outside, inside]]) {
+    await drag(from, to);
+    ok([await open(), await L('#toInput').inputValue(), await L('#greetingInput').inputValue()], [true, 'team@example.com', 'Dear Example team,'], `F3 ${what}: the window stays open with what was typed`);
+  }
+  await page.mouse.click(...outside);
+  ok([await open(), (await focus()).id], [false, 'settingsBtn'], 'F3: a click outside still closes it');
+});
+
+job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus, saved, onTop }) => {
+  await L('#settingsBtn').focus(); await page.keyboard.press('Enter');
+  ok([await open(), (await focus()).inside, await F().evaluate(() => document.getElementById('modal').matches(':modal'))], [true, true, true], 'F12: the focus goes into the window, which is the only thing in use');
+  const behind = [];
+  for (let i = 0; i < 45; i += 1) { await page.keyboard.press('Tab'); const { id, inside } = await focus(); if (id && !inside) behind.push(id); }
+  ok(behind, [], 'F12: Tab does not reach the page behind it');
+  // A message is not hidden behind the window, and stays when the window closes.
+  await L('#importSettings').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await L('#toast').getByText('Settings file not used').waitFor();
+  ok(await onTop('toast'), true, 'F12: messages are shown above it');
+  await page.keyboard.press('Escape');
+  ok([await open(), (await focus()).id], [false, 'settingsBtn'], 'F12: Escape closes it and the focus returns');
+  ok([await L('#toast').isVisible(), await onTop('toast')], [true, true], 'F12: the message stays its time');
+  // However it is closed, a signature that is being typed is saved at once and a box is not. The clock stands
+  // still, so the short delay before saving never ends by itself.
+  await page.clock.install({ time: new Date(NOW) }); await page.clock.pauseAt(new Date('2026-12-22T10:01:00+08:00'));
+  for (const [way, close] of [['Escape', () => page.keyboard.press('Escape')], ['the × button', () => L('#modalClose').click()], ['a click outside', async () => { const card = await L('.modal-card').boundingBox(); await page.mouse.click(card.x - 12, card.y + 60); }]]) {
+    await L('#settingsBtn').click();
+    await L('#toInput').fill('typed@example.com'); await L('#profileEditor').fill(`Closed with ${way}`);
+    await close();
+    await L('#modal').waitFor({ state: 'hidden' });
+    const { to, signatures } = await saved();
+    ok([to, signatures[0].content.trim()], ['to@example.com', `Closed with ${way}`], `F12, ${way}: the signature is saved, the address is not`);
+  }
+});
+
+job('F12 the look of the settings window', async ({ page, L, F }) => {
+  await L('#settingsBtn').click();
+  const look = () => F().evaluate(() => { const r = (s) => { const { left, top, width, height } = document.querySelector(s).getBoundingClientRect(); return { left, top, width, height }; }; return { page: { width: innerWidth, height: innerHeight }, layer: r('#modal'), card: r('.modal-card'), shade: getComputedStyle(document.getElementById('modal')).backgroundColor }; });
+  const wide = await look();
+  ok([wide.layer.left, wide.layer.top, wide.layer.width, wide.layer.height], [0, 0, wide.page.width, wide.page.height], 'F12: the dark layer covers the page');
+  near(wide.card.width, 735, 'F12: width'); near(wide.card.left, (wide.page.width - 735) / 2, 'F12: in the middle'); near(wide.card.height, wide.page.height * 0.9, 'F12: height');
+  assert.match(wide.shade, /^rgba\((10, 22, 36, 0\.49|5, 10, 16, 0\.55)\)$/);
+  await page.setViewportSize({ width: 390, height: 800 });
+  const phone = await look();
+  ok([phone.card.left, phone.card.top, phone.card.width, phone.card.height], [0, 0, phone.page.width, phone.page.height], 'F12: on a phone the window fills the screen');
+});
+
+job('F12 Email opens its settings while someone types in another tab', async ({ profile }) => {
+  const { page } = await profile.open('survey', 'app', { now: NOW });
+  const survey = page.frameLocator('iframe[title="Customer Survey"]');
+  await survey.locator('#editDraft').click(); await survey.locator('#draftSubject').fill('');
+  await page.locator('.shared-file input[type="file"]').setInputFiles({ name: 'fictional.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+  const email = await page.waitForFunction(() => document.querySelector('iframe[title="Email Reports"]')?.contentDocument?.getElementById('modal')?.checkVisibility !== undefined && document.querySelector('iframe[title="Email Reports"]').contentDocument.querySelector('#fileLabel').textContent === 'fictional.csv');
+  assert.ok(email);
+  await page.waitForTimeout(400); // the settings open 250 ms after the first visit
+  await page.keyboard.type('Typed while Email loads');
+  ok(await survey.locator('#draftSubject').inputValue(), 'Typed while Email loads', 'F12: the focus stays where the person types');
+}, { targets: ['app'], storage: null });
+
+const only = process.argv[2];
+try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs); } finally { await site.close(); }
+console.log(`PASS: ${checks} checks of the Email Reports page (standalone and in the app)`);
