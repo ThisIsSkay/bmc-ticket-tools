@@ -28,7 +28,7 @@ function otherDraft(){
  const same=draft=>JSON.stringify(draft)===JSON.stringify(saved);
  for(const note of document.querySelectorAll('.other-draft'))note.hidden=!saved||same(settings.draft)||same(savedCopy.draft);
 }
-for(const button of document.querySelectorAll('.use-other-draft'))button.onclick=()=>{settings.draft=loadSettings(store).draft;savedCopy.draft=structuredClone(settings.draft);otherDraft();fillDraft();$('draftStatus').textContent='';renderDraftText();};
+for(const button of document.querySelectorAll('.use-other-draft'))button.onclick=()=>{settings.draft=loadSettings(store).draft;savedCopy.draft=structuredClone(settings.draft);otherDraft();fillDraft();$('draftStatus').textContent='';renderDraftText();$($('draftDialog').open?'draftSubject':'editDraftInline').focus();};
 addEventListener('storage',event=>{if(event.key===SETTINGS_KEY||event.key===null)otherDraft();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)otherDraft();}); // a sleeping tab may have missed it
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';}

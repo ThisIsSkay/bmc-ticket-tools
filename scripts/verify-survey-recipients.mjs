@@ -313,6 +313,7 @@ job('two windows keep each other’s work', ['standalone'], { settings: { groups
   same((await s.stored()).draft.slice(1), ['Other subject', 'https://forms.example.com/r/1', long], 'subject and long message are saved together');
   await s.L('#editDraft').click(); await s.L('#draftDialog .use-other-draft').click();
   same(await s.draft(), ['', 'Other subject', 'https://forms.example.com/r/1', long], 'and the first window can use them');
+  same(await s.F().evaluate(() => document.activeElement.id), 'draftSubject', 'the keyboard goes on in the texts, because the button is gone');
 });
 
 /** To, Bcc, Subject and the text of an .eml file. */
