@@ -395,7 +395,7 @@ function launchCompose(){
 }
 $('sendConfirm').onclick=event=>{if(event.detail<2)launchCompose();}; // not the second half of a double-click on the button behind it
 $('sendCancel').onclick=$('sendClose').onclick=()=>{closeSend();draftNotice('Nothing was opened.');};
-$('sendDialog').addEventListener('close',()=>{pendingCompose=null;});
+$('sendDialog').addEventListener('close',()=>{if(!$('sendDialog').open)pendingCompose=null;}); // open again: the late event of the question before
 $('openGmail').onclick=()=>openCompose('gmail');
 $('openOutlook').onclick=()=>openCompose('outlook');
 $('copyBcc').onclick=()=>{

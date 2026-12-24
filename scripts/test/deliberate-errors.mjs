@@ -36,6 +36,7 @@ breaks('S25', 'survey', 'a field in braces that is never filled in stops the dra
 breaks('S26', 'survey', 'Outlook gets semicolons', DRAFT, "app === 'gmail' ? ', ' : '; '", "', '");
 breaks('S27', 'survey', 'Arial on every text of the email', DRAFT, '<p style="margin:0 0 14px 0;${F}font-size:14px;', '<p style="margin:0 0 14px 0;font-size:14px;');
 breaks('S28', 'browser:survey-recipients', 'the question before the draft names the day', APP, "...row('Resolved on',scope.day),");
+breaks('S32', 'browser:survey-recipients', 'the question that is open keeps its answer', APP, "$('sendDialog').addEventListener('close',()=>{if(!$('sendDialog').open)pendingCompose=null;});", "$('sendDialog').addEventListener('close',()=>{pendingCompose=null;});");
 breaks('S29', 'browser:survey-recipients', 'a list too long for a link is copied', APP, 'const copying=g.bccInUrl?null:copyText(bccText(g.recipients,kind));', 'const copying=g.bccInUrl?null:Promise.resolve();');
 breaks('S30', 'browser:unified', 'an open question closes when a new file is on its way', APP, ' cancelPendingSend(); // CX-14: a new file is on its way', ' // CX-14: a new file is on its way');
 breaks('S31', 'browser:survey', 'the number of undecided tickets is said', APP, 'const n=results.filter(r=>!decisions.has(r.id)).length;', "const n=results.filter(r=>!decisions.has(r.id)&&r.status==='Ambiguous').length;");
@@ -101,7 +102,7 @@ breaks('W39', 'browser:interface', 'A failed export is not reported as done', DA
 breaks('W40', 'browser:whatsapp-setup', 'Importing engineers asks before replacing', 'src/screens/TeamMappingScreen.tsx', 'if (now && !window.confirm(', 'if (false && now && !window.confirm(');
 breaks('W41', 'browser:whatsapp-setup', 'Reset rules asks first', 'src/screens/RulesScreen.tsx', `if (window.confirm('Reset all status and category rules to the defaults? Your engineers stay as they are.')) onConfig(`, 'onConfig(');
 breaks('W42', 'browser:file-reading', 'A tab that read fewer rows is marked: WhatsApp reports its rows', WHATSAPP, "      rows: rows.length,\n      ok:", '      ok:');
-breaks('W43', 'browser:unified', '✓ always means this file: WhatsApp reports its fingerprint', WHATSAPP, "      sig: fileSig,\n");
+breaks('W43', 'browser:shell', '✓ always means this file: WhatsApp reports its fingerprint', WHATSAPP, "      sig: fileSig,\n");
 breaks('W44', 'browser:whatsapp-setup', 'Pending Breakdown: Work in Progress', IMAGE, '<div>{pendingBreakdown.workInProgress} - Work in Progress</div>', '<div>{pendingBreakdown.waitingUserReply} - Work in Progress</div>');
 breaks('W45', 'browser:whatsapp-setup', 'Closed bar in the chart', IMAGE, `short: 'Closed', value: metrics.pendingClosed[team].closed`, `short: 'Closed', value: metrics.pendingClosed[team].pending`);
 breaks('W46', 'browser:whatsapp-setup', 'The image names the filters', IMAGE, ' • {filterDescription(filters)}</div>', '</div>');
@@ -165,7 +166,7 @@ breaks('E46', 'references:email', 'Every ticket value is escaped: group headings
 breaks('E47', 'email', 'Excel cells must not run as formulas', 'prototype/daily-email/lib/workbook.mjs', `const values=columns.map(c=>t[c.key]||'—');`, `const values=columns.map(c=>String(t[c.key]||'').startsWith('=')?{t:'n',f:t[c.key].slice(1)}:t[c.key]||'—');`);
 breaks('E48', 'browser:file-reading', 'Completed tickets without a readable Resolved Date are reported', EMAIL, "resolved?`${some(resolved,'completed ticket has'", "false?`${some(resolved,'completed ticket has'");
 breaks('E49', 'browser:email-scope', 'Tickets in groups that are not ticked are reported', EMAIL, `others.size?'Outstanding tickets in groups you have not ticked: '`, `false?'Outstanding tickets in groups you have not ticked: '`);
-breaks('E50', 'browser:unified', 'No ticket rows in storage', EMAIL, "state.importError='';state.fileSig=sig;\n", "state.importError='';state.fileSig=sig;try{localStorage.setItem('bmc-daily-email-report:last-rows:v1',JSON.stringify(book.rows));}catch{}\n");
-breaks('E51', 'browser:unified', 'No outside request', EMAIL, "state.importError='';state.fileSig=sig;\n", "state.importError='';state.fileSig=sig;fetch('https://stats.example.com/import').catch(()=>{});\n");
+breaks('E50', 'browser:unified', 'No ticket rows in storage', EMAIL, ' state.tickets=normalizeTickets(rows,state.mapping);', ` state.tickets=normalizeTickets(rows,state.mapping);localStorage.setItem('last-rows',JSON.stringify(rows.slice(0,5)));`);
+breaks('E51', 'browser:unified', 'No outside request', EMAIL, ' state.tickets=normalizeTickets(rows,state.mapping);', ` state.tickets=normalizeTickets(rows,state.mapping);void fetch('https://collect.example.com/',{method:'POST',body:JSON.stringify(rows[0]||{})}).catch(()=>{});`);
 
 export const DELIBERATE_ERRORS = list;

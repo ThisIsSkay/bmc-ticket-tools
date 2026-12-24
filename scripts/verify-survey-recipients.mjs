@@ -135,6 +135,17 @@ job('nothing opens before the question was seen', BOTH, { browser: { viewport: {
   match((await s.opened())[0], /^mailto:\?bcc=alex%40example\.com;jamie%40example\.com&/, 'a real click opens the message');
 });
 
+job('a question asked right after another one', ['standalone'], {}, async (s) => {
+  await s.load('ticket', csv(HEAD, ticket(1, 'Alex Example'))); await s.load('directory', csv(['Name', 'Email'], ['Alex Example', 'alex@example.com']));
+  await s.find(); await s.confirmAll();
+  // The browser reports a closed window a moment later; that must not take away the question that is open by then.
+  await s.F().evaluate(() => { for (const id of ['openOutlook', 'sendConfirm', 'openOutlook']) document.getElementById(id).click(); });
+  await s.page.waitForTimeout(200);
+  await s.L('#sendConfirm').click();
+  await s.F().waitForFunction(() => window.opened.length === 2);
+  same((await s.opened()).length, 2, 'both answers count');
+});
+
 job('the keyboard goes on from the ticket just decided', BOTH, {}, async (s) => {
   await s.load('ticket', csv(HEAD, ...Array.from({ length: 12 }, (_, i) => ticket(i, i === 5 ? 'Chris Example' : `Nobody ${'abcdefghijkl'[i]}`))));
   await s.load('directory', csv(['Name', 'Email'], ['Chris Example', 'chris.one@example.com'], ['Chris Example', 'chris.two@example.com']));
