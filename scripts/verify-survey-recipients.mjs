@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { workbook } from './fixtures/make-xlsx.mjs';
 import { inParallel, openSite } from './lib/site.mjs';
 
 const XLSX = createRequire(import.meta.url)('xlsx');
@@ -30,8 +31,9 @@ let files = 0;
 /** One Survey page. Messages that would open Outlook or Gmail are recorded, not opened. */
 async function survey(profile, target) {
   const tab = await profile.open('survey', target, { now: NOW });
-  const { page, L, F } = tab;
-  page.on('dialog', (d) => d.accept());
+  const { page, L, F } = tab, asked = [];
+  let answer = true;
+  page.on('dialog', (d) => { asked.push(d.message()); return answer ? d.accept() : d.dismiss(); });
   await F().evaluate(() => {
     window.opened = [];
     const click = HTMLAnchorElement.prototype.click;
@@ -40,7 +42,9 @@ async function survey(profile, target) {
   });
   const text = (id) => L(`#${id}`).innerText();
   return {
-    ...tab, text,
+    ...tab, text, asked,
+    /** What the page's questions are answered with from now on. */
+    answer: (yes) => { answer = yes; },
     load: async (kind, body, name = `list-${files += 1}.${typeof body === 'string' ? 'csv' : 'xlsx'}`) => {
       await L(`#${kind}File`).setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
       await F().waitForFunction(([id, start]) => document.getElementById(id).textContent.startsWith(start), [`${kind}Info`, name]);
@@ -53,6 +57,8 @@ async function survey(profile, target) {
     row: (n) => L('#reviewRows tr').filter({ hasText: `INC-EXAMPLE-${n} ` }).evaluate((tr) => [tr.cells[1].childNodes[0].textContent, tr.querySelector('[data-choice]').selectedOptions[0].textContent]),
     opened: () => F().evaluate(() => window.opened),
     type: async (id, value) => { await L('#editDraft').click(); await L(`#${id}`).fill(value); await L('#draftDone').click(); },
+    draft: () => F().evaluate(() => ['draftTo', 'draftSubject', 'draftLink', 'draftMessage'].map((id) => document.getElementById(id).value)),
+    stored: () => F().evaluate((key) => { const value = JSON.parse(localStorage.getItem(key)); return value && { ...value, draft: ['to', 'subject', 'link', 'message'].map((name) => value.draft[name]) }; }, SETTINGS),
     /** Presses the .eml button: the text of the file, or '' when none was made. */
     eml: async () => {
       const file = page.waitForEvent('download', { timeout: 1500 }).catch(() => null);
@@ -296,13 +302,87 @@ job('two windows keep each other’s work', ['standalone'], { settings: { groups
   const other = await survey(profile, target), file = csv(HEAD, ticket(1, 'Alex Example'), [...ticket(2, 'Jamie Example').slice(0, 5), 'EUC']);
   for (const page of [s, other]) await page.load('ticket', file);
   await s.L('[data-group="EUC"]').check(); await other.L('[data-group="NCC_EUC"]').check();
-  same(await s.F().evaluate((key) => JSON.parse(localStorage.getItem(key)).groups.sort(), SETTINGS), ['EUC', 'NCC_EUC'], 'both ticks are saved');
+  same((await s.stored()).groups.sort(), ['EUC', 'NCC_EUC'], 'both ticks are saved');
   const long = `${'Notice. '.repeat(700)}{link} END`;
   await s.type('draftMessage', long);
   await other.L('[data-group="EUC"]').check();
-  await other.type('draftSubject', 'Other subject');
-  await s.F().waitForFunction(() => document.getElementById('draftSubject').value === 'Other subject');
-  same(await s.L('#draftMessage').inputValue(), long, 'the long message stays complete in the first window');
+  same((await s.stored()).draft[3], long, 'a tick in the other window leaves the long message as it is');
+  // Same customer: the other window goes on with this draft.
+  await other.L('#editDraft').click(); await other.L('#draftDialog .use-other-draft').click();
+  await other.L('#draftSubject').fill('Other subject'); await other.L('#draftDone').click();
+  same((await s.stored()).draft.slice(1), ['Other subject', 'https://forms.example.com/r/1', long], 'subject and long message are saved together');
+  await s.L('#editDraft').click(); await s.L('#draftDialog .use-other-draft').click();
+  same(await s.draft(), ['', 'Other subject', 'https://forms.example.com/r/1', long], 'and the first window can use them');
+});
+
+/** To, Bcc, Subject and the text of an .eml file. */
+const mail = (eml) => {
+  const field = (name) => (new RegExp(`^${name}: (.*(?:\\r?\\n .*)*)`, 'm').exec(eml)?.[1] ?? '').replace(/\r?\n /g, ' ');
+  return { to: field('To'), bcc: field('Bcc'), subject: field('Subject'), text: Buffer.from(/base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/.exec(eml)?.[1] ?? '', 'base64').toString() };
+};
+// Email had the same fault: scripts/verify-email-windows.mjs. The worst outcome is a customer who gets the texts of another one.
+job('two windows for two customers', BOTH, { settings: { groups: [] } }, async (one, { profile, target }) => {
+  const two = await survey(profile, target), tickets = csv(HEAD, ticket(1, 'Alex Example'), [...ticket(2, 'Jamie Example').slice(0, 5), 'NCCS_EUC']);
+  const draftFor = (who) => [`desk-${who}@example.com`, `Survey for customer ${who}`, `https://forms.example.com/${who}`, `Dear customer ${who}, {link}`];
+  const write = async (page, texts) => { await page.L('#editDraft').click(); for (const [i, id] of ['draftTo', 'draftSubject', 'draftLink', 'draftMessage'].entries()) await page.L(`#${id}`).fill(texts[i]); await page.L('#draftDone').click(); };
+  const note = (page) => page.L('#draft .other-draft').isVisible();
+  for (const [page, group, who] of [[one, 'NCC_EUC', 'one'], [two, 'NCCS_EUC', 'two']]) {
+    await page.load('ticket', tickets); await page.load('directory', CONTACTS);
+    await page.L(`[data-group="${group}"]`).check(); await page.find(); await page.confirmAll();
+    await write(page, draftFor(who));
+  }
+  await one.page.waitForTimeout(300); // the browser tells the other window about every saved change
+  same([await one.draft(), await two.draft()], [draftFor('one'), draftFor('two')], 'each window keeps the draft that was written in it');
+  for (const [page, who, person] of [[one, 'one', 'alex@example.com'], [two, 'two', 'jamie@example.com']]) {
+    const sent = mail(await page.eml());
+    same([sent.to, sent.bcc, sent.subject], [`desk-${who}@example.com`, person, `Survey for customer ${who}`], `the .eml of window ${who}`);
+    match(sent.text, new RegExp(`Dear customer ${who}, https://forms\\.example\\.com/${who}\\b`), `its text and link: window ${who}`);
+  }
+  same([await note(one), await note(two)], [true, false], 'the window whose draft is not the saved one says so');
+  // The four texts belong together: nobody finds the subject of one customer with the link of another next time.
+  await one.type('draftSubject', 'Survey for customer one, second try');
+  same((await one.stored()).draft, draftFor('one').with(1, 'Survey for customer one, second try'), 'the whole draft is saved, not a mixture');
+  await two.L('#draft .other-draft').waitFor();
+  same([await two.draft(), await note(one)], [draftFor('two'), false], 'the note moves to the other window, whose draft stays');
+  // Forgetting the saved texts elsewhere changes nothing here, and there is no other draft to offer.
+  await two.L('#editDraft').click(); await two.L('#forgetSettings').click(); await two.L('#draftDone').click();
+  await one.page.waitForTimeout(200);
+  same([(await one.draft())[1], await note(one)], ['Survey for customer one, second try', false], 'texts forgotten in the other window');
+});
+
+job('Find matches asks before it deletes decisions', BOTH, {}, async (s) => {
+  await s.load('ticket', EXPORT); await s.load('directory', CONTACTS);
+  await s.find(); same(s.asked.length, 0, 'nothing decided yet: no question');
+  await s.confirmAll(); await s.L('#reviewRows tr').filter({ hasText: 'INC-EXAMPLE-3 ' }).locator('[data-action=exclude]').click();
+  const before = await s.confirmed(); s.asked.length = 0;
+  s.answer(false); await s.L('#match').click();
+  match(s.asked.join(), /your 3 decisions/, 'the question says how many');
+  same([await s.confirmed(), (await s.row(3))[0]], [before, 'Excluded'], 'after No, everything stays');
+  s.answer(true); await s.L('#match').click(); await s.F().waitForFunction(() => !document.getElementById('match').disabled && !document.getElementById('review').hidden);
+  same(await s.confirmed(), [], 'after Yes, it starts again');
+});
+
+job('a choice that cannot be saved is said', BOTH, { settings: { groups: [] } }, async (s) => {
+  await s.load('ticket', EXPORT);
+  await s.L('[data-group="NCC_EUC"]').check();
+  same(/could not be saved/.test(await s.text('message')), false, 'nothing to say while saving works');
+  await s.F().evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await s.L('[data-group="NCC_EUC"]').uncheck();
+  match(await s.text('message'), /^Groups changed\..*could not be saved in this browser/, 'group ticks');
+  await s.load('ticket', csv(HEAD, ticket(1, 'Alex Example', '10/11/2026')));
+  await s.L('#dateOrder').selectOption('dmy');
+  match(await s.text('message'), /^Date order changed\..*could not be saved in this browser/, 'date order');
+});
+
+// WhatsApp says the same: sheetNotice in src/lib/import.ts. The sheet with the most rows is used (B18), which can be an old one.
+job('which sheet the tickets are from', BOTH, {}, async (s) => {
+  const old = (n) => ticket(n, 'Alex Example', '2026-11-02'), today = [HEAD, ticket(8, 'Jamie Example')];
+  await s.load('ticket', workbook({ 'Old tickets': [HEAD, old(1), old(2), old(3)], Tickets: today }, { hidden: ['Old tickets'] }), 'two-sheets.xlsx');
+  match(await s.text('ticketInfo'), /^two-sheets\.xlsx · 3 rows from sheet “Old tickets”, which is hidden in the file\. “Tickets” \(1 row\) also has ticket columns; choose the sheet in /, 'a hidden sheet, and another one with tickets');
+  await s.L('#ticketSettings').evaluate((d) => { d.open = true; }); await s.L('#ticketSheet').selectOption('Tickets');
+  match(await s.text('ticketInfo'), /^two-sheets\.xlsx · 1 rows? from sheet “Tickets”\. “Old tickets” \(3 rows\) also has ticket columns/, 'after choosing the other one');
+  await s.load('ticket', workbook({ Tickets: today, Teams: [['Team', 'Status'], ['EUC', 'Active'], ['System', 'Active'], ['Network', 'Active']] }), 'one-sheet.xlsx');
+  match(await s.text('ticketInfo'), /^one-sheet\.xlsx · 1 rows?$/, 'nothing to say when only one sheet has tickets');
 });
 
 try { await inParallel(jobs, 4); } finally { await site.close(); }
