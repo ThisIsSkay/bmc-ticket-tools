@@ -6,8 +6,13 @@
  */
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
+// The shapes of a written date, the same as in the other two tools (scripts/test/readers-agree.test.mjs compares them).
 const SLASH = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/;
-const ZONE = /\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)$/i;
+const YEAR_FIRST = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})(?!\d)/;
+/** 5 Dec 2026, 05-Dec-26, Dec 5, 2026, also after the name of the day. */
+const NAMED = /^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?(?:(\d{4}|\d{1,2})[\s.,/'-]*([a-z]{3,9})|([a-z]{3,9})\.?[\s.,/'-]*(\d{1,2})(?!\d))[\s.,/'-]*(\d{4}|\d{1,2})(?![\d:]|\.\d)/i;
+/** A time that names its time zone: T17:30:00Z, 5:30 PM GMT, 17:30 +0800. */
+const ZONED = /^[\sT,-]*(\d{1,2})[:.](\d{2})(?:[:.]\d{2}(?:[.,]\d+)?)?(?:\s*([ap])\.?\s?m\b\.?)?\s*(?:Z\b|(?:UTC|GMT)?([+-])(\d{1,2}):?(\d{2})?(?!\d)|(?:UTC|GMT)\b)/i;
 
 export const isResolved = (status) => String(status ?? '').trim().toLowerCase() === 'resolved';
 // Match complete team names only. A substring like NON_EUC must never qualify.
@@ -20,39 +25,47 @@ function day(y, m, d) {
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
   return date.toISOString().slice(0, 10);
 }
+/** The written day, or the day it was on this computer's clock when the time after it names a time zone. */
+function localDay(y, m, d, after) {
+  const written = day(y, m, d), time = written && ZONED.exec(after);
+  if (!time) return written;
+  const [, hour, minute, half = '', sign, hours = 0, minutes = 0] = time, morning = /a/i.test(half);
+  const ahead = (sign === '-' ? -1 : 1) * (hours * 60 + +minutes), clock = half && hour <= 12 ? hour % 12 + (morning ? 0 : 12) : +hour;
+  if (clock > 23 || minute > 59 || (morning && hour > 12) || Math.abs(ahead) > 840) return written; // no real time: the day still counts
+  return parseDay(new Date(Date.parse(written) + (clock * 60 + +minute - ahead) * 60000));
+}
 
 /**
  * 'YYYY-MM-DD' or null. Numbers are Excel serial dates (XLSX cells). Text may be
  * ISO, a slash/dot/dash date, or use a month name. order ('dmy' | 'mdy' | null)
  * settles slash dates whose day and month could be swapped; without it they are
- * unreadable rather than guessed. A time with a time zone (...Z, +08:00) counts on
- * the day it was on this computer's clock, as in the other two tools.
+ * unreadable rather than guessed.
  */
 export function parseDay(value, order = null) {
   if (typeof value === 'number') {
     if (!Number.isFinite(value) || value < 1 || value > 2958465) return null;
-    return new Date(EXCEL_EPOCH + Math.floor(value + 1e-9) * 86400000).toISOString().slice(0, 10);
+    // To the nearest second: some programs write midnight a hair below the whole day.
+    return new Date(EXCEL_EPOCH + Math.round(value * 86400) * 1000).toISOString().slice(0, 10);
   }
   if (value instanceof Date) return Number.isNaN(+value) ? null : day(value.getFullYear(), value.getMonth() + 1, value.getDate());
   const text = String(value ?? '').trim();
   if (!text) return null;
-  let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)/.exec(text);
-  if (m) {
-    const written = day(+m[1], +m[2], +m[3]);
-    return written && ZONE.test(text) ? parseDay(new Date(text.replace(' ', 'T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))) : written;
-  }
+  if (/^\d{5}(?:\.\d+)?$/.test(text)) return parseDay(+text); // an Excel day number, as a CSV shows a date without a format
+  let m = YEAR_FIRST.exec(text);
+  if (m) return localDay(+m[1], +m[3], +m[4], text.slice(m[0].length));
   m = SLASH.exec(text);
   if (m) {
     const a = +m[1], b = +m[2], y = +m[3];
-    const effective = a > 12 ? 'dmy' : b > 12 ? 'mdy' : order;
+    const effective = a > 12 ? 'dmy' : b > 12 ? 'mdy' : order, after = text.slice(m[0].length);
     if (!effective) return null;
-    return effective === 'dmy' ? day(y, b, a) : day(y, a, b);
+    return effective === 'dmy' ? localDay(y, b, a, after) : localDay(y, a, b, after);
   }
-  m = /^(\d{1,2})[ -]([A-Za-z]{3,})[ ,-]*(\d{4})(?!\d)/.exec(text);
-  if (m && MONTHS.includes(m[2].slice(0, 3).toLowerCase())) return day(+m[3], MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, +m[1]);
-  m = /^([A-Za-z]{3,})[ -](\d{1,2}),?[ -](\d{4})(?!\d)/.exec(text);
-  if (m && MONTHS.includes(m[1].slice(0, 3).toLowerCase())) return day(+m[3], MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, +m[2]);
-  return null;
+  // "Sat Dec 05 21:15:00 SGT 2026", as Java writes a date: the year goes before the time.
+  const named = text.replace(/^(\D+\d{1,2})\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s+[a-z]{3,4})?)\s+(\d{4})$/i, '$1 $3 $2');
+  m = NAMED.exec(named);
+  if (!m) return null;
+  const [first, name, last] = [m[1] ?? m[4], m[2] ?? m[3], m[5]], month = MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1, after = named.slice(m[0].length);
+  return first.length === 4 ? localDay(+first, month, +last, after) : localDay(+last, month, +first, after);
 }
 
 /** Day/month order of the slash dates in a column: none, dmy, mdy, ambiguous or conflict. */
