@@ -42,7 +42,9 @@ const readBox=()=>normalizeSettings(readStored()||structuredClone(state.settings
 function saveBox(candidate,changes={}){
  try{persist(candidate,boxStart,Object.keys(changes));}catch{toast(NOT_SAVED);return false;}
  box=candidate;boxStart=structuredClone(box);Object.assign(state.settings,structuredClone(changes));
- Object.assign(savedCopy,structuredClone({...changes,signatures:state.settings.signatures}));otherWindowNotice();return true;
+ Object.assign(savedCopy,structuredClone({...changes,signatures:state.settings.signatures}));otherWindowNotice();
+ if(!sameValue(state.settings,savedCopy))storeSettings(); // a choice on the page that was refused earlier
+ return true;
 }
 /** Another window saved settings that this one does not use: a notice stays until they are the same again (F1). */
 function otherWindowNotice(){
