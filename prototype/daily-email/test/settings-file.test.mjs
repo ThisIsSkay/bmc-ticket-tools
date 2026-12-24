@@ -46,6 +46,10 @@ test('every setting has a value of the kind that the page expects, whatever is s
  // One damaged signature does not cost the others.
  assert.deepEqual(persistence.normalizeSettings({...FILE,signatures:[null,...FILE.signatures,{id:5}]},DEFAULTS).signatures,FILE.signatures);
 });
+test('a signature can be saved over a stored list with a damaged entry',()=>{
+ const [team]=FILE.signatures,added={id:'new',name:'New',content:'New',html:'New'};
+ assert.deepEqual(persistence.mergeSettings({signatures:[null,team,{id:5}]},{signatures:[team]},{signatures:[team,added]}).signatures,[team,added]);
+});
 test('a settings file with a damaged value is refused, and the reason names the setting',()=>{
  const {settingsProblem}=persistence;
  assert.equal(settingsProblem(FILE),'','a file made by the tool');
