@@ -101,6 +101,16 @@ job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus
     const { to, signatures } = await saved();
     ok([to, signatures[0].content.trim()], ['to@example.com', `Closed with ${way}`], `F12, ${way}: the signature is saved, the address is not`);
   }
+  // The × button and a click outside save at once, not only when the browser tells that the window was closed.
+  for (const way of ['×', 'outside']) {
+    await L('#settingsBtn').click(); await L('#profileEditor').fill(`Saved at once ${way}`);
+    const stored = await F().evaluate(([key, button]) => {
+      const layer = document.getElementById('modal');
+      if (button) document.getElementById('modalClose').click(); else for (const type of ['pointerdown', 'pointerup', 'click']) layer.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+      return JSON.parse(localStorage.getItem(key)).signatures[0].content.trim();
+    }, [KEY, way === '×']);
+    ok([stored, await open()], [`Saved at once ${way}`, false], `F12, ${way}: the signature is saved at once`);
+  }
   // The browser tells a moment later that the window was closed; it may be open again by then.
   await L('#settingsBtn').click(); await L('#profileEditor').fill('Closed and opened at once');
   await F().evaluate(() => { document.getElementById('modalClose').click(); document.getElementById('settingsBtn').click(); });
