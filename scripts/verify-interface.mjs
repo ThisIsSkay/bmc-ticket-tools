@@ -94,8 +94,8 @@ job('B28 a section that never finishes loading', ['app'], async ({ profile, open
   await page.clock.install({ time: new Date(NOW) });
   await share(page, file('fictional.csv', 'INC900000001'));
   await settled(page, '✓✓…');
-  await page.clock.fastForward(25_000);
-  await settled(page, '✓✓!');
+  await page.clock.fastForward(20_500); // the limit is 20 seconds
+  await page.waitForFunction(() => [...document.querySelectorAll('.tool-tab-badge')].map((b) => b.textContent).join('') === '✓✓!', null, { timeout: 2000 });
   match(await page.locator('.shared-file-status').innerText(), /^Check Survey: Customer Survey is taking too long to load/, 'a time limit ends the waiting');
   release();
   await settled(page, '✓✓✓');
@@ -143,6 +143,50 @@ job('B32 a late, failed sample', BOTH, async ({ profile, open }) => {
   ok(errors, [], 'page errors');
 });
 
+job('B32 a late sample that does arrive', ['standalone'], async ({ profile, open }) => {
+  let release;
+  const held = new Promise((go) => { release = go; });
+  await profile.context.route('**/sample-bmc-export.xlsx', async (route) => { await held; await route.continue(); });
+  const { page, L } = await open('whatsapp');
+  await page.getByRole('button', { name: 'Load bundled sample workbook' }).click();
+  await L('.app-content input[type="file"]').first().setInputFiles(file('fictional.csv', 'INC900000001'));
+  await L('.report-canvas').waitFor();
+  const answered = page.waitForResponse('**/sample-bmc-export.xlsx');
+  release();
+  await answered;
+  await page.waitForTimeout(1000);
+  match(await L('.status-source .status-value').innerText(), /^fictional\.csv$/, 'the file chosen later stays');
+});
+
+job('the image on the clipboard, and Print', BOTH, async ({ profile, open }) => {
+  await profile.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { page, L, errors } = await open('whatsapp');
+  await L('.app-content input[type="file"]').first().setInputFiles(file('fictional.csv', 'INC900000001'));
+  await L('.report-canvas').waitFor();
+  await page.getByRole('button', { name: 'Copy image' }).click();
+  await L('.dashboard-message').getByText('Clipboard copy completed.').waitFor();
+  ok(await page.evaluate(async () => (await navigator.clipboard.read())[0].types), ['image/png'], 'Copy image puts the image on the clipboard');
+  await page.evaluate(() => { Clipboard.prototype.write = () => Promise.reject(new Error('Fictional refusal')); });
+  await page.getByRole('button', { name: 'Copy image' }).click();
+  await L('.dashboard-message').getByText('Fictional refusal').waitFor();
+  const [print] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Print / PDF' }).click()]);
+  await print.locator('img[src^="data:image/png"]').waitFor();
+  checks += 2;
+  ok(errors, [], 'page errors');
+});
+
+job('Email: the lists follow their ticks', BOTH, async ({ open }) => {
+  const { L, F } = await open('email');
+  await L('#fileInput').setInputFiles(file('fictional.csv', 'INC900000001'));
+  await L('#result').waitFor({ state: 'visible' });
+  const headings = () => F().evaluate(() => [...document.getElementById('emailFrame').srcdoc.matchAll(/>(Tickets created|Tickets closed|Outstanding tickets)[^<]*<\/h2>/g)].map((m) => m[1]));
+  ok(await headings(), ['Tickets created'], 'at first only the created tickets');
+  await L('#dailyClosed').check();
+  ok(await headings(), ['Tickets created', 'Tickets closed'], 'closed');
+  await L('#dailyCreated').uncheck(); await L('#dailyPending').check();
+  ok(await headings(), ['Tickets closed', 'Outstanding tickets'], 'outstanding');
+});
+
 job('B35 WhatsApp while a new file is being read', BOTH, async ({ open, target }) => {
   const { page, L, errors, setNow } = await open('whatsapp');
   const input = target === 'app' ? '.shared-file input[type="file"]' : '.app-content input[type="file"]';
@@ -170,9 +214,12 @@ job('B35 Email while a new file is being read', BOTH, async ({ open }) => {
   const buttons = ['copyHtml', 'openOutlook', 'downloadHtml', 'downloadEml', 'downloadWorkbook'];
   const disabled = () => F().evaluate((ids) => ids.map((id) => document.getElementById(id).disabled), buttons);
   let release = await slowReads(F());
+  await L('#downloadHtml').click();
+  ok(await L('#scopeDialog').evaluate((d) => d.open), true, 'a question about the first file is open');
   await L('#fileInput').setInputFiles(file('second.csv', 'INC900000002'));
   await F().waitForFunction(() => /Reading second\.csv/.test(document.getElementById('sourceMeta').textContent));
   ok(await disabled(), Array(5).fill(true), 'no export of the earlier file');
+  ok(await L('#scopeDialog').evaluate((d) => d.open), false, 'and its open question is gone');
   await release();
   await F().waitForFunction(() => document.getElementById('fileLabel').textContent === 'second.csv');
   ok(await disabled(), Array(5).fill(false), 'exports are back with the new file');

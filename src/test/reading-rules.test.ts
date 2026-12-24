@@ -79,7 +79,7 @@ describe('B18 every reader picks the same sheet', () => {
   it('the ticket sheet wins over a longer list and over an earlier, smaller one', async () => {
     const file = book({
       Small: [HEAD, ticket('INC900000001')],
-      List: [['Name', 'Site'], ...Array.from({ length: 30 }, (_, i) => [`Item ${i}`, 'Example'])],
+      List: [['Name', 'Status'], ...Array.from({ length: 30 }, (_, i) => [`Item ${i}`, 'Example'])],
       Tickets: [HEAD, ticket('INC900000002'), ticket('INC900000003', 'Resolved', '2026-12-01', '2026-12-02'), ticket('INC900000004')],
     })
     expect((await agree(file)).tickets.map((t) => t.id)).toEqual(['INC900000002', 'INC900000003', 'INC900000004'])
@@ -133,6 +133,16 @@ describe('B15 one rule for duplicate tickets', () => {
     expect(await status([older, newer].map((r) => r.map((v, i) => (i === 3 ? '' : v))))).toEqual(['Resolved'])
     expect(await status([newer, older].map((r) => r.map((v, i) => (i === 3 ? '' : v))))).toEqual(['Pending'])
   })
+  it('rows without a Ticket ID are separate tickets, not duplicates of each other', async () => {
+    expect((await agree(csv([HEAD, ticket('', 'Assigned'), ticket('', 'Pending'), ticket('INC900000001')]))).tickets.map((t) => t.status)).toEqual(['Assigned', 'Pending', 'Assigned'])
+  })
+  it('both rows of a repeated ID are marked, whatever the letter case', async () => {
+    expect((await whatsapp(csv([HEAD, older, newer]))).all.map((t) => t.duplicateId)).toEqual([true, true])
+  })
+  it('a Last Modified Date without a time is midnight', async () => {
+    const at = (row: Cell[], modified: Cell) => row.map((v, i) => (i === 3 ? modified : v))
+    expect(await status([at(newer, '2026-12-22 05:00'), at(older, '2026-12-22')])).toEqual(['Resolved'])
+  })
   it('duplicates are removed before filters, so a filter cannot bring an old row back', async () => {
     const { all } = await whatsapp(csv([HEAD, older, newer, ticket('INC900000002', 'Pending')]))
     const pending = report.reportTickets(all, { ...defaultFilters, reportDate: '2026-12-23', status: 'Pending' })
@@ -160,6 +170,20 @@ describe('slash dates in text (owner decision proposed: day first)', () => {
   it('one date that proves the order settles the others in the file', async () => {
     expect(await dates('05/12/2026', '25/12/2026')).toEqual(['2026-12-05', '2026-12-25'])
     expect(await dates('05/12/2026', '12/25/2026')).toEqual(['2026-05-12', '2026-12-25'])
+  })
+  it('12 is a month as well as a day, so it proves nothing: 5 December stays 5 December', async () => {
+    expect(await dates('05/12/2026', '10/11/2026')).toEqual(['2026-12-05', '2026-11-10'])
+    const { raw, headers } = await whatsapp(csv([HEAD, ticket('INC900000001', 'Assigned', '05/12/2026')]))
+    expect(dateReading(raw, autoDetectColumns(headers)).unproven).toBe('05/12/2026')
+  })
+  it('the Resolved Date or the Last Modified Date can prove the order too', async () => {
+    const created = async (resolved: string, modified: string) => (await agree(csv([HEAD, ticket('INC900000001', 'Resolved', '05/12/2026', resolved, modified)]))).tickets[0].created
+    expect(await created('12/25/2026', '')).toBe('2026-05-12')
+    expect(await created('', '12/25/2026 09:00')).toBe('2026-05-12')
+  })
+  it('05/05/2026 can be read only one way, so there is nothing to say', async () => {
+    const { raw, headers } = await whatsapp(csv([HEAD, ticket('INC900000001', 'Assigned', '05/05/2026')]))
+    expect(dateReading(raw, autoDetectColumns(headers)).unproven).toBe('')
   })
   it('without proof the day comes first, and the reader says so', async () => {
     expect(await dates('10/11/2026', '03/04/2026 14:30', '05-06-2026', '07.08.2026', '09/10/26', '"01/02/2026, 9:00 am"')).toEqual(['2026-11-10', '2026-04-03', '2026-06-05', '2026-08-07', '2026-10-09', '2026-02-01'])
@@ -354,6 +378,17 @@ describe('B31 headings, text codes and 1904 dates', () => {
   it('for an optional repeated heading the first column is read', async () => {
     const file = csv([[...HEAD, 'Contract Number', 'Contract Number'], [...ticket('INC900000001'), 'EXAMPLE-1', 'EXAMPLE-2']])
     expect([(await whatsapp(file)).all[0].contract, (await email(file)).all[0].contract]).toEqual(['EXAMPLE-1', 'EXAMPLE-1'])
+  })
+  it('text with two formats in one cell is read completely', async () => {
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([HEAD, ticket('INC900000001', 'Assigned', '2026-12-01', '', '', 'Partly bold')]), 'Tickets')
+    const cfb = XLSX.CFB.read(new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx', bookSST: true })), { type: 'array' })
+    const strings = XLSX.CFB.find(cfb, 'Root Entry/xl/sharedStrings.xml')!
+    const xml = new TextDecoder().decode(strings.content as Uint8Array<ArrayBuffer>)
+    const bold = xml.replace('<si><t>Partly bold</t></si>', '<si><r><t xml:space="preserve">Partly </t></r><r><rPr><b/></rPr><t>bold</t></r></si>')
+    expect(bold).not.toBe(xml)
+    strings.content = new TextEncoder().encode(bold); strings.size = strings.content.length
+    expect((await agree(new Uint8Array(XLSX.CFB.write(cfb, { fileType: 'zip', type: 'array' }) as ArrayBuffer))).tickets[0].text).toBe('Partly bold')
   })
   it('Excel’s _x000D_ code is a line break, not text', async () => {
     const { tickets } = await agree(book({ Tickets: [HEAD, ticket('INC900000001', 'Assigned', '2026-12-01', '', '', 'One_x000D_\nTwo')] }))

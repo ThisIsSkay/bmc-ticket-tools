@@ -78,6 +78,13 @@ job('B06 B18 one file in three tabs', ['app'], async ({ open }) => {
   await survey.locator('#ticketSheet').selectOption('Tickets');
   await settled('✓✓✓');
   match(await status.innerText(), /^Loaded in all three tabs/, 'and is satisfied again');
+  // The same in the WhatsApp section: another worksheet can be chosen there, and the badge says so.
+  await page.locator('.tool-tab', { hasText: 'WhatsApp Report' }).click();
+  await page.locator('.sidebar-nav').getByRole('button', { name: 'Upload Data' }).click();
+  await page.locator('.app-content select').selectOption('Small');
+  await page.locator('.app-content button').getByText('Continue to Column Mapping').click();
+  await settled('!✓✓');
+  match((await badges())[0], /1 row read, 20 in another tab/, 'a WhatsApp section with fewer rows is marked too');
   ok(errors, [], 'page errors');
 });
 
@@ -124,7 +131,7 @@ job('B15 B17 duplicates and plain-number dates', BOTH, async ({ open }) => {
   await whatsapp(xlsx({ Tickets: [HEAD, ticket('INC900000003', 'Resolved', serial(23, 59, 59), serial(23, 30, 0))] }));
   await L('.excel-pending-table').waitFor();
   ok((await counts()).slice(0, 3), [0, 0, 1], 'late-evening tickets stay on their day');
-  noMatch(await notices(), /2026-12-22/, 'so there is no "no activity" notice');
+  noMatch(await notices(), /submitted or resolved today/, 'so there is no "no activity" notice');
   ok(errors, [], 'page errors');
 });
 
@@ -163,6 +170,9 @@ job('B19 B25 B31 Email notices', BOTH, async ({ open }) => {
   const { L, F, email, warning, errors } = await open('email');
   await email(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22'), ticket('INC900000002', 'Closed', '2026-12-01', 'soon'), ticket('INC900000003', 'Resolved', '2026-12-01')));
   match(await warning(), /2 completed tickets have no readable Resolved Date, so they are not in any Closed figure\./, 'B19');
+  await email(csv(HEAD, ticket('INC900000001'), ticket('INC900000002', 'Assigned', 'soon')));
+  match(await warning(), /1 ticket has no readable Submit Date, so it is not in any Created figure\./, 'B19: Created');
+  await email(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22'), ticket('INC900000002', 'Closed', '2026-12-01', 'soon'), ticket('INC900000003', 'Resolved', '2026-12-01')));
   await L('#reportContent').selectOption('pending');
   noMatch(await warning(), /Resolved Date/, 'B19: only where Closed is reported');
   await L('#reportContent').selectOption('daily');
@@ -232,6 +242,9 @@ job('B26 the date order of the file', BOTH, async ({ open }) => {
   ok(await L('#dateOrderRow').isVisible(), false, 'so there is nothing to choose');
   await survey(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '05/12/2026')));
   ok([await L('#scopeDay').inputValue(), await L('#dateOrder').inputValue()], ['2026-05-12', 'mdy'], 'a file that proves nothing uses the remembered order, and shows it');
+  await L('#directorySample').click(); await L('[data-group="NCC_EUC"]').check(); await L('#match').click(); await L('#review').waitFor({ state: 'visible' });
+  await L('#dateOrder').selectOption('dmy');
+  ok([await L('#scopeDay').inputValue(), await L('#review').isVisible()], ['2026-12-05', false], 'another date order means another day, so the review is cleared');
   ok(errors, [], 'page errors');
 }, { 'bmc-customer-survey:settings:v1': { dateOrder: 'mdy' } });
 

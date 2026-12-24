@@ -257,6 +257,10 @@ describe('B11 imported files are checked first', async () => {
     const backup = (exportedAt: string) => readConfiguration(JSON.stringify({ exportedAt, config: current, feedback: { EUC: 4, System: 0, Network: 0 } }), current, TODAY).feedback
     expect(backup(new Date(2026, 11, 22, 10).toISOString())).toBeUndefined()
     expect(backup(new Date(2026, 11, 23, 10).toISOString())).toEqual({ EUC: 4, System: 0, Network: 0 })
+    // 07:30 in Singapore is still the day before in UTC, which is how the backup stores its time.
+    const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env, zone = env.TZ
+    env.TZ = 'Asia/Singapore'
+    try { expect(backup('2026-12-22T23:30:00.000Z')).toEqual({ EUC: 4, System: 0, Network: 0 }) } finally { if (zone === undefined) delete env.TZ; else env.TZ = zone }
   })
   it('an engineer list must hold teams and names', async () => {
     const { readTeams } = await load()

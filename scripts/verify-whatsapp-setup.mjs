@@ -153,6 +153,16 @@ job('a column picked by hand counts for files like that one, and at once', async
   match(await heading(), /Report Dashboard/, 'a complete choice of columns is a finished setup');
 });
 
+job('Ticket Data shows every row', async ({ L, load, nav }) => {
+  await load(csv(Array.from({ length: 60 }, (_, i) => row(`INC9000001${String(i).padStart(2, '0')}`, 'Assigned'))));
+  await nav('Ticket Data').click();
+  const ids = () => L('.app-content tbody tr td:nth-child(6)').allTextContents();
+  const shown = await ids();
+  await L('button').getByText('Next', { exact: true }).click();
+  shown.push(...await ids());
+  ok(new Set(shown).size, 60, '50 on the first page, 10 on the second');
+});
+
 job('B04 typing in the rules and alias boxes', async ({ L, load, box, config, nav, counts, asked }) => {
   await load(GOOD);
   await nav('Rules').click();
@@ -396,12 +406,14 @@ job('B14 details of the last report', async ({ L, page, load, counts, setNow, re
   ok([await L('.filter-search input').inputValue(), (await counts())[1]], ['', 2], 'B14: and starts without the old filters');
   ok(await feedback(), ['4', '0', '0'], 'B14: feedback stays during the day');
   await setNow('2026-12-23T15:45:00+08:00');
-  await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]);
+  const [image] = await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]);
+  ok(image.suggestedFilename(), 'BMC_Ticket_Report_2026-12-23.png', 'the file is named after the report day');
   ok(await generated(), '15:45', 'B14: the image shows the time it was made');
   // The page left open until the next morning, then a reload.
   await setNow('2026-12-24T08:00:00+08:00');
   await L('.feedback-control input').first().and(L('[value="0"]')).waitFor();
   ok(await feedback(), ['0', '0', '0'], 'B14: feedback starts at 0 the next day');
+  await L('.report-image-header').getByText('Report Date: 24 Dec 2026').waitFor(); // the report day follows the clock too
   await L('.feedback-control input').nth(1).fill('3');
   await reload();
   await load(GOOD);
@@ -493,6 +505,78 @@ job('B16 engineers without tickets, and an older export', async ({ load, counts,
   ok(/No tickets in this file for/.test(await notices()), false, 'B16: everyone has tickets now');
 });
 
+job('what the image says', async ({ L, load, counts }) => {
+  // Every figure is different, so a figure in the wrong place is seen. The image itself is only compared on the developer's computer.
+  const many = (n, status, text, who, closed = '', submitted = '2026-12-01') => Array.from({ length: n }, () => [`SRV9000${String(serial += 1).padStart(5, '0')}`, who, status, 'Service Request', text, submitted, closed, 'EXAMPLE_EUC']);
+  let serial = 0;
+  await load(csv([
+    ...many(1, 'Pending', 'onboarding', 'Alex Example'), ...many(2, 'Pending', 'offboarding', 'Alex Example'),
+    ...many(3, 'Pending', 'x', 'Alex Example'), ...many(4, 'In Progress', 'x', 'Alex Example'), ...many(5, 'Waiting', 'x', 'Alex Example'), ...many(6, 'On Hold', 'x', 'Alex Example'),
+    ...many(7, 'Closed', 'x', 'Alex Example', '2026-12-23'), ...many(8, 'Closed', 'x', 'Alex Example', '2026-12-02', '2026-12-23'), ...many(9, 'Pending', 'x', 'Sam Example'),
+  ]));
+  await counts();
+  await L('.feedback-control input').first().fill('11');
+  const text = async (selector) => (await L(selector).allInnerTexts()).map((t) => t.replace(/\s*\n\s*/g, ' ').trim());
+  ok((await text('.excel-summary-body')).slice(0, 2), ['Total: 3 tickets 1 - Onboarding 2 - Offboarding Total: 18 tickets 3 - Pending 4 - Work in Progress 5 - Waiting User Reply 6 - On Hold', 'Total: 0 tickets 0 - Onboarding 0 - Offboarding Total: 9 tickets 9 - Pending 0 - Work in Progress 0 - Waiting User Reply 0 - On Hold'], 'the breakdown of each team');
+  const labels = (n) => L('.excel-chart-panel').nth(n).locator('.recharts-label-list text').allTextContents();
+  ok([await labels(0), await labels(1)], [['8', '0', '0'], ['3', '18', '7', '0', '9', '0', '0', '0', '0']], 'both charts');
+  ok(await L('.excel-input-table tbody tr').allInnerTexts().then((rows) => rows.map((r) => r.split(/\s+/).filter(Boolean))), [['8', '0', '0'], ['11', '0', '0']], 'New Tickets and Feedback');
+  match(await L('.report-image-header').innerText(), /Report Date: 23 Dec 2026[^]*Report date: 2026-12-23/, 'the day');
+  await L('.filter-control:has(label:text-is("Team")) select').selectOption('System');
+  match(await L('.report-image-header').innerText(), /Team: System/, 'a filtered image says so');
+  ok((await L('.excel-pending-table tbody td').allTextContents()).map(Number), [0, 0, 0, 0, 9, 0, 0, 0, 0], 'and shows that team only');
+}, saved({ statuses: { ...STATUSES, 'Waiting User Reply': ['waiting'] } }));
+
+job('items to review', async ({ L, load }) => {
+  const pill = () => L('.review-pill').innerText();
+  await load(GOOD);
+  match(await pill(), /^Validation clear/, 'nothing to review');
+  await load(csv([row('INC900000001', 'Assigned'), row('INC900000004', 'Pending', 'soon', 'Sam Example')]));
+  match(await pill(), /^1 items to review/, 'an unreadable date is counted');
+  await load(csv([row('INC900000001', 'Assigned'), row('inc900000001', 'Pending'), row('INC900000004', 'Pending', '', 'Sam Example')]));
+  match(await pill(), /^1 items to review/, 'a repeated Ticket ID is counted');
+});
+
+job('Engineer Selection', async ({ L, load, nav, config, box }) => {
+  await load(csv([...GOOD.trim().split('\n').slice(1).map((l) => l.split(',')), row('INC900000005', 'Pending', '', 'Pat Example')]));
+  await nav('Engineer Selection').click();
+  await L('section.panel', { hasText: 'Add engineer' }).nth(2).locator('select').selectOption('Pat Example');
+  ok((await config()).teams, { EUC: ['Alex Example'], System: ['Sam Example'], Network: ['Pat Example'] }, 'the engineer goes to the chosen team');
+  await L('button').and(L('[aria-label="Remove Pat Example"]')).click();
+  ok((await config()).teams.Network, [], 'and the x takes the engineer out again');
+  // One engineer, one team, whatever the capitals: no report until it is settled.
+  await L('summary').getByText('Advanced').click();
+  await box('System aliases').fill('Sam Example\nALEX example');
+  await box('System aliases').blur();
+  match(await L('.app-content').innerText(), /appear in multiple team lists: ALEX example/, 'an engineer in two teams is named');
+  ok(await nav('Dashboard').isDisabled(), true, 'and there is no report');
+});
+
+job('a complete backup', async ({ L, load, nav, asked, config, counts, page }) => {
+  await load(GOOD);
+  const backup = (more) => () => L('.app-content input[type="file"]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, exportedAt: NOW, config: saved()[CONFIG], columnMapping: { ...COLUMNS, status: 'State' }, columnChoices: { status: 'State' }, feedback: { EUC: 4, System: 0, Network: 0 }, ...more })) });
+  await nav('Configuration').click();
+  match(await asked(backup()), /Imported: engineers \(2\), status rules, category rules, columns, feedback numbers\./, 'the message names every part');
+  ok((await counts()).slice(0, 3), [0, 2, 1], 'the columns of the loaded file stay');
+  ok(await L('.feedback-control input').first().inputValue(), '4', 'the feedback numbers are there');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('bmc-report:column-choices:v1')).status), 'State', 'and the chosen columns');
+  await nav('Configuration').click();
+  match(await asked(backup({ exportedAt: '2026-12-20T10:00:00+08:00' })), /belong to another day and were left out/, 'what was left out is said');
+  match(await asked(backup({ config: { ...saved()[CONFIG], teams: { EUC: [], System: [], Network: [] } } }), false), /has no engineers/, 'a backup without engineers asks first');
+  ok((await config()).teams.EUC, ['Alex Example'], 'and Cancel keeps them');
+});
+
+job('B24 feedback numbers in two windows', async ({ L, load, counts, profile, target }) => {
+  await load(GOOD); await counts();
+  const tab = await profile.open('whatsapp', target, { now: NOW }), second = { ...tab, ...tools(tab) };
+  await second.load(GOOD); await second.counts();
+  await second.L('.feedback-control input').first().fill('2');
+  await L('.feedback-control input').first().and(L('[value="2"]')).waitFor();
+  await L('.feedback-control input').nth(1).fill('3');
+  await second.L('.feedback-control input').nth(1).and(second.L('[value="3"]')).waitFor();
+  ok(await second.L('.feedback-control input').evaluateAll((all) => all.map((i) => i.value)), ['2', '3', '0'], 'both numbers are kept');
+});
+
 job('B24 two windows', async ({ L, load, counts, nav, box, config, profile, target }) => {
   await load(GOOD);
   const tab = await profile.open('whatsapp', target, { now: NOW });
@@ -523,6 +607,10 @@ for (const target of ['standalone', 'app']) jobs.push([`B24 two Survey windows (
   const draft = () => first.F().evaluate(() => JSON.parse(localStorage.getItem('bmc-customer-survey:settings:v1')).draft);
   ok([(await draft()).link, (await draft()).subject], ['https://example.com/new-form', 'Fictional subject'], 'B24: both Survey changes are kept');
   ok(await first.L('#draftLink').inputValue(), 'https://example.com/new-form', 'B24: the first Survey window uses the new link');
+  // Group ticks saved in one window survive a change in the other.
+  await second.L('#ticketSample').click(); await second.L('[data-group="NCC_EUC"]').check();
+  await type(first, '#draftSubject', 'Another subject');
+  ok(await first.F().evaluate(() => JSON.parse(localStorage.getItem('bmc-customer-survey:settings:v1')).groups), ['NCC_EUC'], 'B24: the group ticks of the other window are kept');
   assert.deepEqual([...first.errors, ...second.errors], []);
   await profile.close();
 }]);
