@@ -11,13 +11,16 @@ const headers=eml=>eml.split('\r\n\r\n')[0];
 
 test('each person once; invalid addresses never become recipients',()=>{
  assert.deepEqual(uniqueRecipients([...people,'not-an-email','',' alex@example.com ']),['alex@example.com','Jamie@Example.com','chris.one@example.com']);
+ assert.deepEqual(uniqueRecipients(['jamie@example.com','JAMIE@example.com']),['jamie@example.com']);
  assert.deepEqual(addressList('me@example.com; bad, you@example.com\n'),{valid:['me@example.com','you@example.com'],invalid:['bad']});
 });
 test('the draft is blocked until it is complete and safe',()=>{
  const ok={recipients:['a@example.com'],subject:'Survey',message:'Hi {link}',link:LINK};
  assert.equal(draftProblem(ok),'');
  assert.match(draftProblem({...ok,recipients:[]}),/Confirm at least one recipient/);
- assert.match(draftProblem({...ok,recipients:Array.from({length:MAX_RECIPIENTS+1},(_,i)=>`p${i}@example.com`)}),/over 500/);
+ const many=n=>Array.from({length:n},(_,i)=>`p${i}@example.com`);
+ assert.equal(draftProblem({...ok,recipients:many(MAX_RECIPIENTS)}),'');
+ assert.match(draftProblem({...ok,recipients:many(MAX_RECIPIENTS+1)}),/over 500/);
  assert.match(draftProblem({...ok,subject:'  '}),/Add a subject/);
  assert.match(draftProblem({...ok,message:''}),/Add a message/);
  assert.match(draftProblem({...ok,link:''}),/Add the survey link, or remove \{link\}/);
