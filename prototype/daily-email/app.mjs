@@ -60,7 +60,8 @@ function otherWindowSaved(){
  fillForm();profileOptions(editing()===was);if(box.headerLogo!==logo)updateLogoPanel();
 }
 const signaturePersistence=createDebouncedSaver(()=>saveBox(box),400);
-function text(id,value){$(id).textContent=String(value??'');}
+/** Writes only what changed: a screen reader reads a note out again whenever it is written (F14). */
+function text(id,value){const place=$(id),next=String(value??'');if(place.textContent!==next)place.textContent=next;}
 function h(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 /** The open settings window covers everything outside it, so messages are shown inside it then (F12). */
 function placeToast(){const place=$('modal').open?$('modal'):document.body;if($('toast').parentElement!==place)place.append($('toast'));}
