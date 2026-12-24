@@ -228,6 +228,15 @@ job('WhatsApp names tickets whose date cannot be read', BOTH, async ({ open }) =
   ok(errors, [], 'page errors');
 });
 
+job('the Excel library did not load', ['standalone'], async ({ profile, open }) => {
+  await profile.context.route('**/vendor/xlsx.mini.min.js', (route) => route.abort());
+  const email = await open('email'), survey = await open('survey'), file = xlsx({ Tickets: [HEAD, ...tickets(2)] });
+  await email.email(file); await survey.survey(file);
+  for (const [tool, text] of [['Email', await email.warning()], ['Survey', await survey.L('#ticketInfo').innerText()]]) match(text, /Excel reader unavailable\. Reload the page or save as CSV UTF-8\./, `${tool} does not blame the file`);
+  await email.email(csv(HEAD, ...tickets(2)));
+  ok(await email.L('#fileWarning').isVisible(), false, 'a CSV needs no library');
+});
+
 job('B31 a repeated heading in WhatsApp', BOTH, async ({ open }) => {
   const { L, whatsapp, errors } = await open('whatsapp');
   await whatsapp(csv([...HEAD, 'Status'], [...ticket('INC900000001'), 'Closed']));
