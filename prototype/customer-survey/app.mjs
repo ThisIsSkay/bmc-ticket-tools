@@ -26,7 +26,8 @@ const remember=()=>{const saved=saveSettings(store,settings,savedCopy);if(saved)
 function otherDraft(){
  let saved=null;try{saved=store?.getItem(SETTINGS_KEY)?loadSettings(store).draft:null;}catch{}
  const same=draft=>JSON.stringify(draft)===JSON.stringify(saved);
- for(const note of document.querySelectorAll('.other-draft'))note.hidden=!saved||same(settings.draft)||same(savedCopy.draft);
+ // The standard texts are what is saved after Forget; there is nothing to offer then.
+ for(const note of document.querySelectorAll('.other-draft'))note.hidden=!saved||[settings.draft,savedCopy.draft,loadSettings(null).draft].some(same);
 }
 for(const button of document.querySelectorAll('.use-other-draft'))button.onclick=()=>{settings.draft=loadSettings(store).draft;savedCopy.draft=structuredClone(settings.draft);otherDraft();fillDraft();$('draftStatus').textContent='';renderDraftText();$($('draftDialog').open?'draftSubject':'editDraftInline').focus();};
 addEventListener('storage',event=>{if(event.key===SETTINGS_KEY||event.key===null)otherDraft();});
@@ -411,6 +412,6 @@ $('copyBcc').onclick=()=>{
  const d=draftData(),n=d.recipients.length;if(!n||n>MAX_RECIPIENTS){draftNotice(draftProblem(d),true);return;}
  copyText(bccText(d.recipients)).then(()=>draftNotice(`${n} BCC address${n===1?'':'es'} copied. Paste them into the Bcc line only, never To or Cc.${undecidedText()?` ${undecidedText()}.`:''}`),()=>draftNotice('Could not copy. Your browser blocked the clipboard.',true));
 };
-$('forgetSettings').onclick=()=>{const before=JSON.stringify([settings.groups,settings.dateOrder]);forgetSettings(store);settings=loadSettings(null);savedCopy=structuredClone(settings);fillDraft();renderDraftText();if(JSON.stringify([settings.groups,settings.dateOrder])!==before){invalidate();refreshScope(true);}draftNotice('Saved survey settings forgotten; defaults restored.');if($('draftDialog').open)dialogNotice('Saved survey settings forgotten; defaults restored.',false);};
+$('forgetSettings').onclick=()=>{const before=JSON.stringify([settings.groups,settings.dateOrder]);forgetSettings(store);settings=loadSettings(null);savedCopy=structuredClone(settings);otherDraft();fillDraft();renderDraftText();if(JSON.stringify([settings.groups,settings.dateOrder])!==before){invalidate();refreshScope(true);}draftNotice('Saved survey settings forgotten; defaults restored.');if($('draftDialog').open)dialogNotice('Saved survey settings forgotten; defaults restored.',false);};
 fillDraft();renderDraftText();
 syncSettings('ticket');syncSettings('directory');

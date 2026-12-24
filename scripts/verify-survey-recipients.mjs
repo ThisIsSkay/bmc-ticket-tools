@@ -348,7 +348,10 @@ job('two windows for two customers', BOTH, { settings: { groups: [] } }, async (
   // Forgetting the saved texts elsewhere changes nothing here, and there is no other draft to offer.
   await two.L('#editDraft').click(); await two.L('#forgetSettings').click(); await two.L('#draftDone').click();
   await one.page.waitForTimeout(200);
-  same([(await one.draft())[1], await note(one)], ['Survey for customer one, second try', false], 'texts forgotten in the other window');
+  same([(await one.draft())[1], await note(one), await note(two)], ['Survey for customer one, second try', false, false], 'texts forgotten in the other window');
+  await two.L('[data-group="NCC_EUC"]').check(); // saves the group and, with it, the standard texts
+  await one.page.waitForTimeout(200);
+  same([await note(one), await note(two)], [false, false], 'the standard texts are not offered as a draft of another window');
 });
 
 job('Find matches asks before it deletes decisions', BOTH, {}, async (s) => {
