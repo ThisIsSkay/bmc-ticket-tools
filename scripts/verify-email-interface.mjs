@@ -1,8 +1,10 @@
 // The page of Email Reports for mouse, keyboard, screen reader and tablets (interface review of 2026-12-24).
-// F3 and F12 the settings window. Fictional data only.
+// F3 and F12 the settings window, F14 files by keyboard and messages for a screen reader, F19 smaller points.
+// Fictional data only.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-interface.mjs
 import assert from 'node:assert/strict';
+import { png } from './golden/lib/png.mjs';
 import { inParallel, openSite } from './lib/site.mjs';
 
 const KEY = 'bmc-daily-email-report:settings:v1';
@@ -13,6 +15,7 @@ const SETTINGS = { to: 'to@example.com', client: 'new', signatureId: 'team', sig
 const site = await openSite();
 let checks = 0;
 const ok = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1; };
+const match = (text, pattern, message) => { assert.match(text, pattern, message); checks += 1; };
 const near = (actual, expected, message) => { assert.ok(Math.abs(actual - expected) <= 1.5, `${message}: ${actual}, expected ${expected}`); checks += 1; };
 
 const jobs = [];
@@ -97,6 +100,63 @@ job('F12 Email opens its settings while someone types in another tab', async ({ 
   await page.keyboard.type('Typed while Email loads');
   ok(await survey.locator('#draftSubject').inputValue(), 'Typed while Email loads', 'F12: the focus stays where the person types');
 }, { targets: ['app'], storage: null });
+
+job('F14 files are chosen with the keyboard', async ({ page, L, F, focus }) => {
+  const picture = { name: 'logo.png', mimeType: 'image/png', buffer: png(120, 40) };
+  /** Tab from the control before it, Enter, and the file goes in. */
+  const choose = async (before, id, file) => {
+    await L(before).focus();
+    for (let i = 0; i < 3 && (await focus()).id !== id; i += 1) await page.keyboard.press('Tab');
+    ok((await focus()).id, id, `F14 ${id}: Tab reaches it`);
+    ok(await F().evaluate((i) => [document.getElementById(i), document.getElementById(i).closest('label')].some((e) => e.getBoundingClientRect().height > 10 && getComputedStyle(e).outlineStyle !== 'none'), id), true, `F14 ${id}: the focus can be seen`);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+    await chooser.setFiles(file);
+  };
+  await choose('#demoBtn', 'fileInput', { name: 'keyboard.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+  await L('#fileLabel').getByText('keyboard.csv').waitFor();
+  await L('#settingsBtn').click();
+  await choose('#introInput', 'headerLogo', picture);
+  await L('#headerLogoStatus').getByText('Logo saved.').waitFor();
+  await choose('#sigLink', 'signatureImage', picture);
+  await L('#profileEditor img').waitFor();
+  await choose('#exportSettings', 'importSettings', { name: 'settings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, settings: { ...SETTINGS, to: 'imported@example.com' } })) });
+  await F().waitForFunction(() => document.getElementById('toInput').value === 'imported@example.com');
+  // With the mouse the buttons work as before.
+  for (const label of ['Upload Excel / CSV', '+ Insert PNG/JPEG', 'Import settings']) {
+    const window = !label.startsWith('Upload'); if (await L('#modal').isVisible() !== window) await (window ? L('#settingsBtn') : L('#modalClose')).click();
+    await Promise.all([page.waitForEvent('filechooser'), L('label').filter({ hasText: label }).click()]);
+    checks += 1;
+  }
+});
+
+job('F14 messages that a screen reader reads out', async ({ L, F, load }) => {
+  ok(await F().evaluate(() => ['fileWarning', 'settingsStatus'].map((id) => document.getElementById(id).getAttribute('role'))), ['alert', 'alert'], 'F14: the file warning and the note beside Save settings');
+  await load(CSV.replace(',Priority', ''));
+  await F().evaluate(() => { window.checkRepeats = 0; new MutationObserver((list) => { window.checkRepeats += list.length; }).observe(document.getElementById('fileWarning'), { childList: true, characterData: true, subtree: true }); });
+  match(await L('#fileWarning').innerText() || 'none', /^none$/, 'F14: this file needs no warning');
+  await L('#fileInput').setInputFiles({ name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV.split('\n')[0]) });
+  await L('#fileWarning').getByText('Could not read empty.csv').waitFor();
+  const once = await F().evaluate(() => window.checkRepeats);
+  await L('#emailVariant').selectOption('B'); await L('#eventFilter').selectOption('include');
+  ok(await F().evaluate(() => window.checkRepeats), once, 'F14: a warning is not read out again when another control is used');
+});
+
+job('F19 a mistyped address', async ({ L, focus, open, saved }) => {
+  const note = () => L('#settingsStatus').innerText(), usual = /^Signatures and the header logo are saved at once\./;
+  await L('#settingsBtn').click();
+  await L('#ccInput').fill('manager@example'); await L('#saveSettings').click();
+  ok([await note(), await open(), (await focus()).id], ['Not an email address: Cc "manager@example". Correct it, then save.', true, 'ccInput'], 'F19: the message names the address and its box');
+  await L('#ccInput').fill('manager@example.com');
+  match(await note(), usual, 'F19: it goes away when the address is corrected');
+  await L('#toInput').fill('one@example.com; two'); await L('#bccInput').fill('three@'); await L('#saveSettings').click();
+  ok([await note(), (await focus()).id], ['Not an email address: To "two", Bcc "three@". Correct it, then save.', 'toInput'], 'F19: every box with a wrong address');
+  await L('#bccInput').fill('');
+  match(await note(), /^Not an email address/, 'F19: it stays while one is still wrong');
+  await L('#toInput').fill('one@example.com; two@example.com');
+  match(await note(), usual, 'F19: and goes away with the last one');
+  await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
+  const { to, cc } = await saved(); ok([to, cc], ['one@example.com; two@example.com', 'manager@example.com'], 'F19: the corrected addresses are saved');
+});
 
 const only = process.argv[2];
 try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs); } finally { await site.close(); }
