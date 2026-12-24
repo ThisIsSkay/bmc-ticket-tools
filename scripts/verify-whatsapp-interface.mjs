@@ -146,7 +146,7 @@ job('the button at the top says what is there', BOTH, async ({ L, load, choose, 
   const pill = async () => [await L('.review-pill').innerText(), await L('.review-pill-ok').count()].map((v) => (typeof v === 'string' ? v.trim() : v));
   ok(await pill(), ['No file loaded', 0], 'before the first file');
   await choose(file('damaged.xlsx', DAMAGED));
-  await L('.app-content').getByText(/damaged\.xlsx/).waitFor();
+  await L('.app-content').getByText(/Could not read damaged\.xlsx/).waitFor(); // not “Reading damaged.xlsx…”
   ok(await pill(), ['No file loaded', 0], 'after one that cannot be read');
   await load(file('columns.csv', csv(rows(4), HEAD.map((h) => (h === 'Resolved Date' ? 'Date 2' : h)))));
   ok(await pill(), ['Required column missing', 0], 'without a required column');
@@ -283,8 +283,8 @@ job('every field has a name and every message is announced', BOTH, async ({ page
   await L('.app-content').getByLabel('Status', { exact: false }).first().selectOption('');
   ok(await announced('Required mappings missing'), 'status', 'a missing column');
   await choose(file('damaged.xlsx', DAMAGED));
-  await L('.app-content').getByText(/damaged\.xlsx/).waitFor();
-  ok(await announced('damaged.xlsx'), 'alert', 'a file that cannot be read');
+  await L('.app-content').getByText(/Could not read damaged\.xlsx/).waitFor(); // not “Reading damaged.xlsx…”
+  ok(await announced('Could not read damaged.xlsx'), 'alert', 'a file that cannot be read');
 });
 
 job('the control in use is not hidden under the fixed bars', BOTH, async ({ page, L, load, menu }) => {
