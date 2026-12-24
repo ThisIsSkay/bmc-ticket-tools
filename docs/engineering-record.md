@@ -73,6 +73,12 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **Another spelling of a heading** than the known ones: WhatsApp and the Survey ask for the column, Email
   refuses the file. The tools do not know the same spellings (`Create Date`, `Ticket Status` …).
 - **Open in Gmail** leaves the customers' addresses in the browser history of that computer. Outlook does not.
+- **Summary and Description** both in one file: WhatsApp shows the Summary, Email the Description. The figures
+  are the same.
+- **Survey:** another group tick or day clears the decisions made so far. The page says so, but does not ask.
+- **Waking on a new day:** a WhatsApp image exported in the first second after the computer wakes can still
+  carry the day before.
+- **Email on a phone:** the message at the bottom touches the left edge of the screen.
 
 ## Technical debt
 

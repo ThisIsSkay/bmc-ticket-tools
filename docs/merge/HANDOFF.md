@@ -34,6 +34,9 @@ to 5 below are still open too.
 - WhatsApp: a column chosen in the published version although the app had found another one (Closed Date
   instead of Resolved Date) must be chosen once more. Such old choices replaced the right column of other
   files. The owner's exports have one column for each, so nothing changes for them.
+- WhatsApp asks before Clear and Use BMC suggestions remove names, and engineers are added with a button.
+- What another window saved is offered, not taken over: the recipients in Email, the draft in the Survey.
+- Find matches in the Survey asks before it clears decisions.
 
 **Release review, round 1** (a reviewer who had seen none of this, on commit 646024a): CONDITIONAL GO. The
 serious fault above is corrected; 3,000 random files, 3,000 outstanding reports and 21,499 name matches gave no
