@@ -1,6 +1,6 @@
 // The page of Email Reports for mouse, keyboard, screen reader and tablets (interface review of 2026-12-24).
-// F3 and F12 the settings window, F14 files by keyboard and messages for a screen reader, F19 smaller points.
-// Fictional data only.
+// F3 and F12 the settings window, F14 files by keyboard and messages for a screen reader, F15 contrast,
+// F16 tablets, F19 smaller points. Fictional data only.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-interface.mjs
 import assert from 'node:assert/strict';
@@ -18,9 +18,34 @@ const ok = (actual, expected, message) => { assert.deepEqual(actual, expected, m
 const match = (text, pattern, message) => { assert.match(text, pattern, message); checks += 1; };
 const near = (actual, expected, message) => { assert.ok(Math.abs(actual - expected) <= 1.5, `${message}: ${actual}, expected ${expected}`); checks += 1; };
 
+/** Visible texts that are too faint (WCAG: 4.5 to 1, large text 3 to 1). The email and its signature are not page texts. */
+const tooFaint = (F) => F().evaluate(() => {
+  const rgba = (c) => { const p = /^rgba?\(/.test(c) && c.match(/[\d.]+/g).map(Number); if (!p) throw new Error(`unknown colour ${c}`); return [p[0], p[1], p[2], p[3] ?? 1]; };
+  const over = (top, under) => { const a = top[3] + under[3] * (1 - top[3]); return a ? [0, 1, 2].map((i) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a).concat(a) : [0, 0, 0, 0]; };
+  const light = (c) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const faint = new Set();
+  const look = (el, text, color) => {
+    if (!text.trim() || !el.checkVisibility({ visibilityProperty: true }) || el.closest('#profileEditor, :disabled')) return;
+    let ink = rgba(color), paper = [0, 0, 0, 0];
+    for (let e = el; e; e = e.parentElement) {
+      const style = getComputedStyle(e), fade = Number(style.opacity);
+      ink = over(ink, rgba(style.backgroundColor)); paper = over(paper, rgba(style.backgroundColor));
+      ink[3] *= fade; paper[3] *= fade;
+    }
+    const [a, b] = [ink, paper].map((c) => light(over(c, [255, 255, 255, 1]))), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const { fontSize, fontWeight } = getComputedStyle(el), large = parseFloat(fontSize) >= (fontWeight >= 700 ? 18.66 : 24);
+    if (ratio < (large ? 3 : 4.5)) faint.add(`${ratio.toFixed(2)} "${text.trim().slice(0, 40)}"`);
+  };
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = texts.nextNode(); n; n = texts.nextNode()) if (!n.parentElement.closest('script, style')) look(n.parentElement, n.data, getComputedStyle(n.parentElement).color);
+  for (const box of document.querySelectorAll('[placeholder]')) if (!box.value) look(box, box.placeholder, getComputedStyle(box, '::placeholder').color);
+  return [...faint];
+});
+
 const jobs = [];
-const job = (name, action, { targets = ['standalone', 'app'], storage = SETTINGS, viewport = { width: 1366, height: 768 } } = {}) => { for (const target of targets) jobs.push([`${name} (${target})`, async () => {
+const job = (name, action, { targets = ['standalone', 'app'], storage = SETTINGS, viewport = { width: 1366, height: 768 }, theme = 'light' } = {}) => { for (const target of targets) jobs.push([`${name} (${target})`, async () => {
   const profile = await site.profile({ storage: storage && { [KEY]: storage }, viewport });
+  await profile.context.addInitScript((value) => { if (window === window.top) localStorage.setItem('bmc-report:theme:v1', value); }, theme);
   const tab = await profile.open('email', target, { now: NOW }), { L, F } = tab;
   await action({
     ...tab, profile, target,
@@ -160,6 +185,74 @@ job('F19 a mistyped address', async ({ L, focus, open, saved }) => {
   match(await note(), usual, 'F19: and goes away with the last one');
   await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
   const { to, cc } = await saved(); ok([to, cc], ['one@example.com; two@example.com', 'manager@example.com'], 'F19: the corrected addresses are saved');
+});
+
+const readable = async ({ page, L, F, load }) => {
+  const look = async (what) => ok(await tooFaint(F), [], `F15 ${what}: every text can be read`);
+  const picture = (buffer) => L('#headerLogo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer });
+  await look('no file');
+  await load(); await L('#detailsToggle').click(); await L('#contractSelection').click(); await look('daily report');
+  await L('#reportContent').selectOption('pending'); await L('#asAt').fill('2026-12-21'); await look('outstanding tickets');
+  await L('#reportContent').selectOption('monthly'); await L('#downloadHtml').click(); await L('#scopeDialog').waitFor(); await look('the question before an export');
+  await L('#scopeCancel').click(); await L('#toast').getByText('Cancelled').waitFor(); await look('monthly report and a message');
+  await L('#settingsBtn').click(); await look('settings');
+  await picture(png(1200, 60)); await L('#headerLogoStatus').getByText('Logo saved.').waitFor(); await look('a very wide logo');
+  await picture(Buffer.from('not a picture')); await L('#headerLogoStatus').getByText('Could not read image.').waitFor(); await look('a refused logo');
+  await L('#ccInput').fill('manager@example'); await L('#saveSettings').click(); await look('a mistyped address');
+  await page.keyboard.press('Escape');
+  await L('#fileInput').setInputFiles({ name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2') }); await L('#fileWarning').getByText('Could not read other.csv').waitFor(); await look('a file that cannot be used');
+};
+job('F15 small text', readable, { targets: ['standalone'] });
+job('F15 small text, dark', readable, { targets: ['app'], theme: 'dark' });
+
+job('F16 the page fits its window', async ({ page, L, F, load }) => {
+  await load(); await L('#detailsToggle').click();
+  for (const content of ['daily', 'pending']) {
+    await L('#reportContent').selectOption(content);
+    for (const width of [390, 761, 801, 834, 911, 1000, 1024, 1180, 1366]) {
+      await page.setViewportSize({ width, height: 800 });
+      ok(await F().evaluate(() => ({
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        outside: [...document.querySelectorAll('.table-scroll')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().right > e.closest('.panel').getBoundingClientRect().right).length,
+        cut: [...document.querySelectorAll('.table-scroll')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX !== 'auto').length,
+      })), { sideways: 0, outside: 0, cut: 0 }, `F16 ${content}, ${width} px: nothing beyond the window or its panel, and a wide table scrolls in its own box`);
+    }
+  }
+});
+
+job('F19 an emptied report date', async ({ L, load }) => {
+  await load();
+  const report = async () => [await L('#result').isVisible(), await L('#createdCount').innerText(), await L('#previewSubject').innerText()], last = [true, '1', 'Daily BMC Ticket Report – 2026-12-22'];
+  ok([await report(), await L('#dateNote').isVisible()], [last, false], 'F19: the report of the last day in the file');
+  await L('#dateInput').fill('');
+  ok(await report(), last, 'F19: without a date the last report stays');
+  ok(await L('#dateNote').innerText(), 'Choose a report date. The report still shows 2026-12-22.', 'F19: and the page asks for a date');
+  await L('#eventFilter').selectOption('include'); await L('#reportContent').selectOption('pending');
+  ok(await L('#dateNote').isVisible(), false, 'F19: the outstanding report has its own date');
+  await L('#reportContent').selectOption('daily');
+  ok([await report(), await L('#dateNote').isVisible()], [last, true], 'F19: also after another choice');
+  await L('#dateInput').fill('2026-12-21');
+  ok([await report(), await L('#dateNote').isVisible()], [[true, '0', 'Daily BMC Ticket Report – 2026-12-21'], false], 'F19: a new date gives its report');
+});
+
+job('F19 messages stay long enough to read', async ({ page, L, F, load }) => {
+  await F().evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { write: async () => {}, writeText: async () => {} } });
+    const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (!this.href.startsWith('mailto:')) click.call(this); };
+  });
+  await load();
+  await page.clock.install({ time: new Date(NOW) }); await page.clock.pauseAt(new Date('2026-12-22T10:01:00+08:00'));
+  // A screen reader reads what is added to a place that it knows already.
+  const toast = L('#toast');
+  ok(await toast.evaluate((e) => [e.getAttribute('role'), getComputedStyle(e).display === 'none', e.getBoundingClientRect().height]), ['status', false, 0], 'F19: the place for messages is there before the first message, and not seen');
+  const lasts = async (what, least) => {
+    const seconds = Math.max(least, (await toast.innerText()).split(/\s+/).length / 3);
+    await page.clock.runFor(seconds * 1000 - 200); ok(await toast.isVisible(), true, `F19 ${what}: still there after ${seconds.toFixed(1)} seconds`);
+    await page.clock.runFor(12_000); ok(await toast.isVisible(), false, `F19 ${what}: and gone in the end`);
+  };
+  await L('#openOutlook').click(); await L('#scopeOk').click(); await toast.getByText('press Ctrl+V').waitFor(); await lasts('what to do in Outlook', 15);
+  await L('#settingsBtn').click(); await L('#saveSettings').click(); await toast.getByText('Settings saved').waitFor(); await lasts('a short message', 4);
+  await L('#contractSelection').click(); await L('#allContracts').uncheck(); await L('#copyHtml').click(); await toast.getByText('No contract').waitFor(); await lasts('why nothing was exported', 4);
 });
 
 const only = process.argv[2];
