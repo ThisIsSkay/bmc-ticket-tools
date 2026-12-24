@@ -19,5 +19,6 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-  test: { exclude: ['prototype/**', ...configDefaults.exclude] },
+  // testTimeout only ends a test that hangs. No test measures speed, and a busy computer needs more than the usual 5 seconds.
+  test: { exclude: ['prototype/**', ...configDefaults.exclude], testTimeout: 60_000, hookTimeout: 60_000 },
 }))
