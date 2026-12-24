@@ -1,5 +1,14 @@
 # HANDOFF — email-theme bug-fix effort
 
+## Batch 8: corrections after the independent review — 2026-12-24 (Claude), not published
+
+Two open windows no longer share recipients: the settings in use change only through actions in their own
+window, and a notice says when another window saved something else (F1, F2, F6, F11, F12). Dates and "at
+export" (F3, F4, F9), the question before an export (F5, F10), settings files (F7, F8, F13, F20, F21),
+signatures from Outlook (F14), the width of the email (F15, F16), missing values (F17), files that cannot
+be used (F18, F22). Workbooks are read with the library in `vendor/`; `lib/xlsx-lite.mjs` has no ZIP or
+XML reader of its own any more. Details: docs/merge/HANDOFF.md, "Independent review of the live version".
+
 ## Bug fix batches 2 to 5 — 2026-12-23 (Claude), live before the owner's review
 
 Email part: B05, B08, B09, B20, B24 (saved scope, dates, two windows), B19, B25, B31 (missing dates,

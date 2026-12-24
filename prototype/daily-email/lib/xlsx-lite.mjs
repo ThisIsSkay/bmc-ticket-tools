@@ -5,6 +5,7 @@ import {detectColumns,keyify,rowObject} from './report-core.mjs';
 const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
 const filled=row=>row.some(v=>String(v??'').trim());
 export async function parseXlsx(buffer,XLSX=globalThis.XLSX){
+  if(!XLSX)throw new Error('Excel reader unavailable. Reload the page or save as CSV UTF-8.');
   const bytes=new Uint8Array(buffer);let book=null;
   // A protected workbook does not start like an .xlsx (PK). nodim: the rows that are there count, not the size a sheet claims (B06).
   if(bytes[0]===0x50&&bytes[1]===0x4b)try{book=XLSX.read(bytes,{type:'array',cellDates:false,cellText:false,cellHTML:false,cellFormula:false,dense:true,nodim:true});}catch{/* damaged */}

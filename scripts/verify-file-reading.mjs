@@ -234,7 +234,7 @@ job('the Excel library did not load', ['standalone'], async ({ profile, open }) 
   await email.email(file); await survey.survey(file);
   for (const [tool, text] of [['Email', await email.warning()], ['Survey', await survey.L('#ticketInfo').innerText()]]) match(text, /Excel reader unavailable\. Reload the page or save as CSV UTF-8\./, `${tool} does not blame the file`);
   await email.email(csv(HEAD, ...tickets(2)));
-  ok(await email.L('#fileWarning').isVisible(), false, 'a CSV needs no library');
+  noMatch(await email.warning(), /Could not read|Excel reader/, 'a CSV needs no library');
 });
 
 job('B31 a repeated heading in WhatsApp', BOTH, async ({ open }) => {
