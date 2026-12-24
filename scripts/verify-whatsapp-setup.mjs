@@ -604,6 +604,9 @@ for (const target of ['standalone', 'app']) jobs.push([`B24 two Survey windows (
   const type = async (tab, id, value) => { await tab.L(id).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, value); };
   await second.L('#draftLink').waitFor({ state: 'attached' }); await first.L('#draftLink').waitFor({ state: 'attached' });
   await type(second, '#draftLink', 'https://example.com/new-form');
+  // The draft of another window is offered, not taken over by itself: with two customers that mixed their texts
+  // (release review of 2026-12-24, finding 1; the rest is in verify-survey-recipients.mjs).
+  await first.L('#editDraft').click(); await first.L('#draftDialog .use-other-draft').click(); await first.L('#draftDone').click();
   await type(first, '#draftSubject', 'Fictional subject');
   const draft = () => first.F().evaluate(() => JSON.parse(localStorage.getItem('bmc-customer-survey:settings:v1')).draft);
   ok([(await draft()).link, (await draft()).subject], ['https://example.com/new-form', 'Fictional subject'], 'B24: both Survey changes are kept');
