@@ -20,10 +20,12 @@ export async function parseWorkbookFile(file: File): Promise<ParsedWorkbook> {
   }
 }
 
-// A renamed workbook (.csv holding .xlsx or .xls bytes) is still read as a workbook.
+// The content decides, not the name. A workbook named .csv is still a workbook, and a text file named .xls, as some
+// programs write, follows the CSV rules. Web pages, XML and older spreadsheet formats are left to the library.
 const isCsvText = (name: string, data: ArrayBuffer): boolean => {
   const [a, b] = new Uint8Array(data)
-  return /\.csv$/i.test(name) && !(a === 0x50 && b === 0x4b) && !(a === 0xd0 && b === 0xcf)
+  if ((a === 0x50 && b === 0x4b) || (a === 0xd0 && b === 0xcf)) return false
+  return /\.csv$/i.test(name) || !/^\s*<|^ID;P|^TABLE\r?\n|^\{\\rtf|[\0-\x08\x0e-\x1f]/.test(decodeCsv(data.slice(0, 2000)))
 }
 function csvWorkbook(data: ArrayBuffer): XLSX.WorkBook {
   const workbook = XLSX.utils.book_new()
