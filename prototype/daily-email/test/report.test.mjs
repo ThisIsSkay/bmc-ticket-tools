@@ -5,9 +5,12 @@ import {renderEmail,renderEml,renderPlainText,renderPendingEmail,renderPendingPl
 import {normalizeSender,normalizeVariant,senderWarning,introSentence,scopeCaption,softBreak} from '../lib/email-themes.mjs';
 import {sanitizeSignatureHtml,signatureEmailHtml,signatureImageSize,MAX_SIGNATURE_IMAGE_WIDTH} from '../lib/signature-html.mjs';
 import {parseXlsx} from '../lib/xlsx-lite.mjs';
+import {workbook} from '../../../scripts/fixtures/make-xlsx.mjs';
 import {createDebouncedSaver,normalizeSettings} from '../lib/settings-persistence.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+vm.runInThisContext(readFileSync(new URL('../vendor/xlsx.mini.min.js',import.meta.url),'utf8')); // sets XLSX, as in the page
 const data=`Ticket ID,Submit Date,Resolved Date,Last Modified Date,Status,Assigned Engineer,Assigned Group,Description,Incident Type,Contract Number\nINC001,2026-11-10,,,Pending,Alex,EUC,Problem,Incident,AAA\nINC002,2026-11-09,2026-11-10,,Resolved,Alex,EUC,Resolved matter,Incident,AAA\nSRV003,2026-11-10,2026-11-10,,Closed,Sam,System,New and closed,Service Request,AAA\nINC004,2026-11-10,,,Cancelled,Alex,EUC,Cancelled today,Incident,AAA\nEVT005,2026-11-10,,,Pending,Bot,NOC,noise,Event,AAA`;
 const {headers,rows}=parseCsv(data);const tickets=normalizeTickets(rows,detectColumns(headers));const report=generateReport(tickets,{reportDate:'2026-11-10'});
 test('date parsing rejects impossible dates and handles Excel serials',()=>{assert.equal(dateOnly('2026-02-30'),null);assert.equal(dateOnly(45000),'2023-03-15');assert.equal(dateOnly('10/11/2026'),'2026-10-11')});
@@ -497,46 +500,14 @@ test('L4: test fixtures only use reserved example domains',()=>{
  assert.ok(domains.length>5);
  for(const domain of domains)assert.match(domain,/^(example\.(com|net|org)|local\.invalid)$/,domain);
 });
-/** Minimal in-memory, ZIP STORED XLSX. No real BMC data or binary fixtures. */
-function testZip(entries){
- const locals=[],directories=[];let position=0,centralSize=0;
- for(const [name,xml] of Object.entries(entries)){
-   const filename=Buffer.from(name,'utf8'),data=Buffer.from(xml,'utf8');
-   const local=Buffer.alloc(30);
-   local.writeUInt32LE(0x04034b50,0);local.writeUInt16LE(20,4);
-   local.writeUInt32LE(data.length,18);local.writeUInt32LE(data.length,22);
-   local.writeUInt16LE(filename.length,26);
-   locals.push(local,filename,data);
-   const directory=Buffer.alloc(46);
-   directory.writeUInt32LE(0x02014b50,0);
-   directory.writeUInt16LE(20,4);directory.writeUInt16LE(20,6);
-   directory.writeUInt32LE(data.length,20);directory.writeUInt32LE(data.length,24);
-   directory.writeUInt16LE(filename.length,28);
-   directory.writeUInt32LE(position,42);
-   directories.push(directory,filename);
-   position+=local.length+filename.length+data.length;
-   centralSize+=directory.length+filename.length;
- }
- const end=Buffer.alloc(22),count=Object.keys(entries).length;
- end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(count,8);end.writeUInt16LE(count,10);
- end.writeUInt32LE(centralSize,12);end.writeUInt32LE(position,16);
- return Buffer.concat([...locals,...directories,end]);
-}
-function sampleXlsx(rows){
- const sheet='<worksheet><sheetData>'+rows.join('')+'</sheetData></worksheet>';
- return testZip({
-   'xl/workbook.xml':'<workbook><sheets><sheet name="Tickets" sheetId="1" r:id="rId1"/></sheets></workbook>',
-   'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
-   'xl/worksheets/sheet1.xml':sheet,
- });
-}
-const cell=(ref,value,attributes='')=>'<c r="'+ref+'" t="str"><v'+attributes+'>'+value+'</v></c>';
-const sheetRow=(number,cells)=>'<row r="'+number+'">'+cells.join('')+'</row>';
+/** One sheet, each value written as given in <v>, as some programs write formula results. No real BMC data. */
+const cell=(value,attributes='')=>value&&{xml:'<c{ref} t="str"><v'+attributes+'>'+value+'</v></c>'};
+const sampleXlsx=rows=>workbook({Tickets:rows}).buffer;
 
 test('BUG 1: XLSX preserves a whitespace-marked <v> and recognizes Description header',async()=>{
  const data=sampleXlsx([
-   sheetRow(1,[cell('A1','Description ',' xml:space="preserve"'),cell('B1','Ticket ID')]),
-   sheetRow(2,[cell('A2','Replace laptop'),cell('B2','INC000001')]),
+   [cell('Description ',' xml:space="preserve"'),cell('Ticket ID')],
+   [cell('Replace laptop'),cell('INC000001')],
  ]);
  const parsed=await parseXlsx(data);
  assert.deepEqual(parsed.headers,['Description','Ticket ID']);
@@ -546,8 +517,8 @@ test('BUG 1: XLSX preserves a whitespace-marked <v> and recognizes Description h
 
 test('BUG 2: XLSX blank header must not shift subsequent ticket values',async()=>{
  const data=sampleXlsx([
-   sheetRow(1,[cell('A1','Ticket ID'),cell('C1','Description'),cell('D1','Assigned Group'),cell('E1','Assigned Engineer'),cell('F1','Priority')]),
-   sheetRow(2,[cell('A2','INC000002'),cell('B2','ignored blank-header value'),cell('C2','Printer needs repair'),cell('D2','NCC_EUC'),cell('E2','Alex'),cell('F2','High')]),
+   ['Ticket ID','','Description','Assigned Group','Assigned Engineer','Priority'].map(v=>cell(v)),
+   ['INC000002','ignored blank-header value','Printer needs repair','NCC_EUC','Alex','High'].map(v=>cell(v)),
  ]);
  const parsed=await parseXlsx(data);
  assert.deepEqual(parsed.rows,[{'Ticket ID':'INC000002','Description':'Printer needs repair','Assigned Group':'NCC_EUC','Assigned Engineer':'Alex','Priority':'High'}]);

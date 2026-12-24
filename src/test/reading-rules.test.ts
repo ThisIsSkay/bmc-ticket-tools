@@ -45,7 +45,7 @@ async function whatsapp(file: Uint8Array | string) {
 async function email(file: Uint8Array | string) {
   const core = await load('../../prototype/daily-email/lib/report-core.mjs')
   const { parseXlsx } = await load('../../prototype/daily-email/lib/xlsx-lite.mjs')
-  const { headers, rows } = typeof file === 'string' ? core.parseCsv(file) : await parseXlsx(bytesOf(file).buffer)
+  const { headers, rows } = typeof file === 'string' ? core.parseCsv(file) : await parseXlsx(bytesOf(file).buffer, XLSX)
   const all = core.normalizeTickets(rows, core.detectColumns(headers))
   return { headers, all, rows: rows.length, tickets: core.dedupeTickets(all).map((t: Record<string, string>) => ({ id: t.id.toUpperCase(), created: t.created, resolved: t.resolved, status: t.status, text: t.description })) }
 }

@@ -80,7 +80,7 @@ export async function generate({ emailRoot }) {
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([HEADERS, ...HOSTILE_ROWS]), 'Tickets');
   const xlsxBytes = XLSX.write(book, { type: 'array', bookType: 'xlsx' });
-  const parsedXlsx = await parseXlsx(xlsxBytes);
+  const parsedXlsx = await parseXlsx(xlsxBytes, XLSX);
   const fixtures = {
     sample: fromCsv(sampleCsv),
     hostile: fromCsv(toCsv(HOSTILE_ROWS)),
