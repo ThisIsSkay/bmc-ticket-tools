@@ -21,20 +21,19 @@ function downloadText(text: string, fileName: string, type: string) {
  *  moment, so a name reached like that waits for Enter or for the person to go on (F13). */
 function AddEngineer({ team, suggested, all, onAdd }: { team: Team; suggested: string[]; all: string[]; onAdd: (name: string) => void }) {
   const [waiting, setWaiting] = useState('')
-  const looking = useRef(false) // true after a key that changes the closed list; while the list is open the page gets no keys
+  const looking = useRef(false) // true while the page handles a key: a name chosen now is one on the way
   // A name leaves the list when it is in a team by now, or when the search box hides it.
   const shown = suggested.includes(waiting) || all.includes(waiting) ? waiting : ''
   const add = (name: string) => { setWaiting(''); if (name) onAdd(name) }
+  // The browser chooses in the closed list while it handles the key. In the opened list the page gets no keys.
+  const key = () => { looking.current = true; window.setTimeout(() => { looking.current = false }) }
   return (
     <div>
-      <label className="label" htmlFor={`add-${team}`}>Add engineer</label>
+      <label className="label" htmlFor={`add-${team}`}>Add engineer{shown && ': press Enter to add'}</label>
       <select
         id={`add-${team}`} aria-label={`Add engineer to ${team}`} className="field" value={shown}
-        onPointerDown={() => { looking.current = false }}
-        onKeyDown={(e) => {
-          looking.current = !e.altKey && !['Enter', ' ', 'F4'].includes(e.key) // these open the list
-          if (e.key === 'Enter' && shown) { e.preventDefault(); add(shown) }
-        }}
+        onKeyDown={(e) => { key(); if (e.key === 'Enter' && shown) { e.preventDefault(); add(shown) } }}
+        onKeyPress={key} // letters are looked up with this one
         onChange={(e) => (looking.current ? setWaiting : add)(e.target.value)}
         onBlur={(e) => { if (document.activeElement !== e.currentTarget) add(shown) }} // not when another window comes in front
       >

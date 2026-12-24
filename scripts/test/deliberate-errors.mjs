@@ -131,6 +131,8 @@ breaks('W60', 'browser:whatsapp-interface', 'The reason of a failed upload is in
 breaks('W61', 'browser:whatsapp-interface', 'Looking through "Add engineer" with the arrow keys adds nobody', 'src/screens/TeamMappingScreen.tsx', '(looking.current ? setWaiting : add)(e.target.value)', 'add(e.target.value)');
 breaks('W73', 'browser:whatsapp-interface', 'An engineer who is chosen is in the team, without another press', 'src/screens/TeamMappingScreen.tsx', '(looking.current ? setWaiting : add)(e.target.value)', 'setWaiting(e.target.value)');
 breaks('W74', 'browser:whatsapp-interface', 'A name reached with the arrow keys is added when the person goes on', 'src/screens/TeamMappingScreen.tsx', 'if (document.activeElement !== e.currentTarget) add(shown)', 'setWaiting("")');
+breaks('W75', 'browser:whatsapp-interface', 'Typing a name in "Add engineer" adds nobody on the way', 'src/screens/TeamMappingScreen.tsx', 'onKeyPress={key}', 'onKeyPress={() => { looking.current = false }}');
+breaks('W76', 'browser:whatsapp-interface', 'While a name waits, the page says how to add it', 'src/screens/TeamMappingScreen.tsx', "{shown && ': press Enter to add'}", '');
 breaks('W62', 'browser:whatsapp-interface', 'Suggestions and Clear ask before they remove engineers', 'src/screens/TeamMappingScreen.tsx', 'if (lost && !window.confirm(', 'if (false && lost && !window.confirm(');
 breaks('W63', 'browser:whatsapp-interface', 'A file can be chosen with the keyboard', 'src/screens/UploadScreen.tsx', 'className="sr-only"', 'className="hidden"');
 breaks('W64', 'browser:whatsapp-interface', 'Every field has a name', 'src/screens/ColumnMappingScreen.tsx', ' htmlFor={`column-${key}`}');
