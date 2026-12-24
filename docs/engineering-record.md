@@ -97,7 +97,6 @@ A decision changes only when the owner says so. "Checked by" names the test that
 
 | Question | Why it matters | Recommendation |
 |---|---|---|
-| May batches 6 to 9 be published? | The live version still has the fault with two Email windows | Yes |
 | Is a requester without the middle name of a contact (First Last for First Middle Last) only a suggestion? | One more Confirm for 1 of 391 real requesters; the other way round, another person could be confirmed in bulk | Yes, as built |
 | The four choices of batches 2 to 5 marked * above | They are live | Keep |
 | May Email ask once when the recipients and the contract have not been exported together before? | Recipients and scope are saved separately. Customer A's saved scope and customer B's address, saved last, meet at the next visit, and with one contract chosen no question is asked | Yes |

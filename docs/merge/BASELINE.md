@@ -205,7 +205,7 @@ are byte-identical. Details: HANDOFF.md, "Surname not known".
   - Verified: the previous code's complete output for 507 combinations, with only these changes
     applied, equals the new output: 2,266 parts the same, 256 workbooks with only dates moved,
     13 questions, nothing else. In the storage record nothing else differs either.
-- **Batches 7 and 8, corrections after the independent review (2026-12-24, not published):** every
+- **Batches 7 and 8, corrections after the independent review (2026-12-24, published 2026-12-25):** every
   other output is the same, also all images.
   - `email/core/hostile/{pending,monthly}-*` (26 files) and the hashes of the 144 combinations with these
     tickets: a ticket without a priority stands under "—" instead of "(blank)" in "Ticket type by

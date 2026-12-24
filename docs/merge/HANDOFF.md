@@ -2,16 +2,20 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
-## Independent review of the live version, and batches 6 to 9 — 2026-12-24 (Claude), NOT published
+## Independent review of the live version, and batches 6 to 9 — 2026-12-24 (Claude), published 2026-12-25
 
 Batches 2 to 5 went live before anybody else had looked at them. Six reviewers who did not write the code
 (Survey, WhatsApp, Email, architecture, interface, tests) then got the owner's rules and the code, not the
-explanations. Every finding was proven by a run and repeated by the lead. **All work is on
-`integration/unified-app`; `main` is still `e59b60e` and waits for the owner's approval.**
+explanations. Every finding was proven by a run and repeated by the lead.
 
-**Serious and live until this is published:** with two Email Reports windows open, one window took over the
+**Published:** the owner approved it, and `main` was fast-forwarded from `e59b60e` to `bb4fbe0`. GitHub built it,
+passed all 22 browser checks and deployed that commit on 2026-12-25 at 05:17 Singapore time (run 51668036755).
+GitHub does not compare the WhatsApp images exactly; that was done here with the recorded Chromium 153. To go
+back: `e59b60e`.
+
+**Serious, and live from 2026-12-23 until then:** with two Email Reports windows open, one window took over the
 recipients that the other one saved, so the report of customer A could open addressed to customer B. The
-correction for B24 of the day before had caused it. Until then: keep only one Email Reports window open.
+correction for B24 of the day before had caused it.
 
 | Batch | What it corrects |
 |---|---|
