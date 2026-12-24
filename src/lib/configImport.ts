@@ -108,7 +108,7 @@ export function readTeams(text: string, fileName: string, now: TeamMapping = def
     return { ...now, ...teamsIn(file) }
   }
   let rows: string[][] = []
-  try { rows = csvRows(text) } catch { refuse('The quotation marks in this file do not match up') }
+  try { rows = csvRows(text) } catch (error) { refuse((error as Error).message.split(', so ')[0]) }
   const [head = [], ...lines] = rows
   const [teamAt, aliasAt] = ['team', 'alias'].map((name) => head.findIndex((heading) => normalizeText(heading) === name))
   const teams: TeamMapping = { EUC: [], System: [], Network: [] }

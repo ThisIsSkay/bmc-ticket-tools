@@ -140,7 +140,7 @@ describe('slash dates in text (owner decision proposed: day first)', () => {
     expect(await dates('05/12/2026', '12/25/2026')).toEqual(['2026-05-12', '2026-12-25'])
   })
   it('without proof the day comes first, and the reader says so', async () => {
-    expect(await dates('10/11/2026', '03/04/2026 14:30', '05-06-2026', '07.08.2026', '09/10/26', '01/02/2026, 9:00 am')).toEqual(['2026-11-10', '2026-04-03', '2026-06-05', '2026-08-07', '2026-10-09', '2026-02-01'])
+    expect(await dates('10/11/2026', '03/04/2026 14:30', '05-06-2026', '07.08.2026', '09/10/26', '"01/02/2026, 9:00 am"')).toEqual(['2026-11-10', '2026-04-03', '2026-06-05', '2026-08-07', '2026-10-09', '2026-02-01'])
     const { raw, headers } = await whatsapp(csv([HEAD, ticket('INC900000001', 'Assigned', '10/11/2026')]))
     expect(dateReading(raw, autoDetectColumns(headers))).toEqual({ order: 'dmy', unproven: '10/11/2026' })
     const core = await load('../../prototype/daily-email/lib/report-core.mjs')

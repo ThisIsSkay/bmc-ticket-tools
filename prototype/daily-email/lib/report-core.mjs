@@ -167,20 +167,40 @@ export function decodeCsv(buffer) {
   if(marker)return new TextDecoder(marker).decode(bytes);
   try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return new TextDecoder('windows-1252').decode(bytes);}
 }
-/** RFC4180-style CSV, including quoted newlines and escaped quotes. A quotation mark is special only at
- * the start of a value (24" monitor is text); one that never closes means a damaged file (B25). */
-export function parseCsv(text) {
-  const clean=text.replace(/^\uFEFF/,'');const out=[];let row=[],field='',quoted=false;
-  for(let i=0;i<clean.length;i++){
-    const c=clean[i];
-    if(c==='"'&&quoted&&clean[i+1]==='"'){field+='"';i++;}
-    else if(c==='"'&&(quoted||field==='')){quoted=!quoted;}
-    else if(c===','&&!quoted){row.push(field);field='';}
-    else if((c==='\n'||c==='\r')&&!quoted){row.push(field);if(row.some(x=>x.trim()!==''))out.push(row);row=[];field='';if(c==='\r'&&clean[i+1]==='\n')i++;}
+/** The rows of a CSV text, by the same rules as the WhatsApp Report (src/lib/csv.ts); src/test/reading-rules.test.ts keeps
+ * the two in step. A quotation mark is special only at the start of a value (24" monitor is text); one that does not close
+ * there means a damaged file (B25). */
+function rowsOf(text,delimiter,headingsOnly=false) {
+  const out=[];let row=[],field='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){
+      if(c!=='"')field+=c;
+      else if(text[i+1]==='"'){field+='"';i++;}
+      else if([delimiter,'\r','\n',undefined].includes(text[i+1]))quoted=false;
+      else throw new Error('text follows a closing quotation mark in this CSV, so rows could be lost. Export it again, or save it as .xlsx.');
+    }
+    else if(c==='"'&&field==='')quoted=true;
+    else if(c===delimiter){row.push(field);field='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);out.push(row);if(headingsOnly&&row.some(x=>x.trim()))return out;row=[];field='';}
     else field+=c;
   }
   if(quoted)throw new Error('a quotation mark in this CSV never closes, so rows would be lost. Export it again, or save it as .xlsx.');
-  row.push(field);if(row.some(x=>x.trim()!==''))out.push(row);
+  row.push(field);if(row.some(x=>x.trim()))out.push(row);
+  return out;
+}
+/** The separator is the mark that divides the headings into the most columns, unless a first line such as "sep=;" names it. */
+export function csvRows(source) {
+  const text=source.replace(/^\uFEFF/,''),named=/^"?sep=([,;\t])"?[ ]*(?:\r\n|\r|\n|$)/i.exec(text);
+  const columns=mark=>{try{return rowsOf(text,mark,true).at(-1)?.length??0;}catch{return 0;}};
+  const rows=named?rowsOf(text.slice(named[0].length),named[1]):rowsOf(text,[',',';','\t'].reduce((best,mark)=>columns(mark)>columns(best)?mark:best));
+  // An unquoted separator inside a value moves the rest of its row into the wrong columns.
+  const headings=rows.find(row=>row.some(x=>x.trim()))?.length??0,long=rows.findIndex(row=>row.slice(headings).some(x=>x.trim()));
+  if(long>=0)throw new Error(`row ${long+1} of this CSV has more values than there are headings, so they would be in the wrong columns. Export it again, or save it as .xlsx.`);
+  return rows;
+}
+export function parseCsv(text) {
+  const out=csvRows(text).filter(row=>row.some(x=>x.trim()));
   if(!out.length)return {headers:[],rows:[]};
   const headers=out.shift().map(v=>v.trim());
   const rows=out.map(r=>rowObject(headers,r));
