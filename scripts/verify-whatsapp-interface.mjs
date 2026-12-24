@@ -245,6 +245,7 @@ job('Add engineer with the keyboard and the mouse', BOTH, async ({ page, L, load
   await list('Network').focus(); await page.keyboard.press('ArrowDown');
   await list('Network').evaluate((e) => e.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
   ok([(await teams()).Network, await list('Network').inputValue()], [[], first], 'another window in front is not going on');
+  match(await L('.app-content label[for="add-Network"]').innerText(), /press Enter to add/i, 'and the page says how to add the name that is shown');
   await page.keyboard.press('Home'); await page.keyboard.press('Tab');
   ok((await teams()).Network, [], 'back at “Select an engineer…”: nobody is added');
   await list('Network').focus(); await page.keyboard.press('ArrowDown');
@@ -254,6 +255,27 @@ job('Add engineer with the keyboard and the mouse', BOTH, async ({ page, L, load
   await list('Network').focus(); await page.keyboard.press('ArrowDown');
   await L('.app-content').getByRole('button', { name: 'Save Engineer Selection & Continue' }).click();
   ok([(await teams()).Network, await L('.app-content h2').first().innerText()], [[first], 'Status and Category Rules'], 'and so does Continue');
+}, { storage: saved({ EUC: [], System: [], Network: [] }) });
+
+job('Add engineer by typing a name', BOTH, async ({ page, L, load, menu, teams }) => {
+  // The list holds Chenoa Demo (suggested for EUC), then Chen Demo and Chen Sample: "chen" finds the first,
+  // the space the second, and only "chen s" the right one.
+  const names = [['Chenoa Demo', 'NCC_EUC'], ['Chen Demo', 'OTHER_TEAM'], ['Chen Sample', 'OTHER_TEAM']];
+  await load(file('names.csv', csv(names.map(([name, group], i) => [`INC90000001${i}`, '2026-12-22', '', 'Assigned', name, 'Fictional ticket', group, 'Jamie Example']))));
+  await menu('Engineer Selection');
+  const list = L('.app-content').getByLabel('Add engineer to EUC');
+  await list.focus();
+  await page.keyboard.type('chen sample');
+  ok([(await teams()).EUC, await list.inputValue()], [[], 'Chen Sample'], 'typing looks the name up and adds nobody on the way');
+  await page.keyboard.press('Enter');
+  ok((await teams()).EUC, ['Chen Sample'], 'Enter adds the one that is shown');
+  // The space bar opens the list, and choosing there is choosing.
+  await page.waitForTimeout(1_100); // the browser takes a space as part of the name for a second
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => document.activeElement.matches(':open'));
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).teams.EUC.length === 2, CONFIG);
+  ok(await list.inputValue(), '', 'the space bar opens the list, and the choice there is added');
 }, { storage: saved({ EUC: [], System: [], Network: [] }) });
 
 job('every file can be chosen with the keyboard', BOTH, async ({ page, L, load, menu }) => {
