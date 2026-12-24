@@ -19,6 +19,7 @@
         <div class="contract-control"><span id="contractLabel" class="field-label">Contracts</span><details id="contractFilter" class="dropdown"><summary id="contractSelection" aria-labelledby="contractLabel contractSelection">All contracts</summary><div class="contract-menu"><label><input id="allContracts" type="checkbox" checked> All contracts (including new contracts)</label><div id="contractChoices"></div></div></details></div>
         <label>Ticket scope<select id="eventFilter"><option value="exclude">Exclude EVT monitoring</option><option value="include">Include EVT monitoring</option></select></label>
       </div>
+      <p id="dateNote" class="notice" role="alert" hidden></p>
       <div id="dailyOptions" class="daily-options"><span class="field-label" id="dailyListsLabel">Lists in the daily email</span><div class="daily-checks" role="group" aria-labelledby="dailyListsLabel"><label class="check"><input type="checkbox" id="dailyCreated" checked> Tickets created on the day</label><label class="check"><input type="checkbox" id="dailyClosed"> Tickets closed/resolved on the day</label><label class="check"><input type="checkbox" id="dailyPending"> Outstanding (pending) tickets</label></div><p class="help">The counts and summary tables are always included. Outstanding tickets follow the same group, contract and EVT scope as the Outstanding count; newest submitted first. Remembered in this browser.</p></div>
       <p id="contractWarning" class="notice" role="status" hidden></p>
       <div id="pendingOptions" hidden>

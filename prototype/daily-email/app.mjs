@@ -64,11 +64,12 @@ function text(id,value){$(id).textContent=String(value??'');}
 function h(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 /** The open settings window covers everything outside it, so messages are shown inside it then (F12). */
 function placeToast(){const place=$('modal').open?$('modal'):document.body;if($('toast').parentElement!==place)place.append($('toast'));}
-/** A message stays its full time: a later one is added below it, so that a cancelled export is never missed (F11). */
+/** A message stays its full time, and as long as it takes to read it (3 words a second): a later one is added below
+ *  it, so that a cancelled export is never missed (F11, F19). */
 function toast(msg,ms=4000){
  placeToast();const list=$('toast'),line=document.createElement('div');line.textContent=msg;
  for(const same of [...list.children])if(same.textContent===msg)same.remove();
- list.append(line);list.classList.add('show');setTimeout(()=>{line.remove();list.classList.toggle('show',list.childElementCount>0);},ms);
+ list.append(line);list.classList.add('show');setTimeout(()=>{line.remove();list.classList.toggle('show',list.childElementCount>0);},Math.max(ms,msg.split(/\s+/).length/3*1000));
 }
 function fileDownload(contents,name,mime='text/plain;charset=utf-8'){
  const blob=new Blob([contents],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
@@ -173,7 +174,7 @@ function updateLogoPanel(message='',error=false){
  image.hidden=!size;if(size){image.src=src;image.width=size.width;image.height=size.height;}else image.removeAttribute('src');
  const pixels=signatureImageSize(src);
  text('headerLogoInfo',size?`${box.headerLogoName||'Saved logo'} · ${pixels.width} × ${pixels.height} pixels · ${(src.length/1024).toFixed(1)} KiB encoded`:'No header logo saved.');
- text('headerLogoWarning',logoWarning(src));text('headerLogoStatus',message);$('headerLogoStatus').style.color=error?'#b42318':'#176b3a';
+ text('headerLogoWarning',logoWarning(src));text('headerLogoStatus',message);$('headerLogoStatus').style.color=error?'var(--danger-ink,#b42318)':'var(--sage-700,#176b3a)';
  let used=0;try{used=(localStorage.getItem(CONFIG_KEY)||'').length*2/1024;}catch{text('settingsStorageUse','Browser storage is unavailable.');return;}
  text('settingsStorageUse',`Approximate saved settings size: ${used.toFixed(0)} KiB. Browser storage limits vary.${used>3072?' Consider exporting a settings backup and reducing image sizes.':''}`);
 }
@@ -243,7 +244,7 @@ function contractScopeError(){
  const missing=missingContracts(state.tickets,state.contracts);
  return missing.length?'Selected contracts are missing from this export: '+contractLabel(missing)+'. Review the contracts before exporting.':'';
 }
-function filters(){return {reportDate:$('dateInput').value,groupFilter:$('groupFilter').value,contractFilter:contractLabel(state.contracts),excludeEvents:$('eventFilter').value==='exclude'};}
+function filters(){return {reportDate:$('dateInput').value||state.date,groupFilter:$('groupFilter').value,contractFilter:contractLabel(state.contracts),excludeEvents:$('eventFilter').value==='exclude'};}
 function updateClientNotes(){const c=$('clientChoice').value;const messages={classic:'Classic Outlook: Open in Outlook + paste report copies the formatted report and opens a new Outlook message with To, Cc, Bcc and the subject filled in; click in the message body and press Ctrl+V. For outstanding and monthly reports, attach the downloaded Excel details yourself.',new:'New Outlook: Open in Outlook + paste report opens a new message with the recipients and subject (when New Outlook is your default email app); press Ctrl+V in the body. .eml can be opened, but editable draft behaviour may vary.',gmail:'Gmail: use Copy formatted email to paste into a signed-in compose window. .eml is an archive-compatible output, not a Gmail draft.'};$('downloadEml').hidden=c==='classic';$('openOutlook').hidden=c==='gmail';text('clientNote',messages[c]||'');}
 function emailSettings(){return {...state.settings,...(isMonthly()?{pendingIntro:state.settings.monthlyIntro||'Please find below the monthly pending ticket report as at {date}.',reportContent:'monthly'}:{}),signatureId:$('signatureChoice').value,signatures:state.settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))};}
 function updateSenderWarning(){const message=senderWarning({...state.settings,signatureId:$('signatureChoice').value});$('senderWarning').hidden=!message;text('senderWarning',message);}
@@ -296,7 +297,10 @@ function fileNotices(){const group=$('groupFilter').value,{resolved=0,created=0}
  resolved?`${some(resolved,'completed ticket has','completed tickets have')} no readable Resolved Date, so ${resolved===1?'it is':'they are'} not in any Closed figure.`:'',
  created?`${some(created,'ticket has','tickets have')} no readable Submit Date, so ${created===1?'it is':'they are'} not in any Created figure.`:'',
  !isPending()&&state.tickets.length&&group!=='All'&&!state.tickets.some(ticket=>ticket.group===group)?`Assigned group ${group} has no tickets in this export. Choose another group, or All groups.`:''].filter(Boolean);}
-function refreshReport(){cancelScopeQuestion('The report changed, so the export was cancelled. Check the report, then export again.');state.scopeError=groupScopeError();updateDateNote();syncReportControls();scopeStatus();if(!state.tickets.length||(!isPending()&&!$('dateInput').value)){$('result').hidden=true;return;}
+function refreshReport(){cancelScopeQuestion('The report changed, so the export was cancelled. Check the report, then export again.');state.scopeError=groupScopeError();updateDateNote();syncReportControls();scopeStatus();
+ const undated=state.tickets.length>0&&!isPending()&&!$('dateInput').value; // F19: the last report stays
+ text('dateNote',undated?`Choose a report date. The report still shows ${state.date}.`:'');$('dateNote').hidden=!undated;
+ if(!state.tickets.length){$('result').hidden=true;return;}
  const contractError=contractScopeError();text('contractWarning',contractError);$('contractWarning').hidden=!contractError;
  const options=filters();state.date=options.reportDate;state.report=generateContractReport(state.tickets,isPending()?{...options,groupFilter:'All'}:options,state.contracts);const r=state.report;
  state.pendingView=isPending()?buildPendingView(r,{...options,groups:selectedPendingGroups(),types:typeSelection(),statuses:statusSelection(),asAt:$('asAt').value,order:state.settings.pendingOrder,groupBy:state.settings.pendingGroupBy===true}):null;
@@ -461,8 +465,8 @@ function init(){
   // older report. COPY_LIMIT_MS keeps the launch inside the browser's time limit for this click.
   let copied;try{copied=await writeReport();}catch(err){toast('Outlook was not opened, because the report could not be copied. '+(err.message||'Use Copy formatted email or Download HTML.'),12000);return;}
   const m=mailtoUrl(deliverySettings(),deliveryDate()),a=document.createElement('a');a.href=m.url;a.rel='noopener';document.body.append(a);a.click();a.remove();
-  if(copied==='plain')toast('Only plain text was copied, because this browser cannot copy the formatted report. For the full format, use Download HTML.',12000);
-  else toast((m.recipientsInUrl?'Report copied. A new Outlook message should be open with the recipients and subject: click in the body and press Ctrl+V.':'Report copied. The recipient list is too long for an Outlook link: a new message opens with the subject only; add the recipients from Email settings, then press Ctrl+V in the body.')+(isPending()?' Attach the Excel details (Download Excel details) if needed.':'')+' If nothing opened, Outlook is not your default email app: open a new message yourself and paste.');});
+  if(copied==='plain')toast('Only plain text was copied, because this browser cannot copy the formatted report. For the full format, use Download HTML.',15000);
+  else toast((m.recipientsInUrl?'Report copied. A new Outlook message should be open with the recipients and subject: click in the body and press Ctrl+V.':'Report copied. The recipient list is too long for an Outlook link: a new message opens with the subject only; add the recipients from Email settings, then press Ctrl+V in the body.')+(isPending()?' Attach the Excel details (Download Excel details) if needed.':'')+' If nothing opened, Outlook is not your default email app: open a new message yourself and paste.',15000);});
  if(!localStorage.getItem(CONFIG_KEY))setTimeout(showModal,250);
 }
 init();
