@@ -38,6 +38,9 @@ html.bmc-embedded ::selection { background: var(--accent-100); }
 html.bmc-embedded :focus-visible { outline: 2px solid var(--accent-400); outline-offset: 2px; }
 
 /* ========== Email Reports (prototype/daily-email) ========== */
+/* Small grey text also stands on the grey page and on grey panels, where --app-ink-soft has only 4.3 to 1 (F15). */
+html.bmc-embedded-email:not([data-theme="dark"]) { --app-ink-soft: var(--app-secondary-text); }
+html.bmc-embedded-email footer a { color: var(--accent-700); }
 html.bmc-embedded-email .shell { max-width: 1320px; }
 html.bmc-embedded-email .brand-mark { background: var(--accent-400); color: #111827; border-radius: 9999px; }
 html.bmc-embedded-email .brand-name { color: var(--app-ink); }
@@ -115,7 +118,7 @@ html.bmc-embedded-survey .settings, html.bmc-embedded-survey .settings[open] > s
 html.bmc-embedded-survey #review tr, html.bmc-embedded-survey #review td { border-color: var(--app-line); }
 html.bmc-embedded-survey .settings-state, html.bmc-embedded-survey #review td::before { color: var(--app-ink-soft); }
 html.bmc-embedded-survey .settings-state.missing { color: var(--danger-ink); }
-html.bmc-embedded-survey .hint { color: var(--app-ink-soft); }
+html.bmc-embedded-survey .hint, html.bmc-embedded-survey ::placeholder { color: var(--app-ink-soft); }
 html.bmc-embedded-survey .checks, html.bmc-embedded-survey #draft { border-color: var(--app-line); }
 html.bmc-embedded-survey #draftDialog, html.bmc-embedded-survey #sendDialog { background: var(--app-surface); color: var(--app-ink); border-color: var(--app-line); }
 html.bmc-embedded-survey .badge.missing, html.bmc-embedded-survey .draft-summary .missing { color: var(--danger-ink); }
