@@ -229,7 +229,7 @@ const readable = async ({ page, L, F, load }) => {
   await L('#fileInput').setInputFiles({ name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2') }); await L('#fileWarning').getByText('Could not read other.csv').waitFor(); await look('a file that cannot be used');
 };
 job('F15 small text', readable, { targets: ['standalone'] });
-job('F15 small text, dark', readable, { targets: ['app'], theme: 'dark' });
+for (const theme of ['light', 'dark']) job(`F15 small text, ${theme}`, readable, { targets: ['app'], theme });
 
 job('F16 the page fits its window', async ({ page, L, F, load }) => {
   await load(); await L('#detailsToggle').click();
