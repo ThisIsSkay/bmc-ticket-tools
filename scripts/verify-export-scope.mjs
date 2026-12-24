@@ -140,6 +140,46 @@ async function run(browser, target) {
   assert.match(noColumn.dialog, /no Contract column/);
   assert.equal(noColumn.download, null);
   checks += 1;
+  // ---- F5: the question and the preview name every recipient ----
+  await upload(MIXED);
+  await pickContracts(null);
+  await page.keyboard.press('Escape');
+  assert.equal(await L('#previewBcc').isVisible(), false, `${target}: no Bcc line without a Bcc address`);
+  await L('#settingsBtn').click();
+  await L('#ccInput').fill('cc@example.com');
+  await L('#bccInput').fill('bcc@example.com');
+  await L('#saveSettings').click();
+  assert.deepEqual([await L('#previewTo').innerText(), await L('#previewCc').innerText(), await L('#previewBcc').innerText()], ['(not configured)', 'cc@example.com', 'bcc@example.com'], `${target}: recipients in the preview`);
+  assert.match(await clickExport(L, '#downloadHtml', { accept: false }), /To: \(not configured\)\s+Cc: cc@example\.com\s+Bcc: bcc@example\.com\s/, `${target}: recipients in the question`);
+  checks += 3;
+  // ---- F10: a key that is held down or pressed twice never answers the question with OK ----
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  const state = () => F().evaluate(() => ({ asked: document.getElementById('scopeDialog').open, focus: document.activeElement.id }));
+  const hold = async (key) => { for (let i = 0; i < 4; i += 1) await page.keyboard.down(key); await page.keyboard.up(key); };
+  for (const key of ['Enter', 'Space']) {
+    await L('#downloadHtml').focus();
+    await hold(key);
+    assert.deepEqual(await state(), { asked: true, focus: 'scopeCancel' }, `${target} ${key} held down: the question stays, with the focus on Cancel`);
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await state(), { asked: false, focus: 'downloadHtml' }, `${target} ${key}: Escape closes it and the focus returns`);
+    await F().evaluate(() => { document.getElementById('toast').replaceChildren(); });
+    await page.keyboard.press(key);
+    await page.keyboard.press(key);
+    assert.equal((await state()).asked, false, `${target} ${key} pressed twice: the second one cancels`);
+    assert.match(await L('#toast').innerText(), /nothing was exported/i, `${target} ${key} pressed twice: and the page says so`);
+    checks += 4;
+  }
+  // With one contract there is no question: a held key still exports once.
+  await pickContracts(['CN-EXAMPLE-A']);
+  await page.keyboard.press('Escape');
+  await L('#downloadHtml').focus();
+  await hold('Enter');
+  const last = page.waitForEvent('download', { predicate: (d) => /\.eml$/.test(d.suggestedFilename()) });
+  await L('#downloadEml').click();
+  await last;
+  assert.equal(downloads, 2, `${target}: one .html and one .eml, although Enter was held down`);
+  checks += 1;
   assert.deepEqual(native, [], `${target}: the question is asked in the page, never with confirm()`);
   assert.deepEqual(errors, [], `${target}: no page errors`);
   await ctx.close();

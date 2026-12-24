@@ -63,6 +63,12 @@ test('recipients not configured are shown as such', () => {
   assert.match(exportGuard({...daily, to: '', contracts: null}).confirm, /To: \(not configured\)/);
 });
 
+test('F5: the question names Cc and Bcc when they are filled in', () => {
+  const question = (recipients) => exportGuard({...daily, contracts: null, ...recipients}).confirm;
+  assert.match(question({to: '', cc: 'cc@example.com', bcc: 'bcc@example.com'}), /\nTo: \(not configured\)\nCc: cc@example\.com\nBcc: bcc@example\.com\nTickets/);
+  assert.match(question({cc: ' ', bcc: ''}), /\nTo: team@example\.com\nTickets/, 'empty lines are left out');
+});
+
 test('B33: ticking every contract by hand asks the same question as All contracts', () => {
   for (const [contracts, scope] of [
     [['CN-EXAMPLE-A', 'CN-EXAMPLE-B', ''], /every contract in this export is selected \(2, plus 1 ticket with no contract\)/],
