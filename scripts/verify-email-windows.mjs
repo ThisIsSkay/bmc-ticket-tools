@@ -1,6 +1,6 @@
 // Email Reports in two open windows (review of 2026-12-24): what one window saves never changes the recipients,
 // texts, signature or logo of the report in the other, and nothing that a person saves is lost.
-// F1, F2, F6, F11, F12 and "Clear saved scope". Fictional data only.
+// F1, F2, F6, F11, F12, F23 and "Clear saved scope". Fictional data only.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-windows.mjs
 import assert from 'node:assert/strict';
@@ -46,6 +46,16 @@ const tools = ({ page, L, F }) => ({
   box: (id) => L(`#${id}`).inputValue(),
   preview: () => F().evaluate(() => document.getElementById('emailFrame').srcdoc),
   notice: () => L('#otherWindowNotice').isVisible(),
+  /** The question that is open, as [title, text], or null. */
+  question: () => F().evaluate(() => (document.getElementById('scopeDialog').open ? ['scopeTitle', 'scopeText'].map((id) => document.getElementById(id).textContent) : null)),
+  /** How many questions were asked since the page was opened. */
+  asked: () => F().evaluate(() => window.checkQuestions || 0),
+  /** The .eml as [To, Cc, Bcc, greeting]; '' for a line that is not there. */
+  eml: async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), L('#downloadEml').click()]);
+    const [head, body] = readFileSync(await download.path(), 'utf8').split(/\r\n\r\n(?=[A-Za-z0-9+/=\r\n]+(?:$|--))/);
+    return [...['To', 'Cc', 'Bcc'].map((name) => new RegExp(`^${name}: (.*)$`, 'm').exec(head)?.[1].trim() ?? ''), /Dear [^<]*/.exec(Buffer.from(body.split('--')[0], 'base64').toString())[0]];
+  },
   /** Waits until this window knows the settings that the other window saved last. */
   informed: async (other) => {
     const last = await other.F().evaluate((key) => localStorage.getItem(key), KEY);
@@ -70,6 +80,8 @@ const job = (name, storage, action) => { for (const target of ['standalone', 'ap
   const profile = await site.profile({ storage: { [KEY]: storage } });
   await profile.context.addInitScript(() => {
     addEventListener('storage', (event) => { window.checkLastSaved = event.newValue; });
+    const show = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () { if (this.id === 'scopeDialog') window.checkQuestions = (window.checkQuestions || 0) + 1; show.call(this); };
     // What the page hands to the clipboard and to Outlook is recorded; the pages here share one clipboard.
     if (window.Clipboard) Clipboard.prototype.write = async ([item]) => { const texts = []; for (const type of ['text/html', 'text/plain']) texts.push(await (await item.getType(type)).text()); window.checkOut?.push(texts.join('\n')); };
     const click = HTMLAnchorElement.prototype.click;
@@ -235,6 +247,97 @@ job('F12 signatures', { ...customer('A'), signatureId: 'one', signatures: TWO },
   await second.L('#emailVariant').selectOption('B');
   await second.save({ ccInput: 'copy@example.com' });
   ok(Object.keys(await saved()), ['one', 'two'], 'a removed signature stays removed');
+});
+
+// F23 (release review): the boxes show what another window saved last. A person who corrects only the greeting must
+// not send this report to the other customer: recipients that nobody wrote here are used only after a question.
+const plain = (c) => ({ ...customer(c), headerLogo: '' }), recipients = ({ to, cc, bcc }) => [to, cc, bcc];
+const fields = (c) => { const { to, cc, bcc, greeting } = customer(c); return { toInput: to, ccInput: cc, bccInput: bcc, greetingInput: greeting }; };
+const line = (name, next, now) => `${name}: ${next} (this report uses ${now} now).`;
+job('F23 only the greeting is corrected', { ...plain('A'), client: 'new' }, async (first, second) => {
+  const a = plain('A'), b = plain('B'), greeting = 'Dear Customer A, good morning,', { L, page } = first;
+  await first.load(); await first.contract('CN-EXAMPLE-A');
+  await second.save(fields('B')); await first.informed(second);
+  const before = [...recipients(a), a.greeting], stored = await second.saved();
+  ok([await first.eml(), await first.asked()], [before, 0], 'F23: the report of customer A');
+  await L('#settingsBtn').click(); await L('#greetingInput').fill(greeting);
+  for (const [way, cancel] of [['Cancel', () => L('#scopeCancel').click()], ['Escape', () => page.keyboard.press('Escape')], ['Enter at once', () => page.keyboard.press('Enter')]]) {
+    await L('#saveSettings').click();
+    ok([await L('#previewTo').innerText(), Boolean(await first.question())], [a.to, true], `F23, ${way}: the report keeps its recipients until the question is answered`);
+    const [title, text] = await first.question();
+    ok([title, text.split('\n').slice(0, 3)], ['Another window saved other recipients.', [line('To', b.to, a.to), line('Cc', b.cc, a.cc), line('Bcc', b.bcc, a.bcc)]], `F23, ${way}: the question names every line that would change`);
+    ok(await first.F().evaluate(() => document.activeElement.id), 'scopeCancel', `F23, ${way}: it starts on Cancel`);
+    await cancel();
+    await L('#toast').getByText('Cancelled: nothing was saved.').waitFor();
+    ok([await first.question(), await L('#modal').isVisible(), await first.box('greetingInput'), await first.box('toInput')], [null, true, greeting, b.to], `F23, ${way}: Email settings stay open with everything that was typed`);
+    ok([await second.saved(), await L('#previewTo').innerText(), (await first.preview()).includes(greeting)], [stored, a.to, false], `F23, ${way}: nothing is saved or used`);
+  }
+  await L('#modalClose').click();
+  ok(await first.eml(), before, 'F23: and the report still goes to customer A');
+  // Boxes that are written here are not asked about; the others are.
+  await L('#settingsBtn').click(); await L('#greetingInput').fill(greeting); await L('#toInput').fill(a.to); await L('#saveSettings').click();
+  ok((await first.question())[1].split('\n').slice(0, 3), [line('Cc', b.cc, a.cc), line('Bcc', b.bcc, a.bcc), ''], 'F23: To was written here, Cc and Bcc were not');
+  await L('#scopeCancel').click();
+  const count = await first.asked();
+  await L('#ccInput').fill(a.cc); await L('#bccInput').fill(''); await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok([await first.asked() - count, await first.eml(), recipients(await first.saved()), await first.notice()], [0, [a.to, a.cc, '', greeting], [a.to, a.cc, ''], false], 'F23: every box written here: no question, and it is saved and used');
+});
+
+job('F23 the recipients of the other window are wanted', { ...plain('A'), client: 'new' }, async (first, second) => {
+  const a = plain('A'), b = plain('B'), { L, page } = first;
+  await first.load(); await first.contract('CN-EXAMPLE-A');
+  await second.save(fields('B')); await first.informed(second);
+  // On a phone, with the keyboard.
+  await page.setViewportSize({ width: 390, height: 700 });
+  await L('#settingsBtn').click(); await L('#saveSettings').click();
+  ok(Boolean(await first.question()), true, 'F23: a question is asked');
+  const seen = await first.F().evaluate(() => ['scopeTitle', 'scopeText', 'scopeCancel', 'scopeOk'].map((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && e.contains(hit); }));
+  ok(seen, [true, true, true, true], 'F23: on a phone the whole question is in sight, above Email settings');
+  await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
+  await L('#modal').waitFor({ state: 'hidden' });
+  ok([await first.eml(), recipients(await first.saved()), await first.notice(), await first.asked()], [[...recipients(b), b.greeting], recipients(b), false, 1], 'F23: after OK they are used and stored, and the notice goes away');
+  // The other window saves again while the question is open: OK answers only what was asked.
+  await second.save({ toInput: 'second@example.com' }); await first.informed(second);
+  await L('#settingsBtn').click(); await L('#saveSettings').click();
+  ok((await first.question())[1].split('\n')[0], line('To', 'second@example.com', b.to), 'F23: the question');
+  await second.save({ toInput: 'third@example.com', bccInput: '' }); await first.informed(second);
+  await first.load('next.csv');
+  ok(Boolean(await first.question()), true, 'F23: a new file does not answer it');
+  await L('#scopeOk').click();
+  ok([(await first.question())?.[1].split('\n').slice(0, 2), await L('#previewTo').innerText()], [[line('To', 'third@example.com', b.to), line('Bcc', 'nobody', b.bcc)], b.to], 'F23: other recipients are asked about again, before they are used');
+  await L('#scopeOk').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok([await L('#previewTo').innerText(), recipients(await first.saved())], ['third@example.com', ['third@example.com', b.cc, '']], 'F23: and then used');
+  assert.equal(a.to === b.to, false);
+});
+
+job('F23 other ways of saving', plain('A'), async (first, second) => {
+  const a = plain('A'), b = plain('B'), { L, page } = first;
+  await first.load(); await first.contract('CN-EXAMPLE-A');
+  await second.save(fields('B')); await first.informed(second);
+  const unchanged = async (what) => ok([await L('#previewTo').innerText(), await L('#previewCc').innerText(), await L('#previewBcc').innerText(), recipients(await first.saved()), await first.asked()], [...recipients(a), recipients(b), 0], `F23, ${what}: the report keeps its recipients, the other window its own, and nothing is asked`);
+  await L('#settingsBtn').click(); await L('#profileEditor').fill('Signed again for Customer A');
+  await first.F().waitForFunction((key) => localStorage.getItem(key).includes('Signed again for Customer A'), KEY); await unchanged('a signature that saves itself');
+  await L('#headerLogo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: bytes(LOGO.A) }); await L('#headerLogoStatus').getByText('Logo saved.').waitFor(); await unchanged('a logo');
+  await L('#clearHeaderLogo').click(); await unchanged('no logo');
+  await L('#addSignature').click(); await L('#profileEditor').fill('Second'); await L('#removeSignature').click(); await unchanged('a removed signature');
+  await page.keyboard.press('Escape'); await unchanged('closing the window');
+  await L('#emailVariant').selectOption('C'); await L('#clientChoice').selectOption('gmail'); await L('#dailyClosed').check(); await unchanged('choices on the page');
+});
+
+job('F23 no question without a reason', { ...plain('A'), client: 'new' }, async (first, second) => {
+  const a = plain('A'), { L } = first;
+  await first.load(); await first.contract('CN-EXAMPLE-A');
+  await first.save({ greetingInput: 'Dear team,' }); await first.save({ toInput: 'new@example.com', ccInput: '' }); await first.save({});
+  ok([await first.asked(), await first.eml()], [0, ['new@example.com', '', a.bcc, 'Dear team,']], 'F23: one window at work');
+  // The same recipients, written in another way, and other changes.
+  await second.save({ toInput: ' NEW@example.com ; ', bccInput: `${a.bcc};`, subjectInput: 'Another subject {date}' }); await first.informed(second);
+  await first.save({ greetingInput: 'Dear all,' });
+  ok([await first.asked(), await first.L('#previewSubject').innerText()], [0, 'Another subject 2026-12-22'], 'F23: the same recipients');
+  // A settings file is a choice of its own.
+  await L('#settingsBtn').click();
+  await L('#importSettings').setInputFiles({ name: 'settings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, settings: plain('B') })) });
+  await L('#toast').getByText('Settings imported.').waitFor(); await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok([await first.asked(), await L('#previewTo').innerText()], [0, plain('B').to], 'F23: an imported settings file');
 });
 
 const only = process.argv[2];
