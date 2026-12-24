@@ -405,12 +405,13 @@ function init(){
  $('downloadWorkbook').addEventListener('click',async()=>{try{if(!await confirmScope())return;fileDownload(workbookBytes(),exportBase()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){toast(e.message)}});
  $('headerLogo').addEventListener('change',async event=>{const input=event.target,file=input.files[0];if(!file)return;input.disabled=true;$('clearHeaderLogo').disabled=true;$('importSettings').disabled=true;updateLogoPanel('Processing image…');try{const logo={headerLogo:await readHeaderLogo(file),headerLogoName:file.name};if(saveLogo(logo)){updateLogoPanel('Logo saved. It appears at the top of every report email.');refreshReport();}}catch(e){updateLogoPanel(e.message,true);}finally{input.value='';input.disabled=false;$('clearHeaderLogo').disabled=false;$('importSettings').disabled=false;}});
  $('clearHeaderLogo').addEventListener('click',()=>{if(saveLogo({headerLogo:'',headerLogoName:''})){updateLogoPanel('Header logo removed.');refreshReport();}});$('dateInput').value=dateDefault();$('clientChoice').value=state.settings.client||'classic';$('emailVariant').value=normalizeVariant(state.settings.emailVariant);syncReportControls();updateSignatureSelector();updateClientNotes();
- $('settingsBtn').addEventListener('click',showModal);$('modalClose').addEventListener('click',()=>$('modal').close());
- $('modal').addEventListener('close',()=>{signaturePersistence.flush();placeToast();}); // every way of closing, also Escape
+ const closeSettings=()=>{signaturePersistence.flush();$('modal').close();};
+ $('settingsBtn').addEventListener('click',showModal);$('modalClose').addEventListener('click',closeSettings);
+ $('modal').addEventListener('close',()=>{signaturePersistence.flush();placeToast();}); // a moment later, and the only word of Escape
  // F3: a click outside closes the window only when it was pressed and released there, not at the end of selecting text.
  let outside=false;const onLayer=e=>e.target===$('modal');
  $('modal').addEventListener('pointerdown',e=>{outside=onLayer(e);});$('modal').addEventListener('pointerup',e=>{outside=outside&&onLayer(e);});
- $('modal').addEventListener('click',e=>{if(onLayer(e)&&outside)$('modal').close();});
+ $('modal').addEventListener('click',e=>{if(onLayer(e)&&outside)closeSettings();});
  window.addEventListener('storage',event=>{if(event.key===CONFIG_KEY)otherWindowSaved();});
  window.addEventListener('pagehide',()=>signaturePersistence.flush());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();else{otherWindowSaved();followToday();}}); // a sleeping tab may have missed both
