@@ -172,6 +172,8 @@ The report canvas is the only DOM section captured. Buttons, filters, browser co
 6. Detailed Ticket Data
 7. Configuration Export / Import
 
+Every screen and every newly loaded file starts at the top of the page, where the heading and the notices are.
+
 ## Validation behavior
 
 - Empty and invalid workbooks show a clear import error. An earlier report stays in use. A notice names the file that failed and the one still in use: above the report, on Upload Data and in the tool bar.

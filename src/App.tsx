@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fileSignature } from './lib/fileSignature'
 import { AlertTriangle, BarChart3, ChevronDown, FileSearch, FileUp, Moon, Settings2, SlidersHorizontal, Sun, Table2, Users } from 'lucide-react'
 import { UploadScreen } from './screens/UploadScreen'
@@ -106,6 +106,8 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   // The same words above the report, on Upload Data and in the tool bar.
   const failure = failed ? `Could not read ${failed.name}: ${failed.reason.replace(/[.\s]*$/, '.')}${hasData ? ` This report still uses ${failed.sheet ? `the sheet “${selectedSheet}”` : fileName}.` : ''}` : ''
 
+  // Every screen and every new file starts at the top, where the heading and the notices are. Another sheet of the same file does not.
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [screen, parsed])
   useEffect(() => { saveConfig(config) }, [config])
   // Phones: the sidebar is a swipeable row of tabs; keep the current one in view.
   useEffect(() => {

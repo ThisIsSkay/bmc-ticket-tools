@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FileSpreadsheet, LockKeyhole, Upload } from 'lucide-react'
 import type { ParsedWorkbook } from '../types'
 
@@ -20,6 +20,9 @@ export function UploadScreen({
   onSample: () => void
 }) {
   const [dragActive, setDragActive] = useState(false)
+  // The screen starts at the top; on a small phone the reason would be below the edge.
+  const reason = useRef<HTMLDivElement>(null)
+  useEffect(() => { reason.current?.scrollIntoView({ block: 'nearest' }) }, [error])
 
   const acceptDroppedFile = (file: File | undefined) => {
     if (!file) return
@@ -81,7 +84,7 @@ export function UploadScreen({
         <button className="btn-secondary w-full" onClick={onSample}><FileSpreadsheet className="h-4 w-4" /> Load bundled sample workbook</button>
       </div>
 
-      {error && <div className="rounded-md border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</div>}
+      {error && <div ref={reason} role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</div>}
 
       {parsed && (
         <div className="panel p-5">
