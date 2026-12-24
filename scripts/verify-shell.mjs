@@ -111,6 +111,27 @@ job('two uploads in the same moment', {}, async ({ open }) => {
   same(await page.locator('.shared-file-name').innerText(), 'second.xlsx', 'the newer one is in every tab');
 });
 
+job('every export has the same name', {}, async ({ open }) => {
+  const { page } = await open('email'), name = 'All Tickets.xlsx', frame = (part) => page.frames().find((f) => f.url().includes(part));
+  const marks = () => page.locator('.tool-tab-badge').allInnerTexts(), titles = () => page.locator('.tool-tab-badge').evaluateAll((list) => list.map((mark) => mark.title));
+  await share(page, name, xlsx({ Tickets: tickets(3) })); await settled(page, '✓✓✓');
+  // The next one is still being read: nothing may look finished yet.
+  const parts = [page.mainFrame(), frame('/daily-email/'), frame('/customer-survey/')];
+  for (const part of parts) await part.evaluate(() => { const read = Blob.prototype.arrayBuffer, waiting = []; let hold = true; Blob.prototype.arrayBuffer = function () { return hold ? new Promise((go) => waiting.push(go)).then(() => read.call(this)) : read.call(this); }; window.release = () => { hold = false; waiting.forEach((go) => go()); }; });
+  await share(page, name, xlsx({ Tickets: tickets(5) }));
+  same(await marks(), ['…', '…', '…'], 'a new file starts without a ✓');
+  for (const part of parts) await part.evaluate(() => window.release());
+  await page.waitForFunction(() => [...document.querySelectorAll('.tool-tab-badge')].every((mark) => /5 rows/.test(mark.title)));
+  // A tab gets another file of that name by its own upload.
+  const other = { name, mimeType: 'application/octet-stream', buffer: xlsx({ Tickets: tickets(4).concat(tickets(6).slice(5)) }) };
+  await page.frameLocator('iframe[title="Email Reports"]').locator('#fileInput').setInputFiles(other);
+  await page.frameLocator('iframe[title="Customer Survey"]').locator('#ticketFile').setInputFiles(other);
+  await tab(page, 'WhatsApp Report'); await page.locator('.sidebar-nav').getByRole('button', { name: 'Upload Data' }).click();
+  await page.locator('.tool-pane-native .app-content input[type="file"]').first().setInputFiles(other);
+  await settled(page, '!!!');
+  same(await titles(), Array(3).fill(`This tab now uses a different file also named ${name}.`), 'the content is compared, not only the name');
+});
+
 job('the first screen', {}, async ({ profile, open }) => {
   const files = [];
   profile.context.on('response', async (response) => { if (/\/assets\/.*\.js$/.test(response.url())) files.push(response.text()); });
