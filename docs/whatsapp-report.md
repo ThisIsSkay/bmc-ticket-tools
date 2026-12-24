@@ -91,8 +91,8 @@ WhatsApp, Email and Survey read an export by the same rules:
 - **Dates:** real Excel dates are read as they are. A date typed as text, such as `10/11/2026`, follows the order that other dates in the file prove (`13/11/2026` can only be day first). Without proof the day comes first and a notice says so. The Survey asks instead.
 - **Times in text:** `21:15`, `21.15`, `9:15PM` and `9:15 p.m.` mean the same. A time zone such as `Z` or `+08:00` is turned into the computer's local time. When only the time cannot be read, the day still counts.
 - **Not guessed:** a day that does not exist (30 February) and digits in any other shape, such as `Sat 05/12/2026` or `20261205`. The ticket then has no readable date. Five digits, such as `46380`, are an Excel day number.
-- **CSV,** also a text file that is only named `.xls`: UTF-8, UTF-16 and older Windows text, with commas, semicolons or tabs. A first line such as `sep=;` names the separator and is not a row. Leading zeros stay. A quotation mark inside a value, such as `24" monitor`, is ordinary text.
-- **A damaged CSV is refused**, because rows would be lost or read from the wrong columns: a quotation mark that opens a value and never closes, text after a closing quotation mark, or a row with more values than there are headings. The Survey also refuses a quotation mark inside a value.
+- **CSV,** also a text file that is only named `.xls`: UTF-8, UTF-16 and older Windows text (in the Survey, choose Windows-1252 for it), with commas, semicolons or tabs. A first line such as `sep=;` names the separator and is not a row. Leading zeros stay. A quotation mark inside a value, such as `24" monitor`, is ordinary text.
+- **A damaged CSV is refused**, because rows would be lost or read from the wrong columns: a quotation mark that opens a value and never closes, text after a closing quotation mark, or a row with more values than there are headings.
 
 ## Ticket type and category classification
 

@@ -18,8 +18,11 @@ the other (owner, 2026-12-23); any other order is a Suggestion. With First and L
 filled in, the Last Name words are the surname (`entry.surname`) and only they may move.
 When the surname is not known, a reordered name of three or more words (in either file) is
 always a Suggestion, whatever path finds it: Name column, guessed name, alias or spacing.
+A name without its middle part (First Last for First Middle Last) is a Suggestion in every
+layout of the contact list (2026-12-24, still to be confirmed by the owner). The same letters
+with other word ends (Adrian Ang, Adriana Ng) are another person until somebody confirms them.
 Ambiguous rows stay empty. Every non-unique row needs an explicit per-row decision.
-The To line may hold no address from the loaded contact list; delivery stays off while a
+The To line may hold no address from any sheet or column of the loaded contact list; delivery stays off while a
 replacement file is read.
 Use fictional fixtures only. Never commit customer exports, directory data or
 stakeholder names. Render source fields as text or HTML-escaped strings.

@@ -2,6 +2,36 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
+## Independent review of the live version, and batches 6 to 9 — 2026-12-24 (Claude), NOT published
+
+Batches 2 to 5 went live before anybody else had looked at them. Six reviewers who did not write the code
+(Survey, WhatsApp, Email, architecture, interface, tests) then got the owner's rules and the code, not the
+explanations. Every finding was proven by a run and repeated by the lead. **All work is on
+`integration/unified-app`; `main` is still `e59b60e` and waits for the owner's approval.**
+
+**Serious and live until this is published:** with two Email Reports windows open, one window took over the
+recipients that the other one saved, so the report of customer A could open addressed to customer B. The
+correction for B24 of the day before had caused it. Until then: keep only one Email Reports window open.
+
+| Batch | What it corrects |
+|---|---|
+| 6 Survey | Who may become a recipient without a check: equal letters with other word ends, characters nobody sees, a name without its middle part; contact lists without headings, with an empty first column or a second sheet; addresses in To; unfilled placeholders; texts at their limit; a file that cannot be used changes nothing |
+| 7 WhatsApp | No report while a column is missing or an engineer is in two teams, by any road; a column picked once no longer replaces the right one later; settings files apply completely or not at all; typed rules are kept; which sheet is used; tickets whose date cannot be read are named |
+| 8 Email | Two windows (above); saving the scope; "at export" when any row of the file is later; the question names To, Cc and Bcc and starts on Cancel; the monthly date after midnight; settings files; signatures from Outlook |
+| 9 All | A section that does not arrive says so after 20 seconds and can be tried again; the reason for a "!" is readable at every width; first screen 69 KB of scripts instead of 200; Email reads workbooks with the library the page already loads; only the deploy job may publish, and never an older commit |
+
+**For the owner to confirm:** a contact with a middle name (Muhammad Hafiz Bin Ismail) and a requester
+without it (Muhammad Ismail) are only a suggestion now, in every layout of the contact list. In the real
+files this adds one Confirm for 1 of 391 requesters. The commit stands alone. The four choices of batches 2
+to 5 below are still open too.
+
+**Works differently on purpose:**
+
+- WhatsApp and Email refuse a CSV whose rows would be read from the wrong columns: text after a closing
+  quotation mark, or more values than headings.
+- Outlook gets the copied Bcc list with semicolons, Gmail with commas.
+- An imported settings file with an unknown or damaged value is refused as a whole.
+
 ## Bug fix batches 2 to 5 — 2026-12-23 (Claude), live before the owner's review
 
 Owner: "can you fix all of them for me?", then "make it go live, before i review it, then i will
