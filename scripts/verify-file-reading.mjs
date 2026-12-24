@@ -133,6 +133,30 @@ job('B19 B25 B31 Email notices', BOTH, async ({ open }) => {
   ok(errors, [], 'page errors');
 });
 
+job('CSV files of other programs', BOTH, async ({ open }) => {
+  const a = await open('whatsapp'), b = await open('email');
+  const lines = [HEAD, ...tickets(12)], damaged = csv(HEAD, ...tickets(12).map((row, i) => row.map((v, n) => (n !== 6 ? v : i === 2 ? '"Urgent printer issue' : i === 9 ? 'Replace 24" monitor' : v))));
+  for (const [name, text] of [['semicolons', lines.map((r) => r.join(';')).join('\r\n')], ['tabs', lines.map((r) => r.join('\t')).join('\r\n')], ['the line sep=;', 'sep=;\r\n' + lines.map((r) => r.join(';')).join('\r\n')]]) {
+    await a.whatsapp(text);
+    await a.L('.excel-pending-table').waitFor();
+    ok((await a.counts())[1], 12, `WhatsApp reads a file with ${name}`);
+    await b.email(text);
+    ok([await b.L('#result').isVisible(), await b.L('#createdCount').textContent()], [true, '12'], `Email reads a file with ${name}`);
+  }
+  const REFUSED = /text follows a closing quotation mark in this CSV, so rows could be lost\. Export it again, or save it as \.xlsx\./;
+  await a.L('.sidebar-nav').getByRole('button', { name: 'Upload Data' }).click();
+  await a.L('.app-content input[accept*=".xlsx"]').setInputFiles({ name: 'damaged.csv', mimeType: 'text/csv', buffer: Buffer.from(damaged) });
+  await a.L('.app-content').getByText(REFUSED).waitFor();
+  await a.L('.sidebar-nav').getByRole('button', { name: 'Dashboard' }).click();
+  match(await a.notices(), REFUSED, 'WhatsApp refuses a file whose rows would be lost, and says so above the earlier report');
+  ok((await a.counts())[1], 12, 'which stays');
+  await b.L('#fileInput').setInputFiles({ name: 'damaged.csv', mimeType: 'text/csv', buffer: Buffer.from(damaged) });
+  await b.L('#fileWarning').getByText(/damaged\.csv/).waitFor();
+  match(await b.warning(), REFUSED, 'Email refuses it with the same words');
+  ok([await b.L('#result').isVisible(), await b.L('#createdCount').textContent()], [true, '12'], 'and keeps the earlier report');
+  ok([...a.errors, ...b.errors], [], 'page errors');
+});
+
 job('B31 a repeated heading in WhatsApp', BOTH, async ({ open }) => {
   const { L, whatsapp, errors } = await open('whatsapp');
   await whatsapp(csv([...HEAD, 'Status'], [...ticket('INC900000001'), 'Closed']));

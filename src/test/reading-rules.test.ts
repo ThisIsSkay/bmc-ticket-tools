@@ -180,6 +180,54 @@ describe('B25 quotation marks in a CSV', () => {
     await expect(whatsapp(broken)).rejects.toThrow(/quotation mark/)
     await expect(email(broken)).rejects.toThrow(/quotation mark/)
   })
+  it('text after a closing quotation mark refuses the file in both tools, with the same words', async () => {
+    // A mark that a program did not double: the value goes on until the next mark, several rows later.
+    for (const texts of [{ 2: '"Urgent printer issue', 9: 'Replace 24" monitor' }, { 2: '"Urgent printer issue', 9: '"Screen flickers' }, { 2: '"Access denied" message' }] as Record<number, string>[]) {
+      const broken = csv([HEAD, ...rows.map((row, i) => row.map((value, n) => (n === 6 ? texts[i] ?? 'Fictional' : value)))])
+      const said = await Promise.all([whatsapp, email].map((read) => read(broken).then(({ rows: read }) => `${read} rows`, (error: Error) => error.message.replace('The workbook could not be read: ', ''))))
+      expect(said).toEqual(Array(2).fill('text follows a closing quotation mark in this CSV, so rows could be lost. Export it again, or save it as .xlsx.'))
+    }
+  })
+})
+
+describe('a CSV row with more values than there are headings', () => {
+  // An unquoted comma in a description moves the engineer, the group and the rest of that row one column on.
+  it('refuses the file in both tools, with the same words, as the Survey does', async () => {
+    const shifted = csv([HEAD, ticket('INC900000001'), ticket('INC900000002', 'Assigned', '2026-12-01', '', '', 'Printer, level 3')])
+    const said = await Promise.all([whatsapp, email].map((read) => read(shifted).then(() => 'read', (error: Error) => error.message.replace('The workbook could not be read: ', ''))))
+    expect(said).toEqual(Array(2).fill('row 3 of this CSV has more values than there are headings, so they would be in the wrong columns. Export it again, or save it as .xlsx.'))
+  })
+  it('empty values at the end of a row do no harm', async () => {
+    expect((await agree(csv([HEAD, [...ticket('INC900000001'), '', ' ']]))).tickets).toHaveLength(1)
+  })
+})
+
+describe('the separator of a CSV', () => {
+  const rows = Array.from({ length: 12 }, (_, i) => ticket(`INC9000000${i + 10}`, 'Assigned', '2026-12-01', '', '', 'a, b; c, d; e, f; g'))
+  const quoted = (row: Cell[], mark: string, end: string) => row.map((value) => (String(value).includes(mark) || /\n/.test(String(value)) ? `"${value}"` : value)).join(mark) + end
+  const text = (mark: string, end = '\r\n', head = HEAD) => [head, ...rows].map((row) => quoted(row, mark, end)).join('')
+  it('is found the same way in both tools: comma, semicolon or tab', async () => {
+    for (const mark of [',', ';', '\t']) {
+      const files = {
+        plain: text(mark),
+        'after the line sep=': `sep=${mark}\r\n${text(mark)}`,
+        'a line break in the first heading': text(mark, '\n', ['Ticket\nID', ...HEAD.slice(1)]),
+        'line ends of an old Mac': text(mark, '\r'),
+        'blank lines first': `\r\n\r\n${text(mark)}`,
+      }
+      for (const [name, file] of Object.entries(files)) {
+        const { rows: count, tickets } = await agree(file)
+        expect([mark, name, count, tickets[11].id, tickets[11].text]).toEqual([mark, name, 12, 'INC900000021', 'a, b; c, d; e, f; g'])
+      }
+    }
+  })
+  it('also in the text files that Excel saves as Unicode', async () => {
+    const core = await load('../../prototype/daily-email/lib/report-core.mjs')
+    const bytes = new Uint8Array(new Uint16Array([...`\uFEFF${text('\t')}`].map((c) => c.charCodeAt(0))).buffer)
+    const parsed = await parseWorkbookFile(new File([bytes], 'export.csv'))
+    expect(readWorksheet(parsed, recommendWorksheet(parsed)).rows).toEqual(core.parseCsv(core.decodeCsv(bytes.buffer)).rows)
+    expect(core.parseCsv(core.decodeCsv(bytes.buffer)).rows).toHaveLength(12)
+  })
 })
 
 describe('B31 headings, text codes and 1904 dates', () => {
