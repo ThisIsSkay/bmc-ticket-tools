@@ -103,6 +103,8 @@ job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus
     await L('#toInput').fill('typed@example.com'); await L('#profileEditor').fill(`Closed with ${way}`);
     await close();
     await L('#modal').waitFor({ state: 'hidden' });
+    // After Escape the browser reports the closing some milliseconds later, and only then it is saved.
+    await F().waitForFunction(([key, text]) => JSON.parse(localStorage.getItem(key)).signatures[0].content.trim() === text, [KEY, `Closed with ${way}`]).catch(() => {});
     const { to, signatures } = await saved();
     ok([to, signatures[0].content.trim()], ['to@example.com', `Closed with ${way}`], `F12, ${way}: the signature is saved, the address is not`);
   }
