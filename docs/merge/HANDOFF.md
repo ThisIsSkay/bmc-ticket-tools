@@ -37,7 +37,7 @@ to 5 below are still open too.
 - WhatsApp asks before Clear and Use BMC suggestions remove names. Looking through the closed list of engineers
   with the arrow keys no longer adds every name on the way.
 - What another window saved is offered, not taken over: the recipients in Email, the draft in the Survey.
-- Find matches in the Survey asks before it clears decisions.
+- Find name matches in the Survey asks before it clears decisions.
 
 **Release review, round 1** (a reviewer who had seen none of this, on commit 646024a): CONDITIONAL GO. The
 serious fault above is corrected; 3,000 random files, 3,000 outstanding reports and 21,499 name matches gave no
@@ -48,7 +48,7 @@ wrong figure and no wrong person. Its findings:
 | 1 | Two Survey windows: the draft written in one replaced the draft of the other, so customers of one survey could get the texts of another. The fault that batch 8 had corrected in Email only | Corrected, with a check for two customers |
 | 2 | Two Email windows: correcting only the greeting took over the recipients that the other window had saved | Save settings asks first and names both. Cancel puts this report's own settings back, except what was typed |
 | 3 | WhatsApp: an old column choice is gone after the update and nobody is told | Above, under "on purpose" |
-| 4 | Survey: Find matches deleted every decision without asking | Asks, as Clear all data does |
+| 4 | Survey: Find name matches deleted every decision without asking | Asks, as Clear all data does |
 | 5 | Email and Survey did not say that the tickets come from a hidden sheet, or that another sheet has some too | Both say so, as WhatsApp |
 | 6 | Survey: a group tick that could not be saved was not mentioned | Mentioned |
 
@@ -65,6 +65,19 @@ published version, apart from the semicolons above; 1,200 random files and 2,672
 | 5 | A browser check that failed on slow computers | Corrected |
 
 Findings 1 and 2 came from corrections of this same day and were never published.
+
+**Release review, round 3** (the same reviewer, only the corrections of round 2, on commit 3d9085a): GO. 57 random
+sequences with two Email windows lost no signature and changed no recipients without a question.
+
+| | Finding, all of them low | Result |
+|---|---|---|
+| 1 | WhatsApp: a name reached with the keyboard waits; after a reload or a dropped file it is not in the team and nothing said so | The page says "press Enter to add" while a name waits. The rest is a known limit |
+| 2 | WhatsApp: the waiting name is added on a mouse press, the page moves, and the press can miss its button | Known limit: nobody wrong is added, a second press works |
+| 3 | WhatsApp: typing "chen zed" could add Chen Test too, because of the space. As published, which adds three | Corrected |
+| 4 | A browser check read too early after Escape and failed 7 of 23 times on a busy computer | Corrected: 12 of 12 with three at once |
+
+Opening the list with the arrow keys and letters, so that nothing has to wait, was tried and dropped: the browser
+then uses only the first letter of a typed name, which would mark the wrong engineer.
 
 **The audit's small points that nobody had verified (2026-12-23), now all checked:**
 

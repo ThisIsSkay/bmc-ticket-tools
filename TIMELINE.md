@@ -123,7 +123,7 @@ This timeline is built from the git history (180 commits on `main`) and the proj
 - **How we work:** the owner asked for the pstack method: failing test first, independent reviewers, proof instead of statements, 13 gates before a task is done. It is in `AGENTS.md`; decisions and repeated mistakes are in `docs/engineering-record.md`.
 - **Independent reviews of the live version:** six reviewers found what the author had missed. Most serious: with two Email Reports windows open, one customer's report could open addressed to another customer. The correction of the day before had caused it.
 - **Batches 6 to 9, on the development branch, not published:** about 80 corrections in all three tools and in the bar around them.
-- **Tests that are tested:** 212 rules were broken on purpose, one at a time; the tests noticed 104. The gaps have tests now, and `npm run prove` repeats this for 194 rules.
+- **Tests that are tested:** 212 rules were broken on purpose, one at a time; the tests noticed 104. The gaps have tests now, and `npm run prove` repeats this for 196 rules.
 - **A guard against real data:** every push compares the files and commits with the real exports on the machine that has them. On its first day it stopped a push: a made-up name in a test was a real one.
 
 ## Who did the work

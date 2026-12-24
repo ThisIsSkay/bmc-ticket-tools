@@ -80,6 +80,9 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **Waking on a new day:** a WhatsApp image exported in the first second after the computer wakes can still
   carry the day before.
 - **Email on a phone:** the message at the bottom touches the left edge of the screen.
+- **Engineer Selection by keyboard:** a name that waits for Enter is not added when the page is reloaded or a new
+  file is dropped. The page says "press Enter to add". A mouse press right after it adds the name, and must be
+  repeated when the page moved.
 
 ## Technical debt
 
