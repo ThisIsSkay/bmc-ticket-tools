@@ -7,7 +7,7 @@ import {dateReading, decodeCsv, repeatedColumns, detectColumns, mandatoryColumns
 import {parseXlsx} from './lib/xlsx-lite.mjs';
 import {renderEmail, renderEml, renderPlainText, renderPendingEmail, renderPendingPlainText, buildSubject, mailtoUrl, wrongAddresses} from './lib/mail.mjs';
 import {normalizeSender, normalizeVariant, senderWarning} from './lib/email-themes.mjs';
-import {sanitizeSignatureHtml, plainToSignatureHtml, imageFileToDataUrl, signatureImageSize} from './lib/signature-html.mjs';
+import {sanitizeSignatureHtml, prepareSignatureHtml, plainToSignatureHtml, imageFileToDataUrl, signatureImageSize} from './lib/signature-html.mjs';
 import {createDebouncedSaver, normalizeSettings, mergeSettings, sameValue, settingsProblem} from './lib/settings-persistence.mjs';
 
 import {buildPendingView,pendingCaption,pendingColumns,pendingTicketValues,normalizeReportContent,futureDatedWarning,PENDING_SUBJECT,PENDING_INTRO} from './lib/pending-report.mjs';
@@ -146,7 +146,7 @@ async function addSignatureImages(files,markup='',selectionRange){
 async function handleSignaturePaste(event){
  const board=event.clipboardData;if(!board)return;
  const files=[...board.items].filter(item=>item.kind==='file'&&['image/png','image/jpeg'].includes(item.type)).map(item=>item.getAsFile()).filter(Boolean);
- const html=board.getData('text/html'),plain=board.getData('text/plain');
+ const html=prepareSignatureHtml(board.getData('text/html')),plain=board.getData('text/plain');
  if(files.length){
    event.preventDefault();const selection=editorSelection();
    try{await addSignatureImages(files,html||plainToSignatureHtml(plain),selection);}
@@ -423,7 +423,7 @@ function init(){
  $('addSignature').addEventListener('click',()=>{const id='sig-'+Math.random().toString(36).slice(2,10);box.signatures.push({id,name:'New signature',content:''});editingProfileId=id;profileOptions();$('profileName').focus();});
  $('removeSignature').addEventListener('click',()=>{const others=list=>list.filter(s=>s.id!==editingProfileId);if(!saveBox({...box,signatures:others(box.signatures)},{signatures:others(state.settings.signatures)}))return;profileOptions();updateSignatureSelector();refreshReport();});
  $('exportSettings').addEventListener('click',()=>{const scope=state.tickets.length?{reportSetup:readScope()}:{};fileDownload(JSON.stringify({version:1,settings:{...state.settings,...scope}},null,2),'bmc-daily-email-settings.json','application/json');});
- $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{let settings;try{settings=JSON.parse(await f.text()).settings;}catch{}const problem=settingsProblem(settings);if(problem)throw Error(`Settings file not used. ${problem} Nothing was changed.`);const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))},DEFAULTS);if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){text('settingsStatus',ex.message);toast(ex.message,8000);}e.target.value='';});
+ $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{let settings;try{settings=JSON.parse(await f.text()).settings;}catch{}const problem=settingsProblem(settings);if(problem)throw Error(`Settings file not used. ${problem} Nothing was changed.`);const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(prepareSignatureHtml(p.html??plainToSignatureHtml(p.content)))}))},DEFAULTS);if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){text('settingsStatus',ex.message);toast(ex.message,8000);}e.target.value='';});
  $('demoBtn').addEventListener('click',()=>loadDemo().catch(e=>toast(e.message)));
  $('fileInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)await importFile(f);e.target.value='';});
  ['dateInput','groupFilter','eventFilter'].forEach(k=>$(k).addEventListener('change',refreshReport));

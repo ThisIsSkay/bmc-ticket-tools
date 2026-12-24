@@ -49,6 +49,70 @@ function parseAttrs(source){
  while((m=re.exec(source))){const name=m[1].toLowerCase();if(!(name in attrs))attrs[name]=decodeAttr(m[2]??m[3]??m[4]??'');}
  return attrs;
 }
+// F14 (2026-12-24): Outlook and Word keep the spacing of paragraphs in a style sheet and cell colours in a
+// "background" shorthand, which the allowlists above drop. prepareSignatureHtml() writes both into the elements.
+const FILLED=new Set(['TABLE','TR','TD','TH']),HEX=/^#[\da-f]{6}$/i;
+/** The colour names that Word writes. */
+const NAMED={black:'#000000',silver:'#C0C0C0',gray:'#808080',white:'#FFFFFF',maroon:'#800000',red:'#FF0000',purple:'#800080',fuchsia:'#FF00FF',green:'#008000',lime:'#00FF00',olive:'#808000',yellow:'#FFFF00',navy:'#000080',blue:'#0000FF',teal:'#008080',aqua:'#00FFFF'};
+/** rgb() becomes #RRGGBB. */
+function hexColours(value){
+ return value.replace(/rgba?\(([\d.,\s\/]+)\)/gi,(whole,list)=>{
+  const [r,g,b,alpha='1']=list.split(/[\s,\/]+/).filter(Boolean);
+  if(b===undefined)return whole;
+  return Number(alpha)===0?'transparent':'#'+[r,g,b].map(n=>Math.min(255,Math.round(n)).toString(16).padStart(2,'0')).join('').toUpperCase();
+ });
+}
+/** The colour in a "background" value as #RRGGBB; '' when it has none. */
+function backgroundColour(value){
+ const words=hexColours(value).replace(/url\([^)]*\)/gi,'').split(/\s+/),hex=words.find(word=>/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(word));
+ if(hex)return hex.length===4?'#'+[...hex.slice(1)].map(c=>c+c).join(''):hex;
+ return NAMED[words.map(word=>word.toLowerCase()).find(word=>Object.hasOwn(NAMED,word))]||'';
+}
+const declarations=style=>String(style||'').split(';').map(part=>/^\s*([\w-]+)\s*:\s*(.*?)\s*(?:!important\s*)?$/is.exec(part)).filter(Boolean).map(([,key,value])=>[key.toLowerCase(),value]);
+/** Margins by side: these declarations over the ones before. Word writes .0001pt for none. */
+function margins(list,before){
+ const sides={...before};
+ for(const [key,value] of list){
+  const [top,right=top,bottom=top,left=right]=value.split(/\s+/).map(size=>parseFloat(size)<0.01?'0':size);
+  if(key==='margin')Object.assign(sides,{top,right,bottom,left});
+  else if(/^margin-(?:top|right|bottom|left)$/.test(key))sides[key.slice(7)]=top;
+ }
+ return sides;
+}
+/** The margins that the style sheets in this HTML give to paragraphs, by class; '' stands for every paragraph. */
+function sheetMargins(html){
+ const rules=new Map();
+ for(const [,css] of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)){
+  for(const [,selectors,body] of css.replace(/\/\*[\s\S]*?\*\/|<!--|-->/g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+   for(const selector of selectors.split(',')){
+    const match=/^(?:p|p?\.([\w-]+))$/i.exec(selector.trim()),name=(match?.[1]||'').toLowerCase();
+    if(match)rules.set(name,margins(declarations(body),rules.get(name)));
+   }
+  }
+ }
+ return rules;
+}
+/** For a signature that is pasted or imported, before it is sanitized. Saved ones never come here, so they keep their look. */
+export function prepareSignatureHtml(html){
+ const source=String(html??''),rules=sheetMargins(source);
+ return source.replace(/<([a-z][a-z\d]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/gi,(whole,name,rest)=>{
+  const tag=name.toUpperCase(),attrs=parseAttrs(rest),all=declarations(attrs.style);
+  const fills=all.filter(([key])=>key==='background'||key==='background-color'),spacing=all.filter(([key])=>tag==='P'&&key.startsWith('margin'));
+  const style=all.filter(item=>!fills.includes(item)&&!spacing.includes(item)).map(([key,value])=>key+':'+hexColours(value));
+  const attribute=FILLED.has(tag)&&/^#?\w+$/.test(attrs.bgcolor||'')?attrs.bgcolor:'';
+  const fill=[attribute,...fills.map(([,value])=>value)].map(backgroundColour).filter(Boolean).pop();
+  if(fill)style.push('background-color:'+fill);
+  if(tag==='P'){
+   const classes=(attrs.class||'').toLowerCase().split(/\s+/),known=classes.filter(name=>rules.has(name));
+   const styled=!known.length&&classes.includes('msonormal')?{top:'0',bottom:'0'}:Object.assign({},rules.get(''),...known.map(name=>rules.get(name)));
+   const {top,right='0',bottom,left='0'}=margins(spacing,styled),sides=[top,right,bottom,left];
+   if(top!==undefined&&bottom!==undefined)style.push('margin:'+(sides.every(size=>size==='0')?'0':sides.join(' ')));
+  }
+  if(!style.length&&!attrs.style)return whole;
+  const others=rest.replace(/\s(?:style|bgcolor)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+)/gi,'');
+  return '<'+name+others+(style.length?' style="'+escapeAttr(style.join(';'))+'"':'')+(fill&&FILLED.has(tag)?' bgcolor="'+fill+'"':'')+'>';
+ });
+}
 /**
  * DOM-free allowlist sanitizer. Every tag in the output is rebuilt from the
  * allowlists above, so it is safe to run on untrusted markup in Node (tests)
@@ -84,6 +148,7 @@ function sanitizeSignatureString(html,{emailFont=false}={}){
   if(emailFont&&FONT_TAGS.has(tag))style=[...style.split(';').filter(part=>part&&!/^font-family:/.test(part)),EMAIL_FONT].join(';');
   if(tag==='A'&&/^(https?:\/\/|mailto:)/i.test(attrs.href||''))emit.push('href="'+escapeAttr(attrs.href)+'"','target="_blank"','rel="noopener noreferrer"');
   if(tag==='TD'||tag==='TH')for(const name of ['colspan','rowspan']){const n=Number(attrs[name]);if(Number.isInteger(n)&&n>=1&&n<=10)emit.push(name+'="'+n+'"');}
+  if(FILLED.has(tag)&&HEX.test(attrs.bgcolor))emit.push('bgcolor="'+attrs.bgcolor+'"');
   if(style)emit.push('style="'+escapeAttr(style)+'"');
   out.push('<'+tag.toLowerCase()+(emit.length?' '+emit.join(' '):'')+'>');
   if(!VOID.has(tag))stack.push(tag);
@@ -107,6 +172,7 @@ export function sanitizeSignatureHtml(html){
   if(source.tagName==='IMG'){el.setAttribute('src',source.getAttribute('src'));el.setAttribute('alt',(source.getAttribute('alt')||'Signature image').slice(0,120));el.setAttribute('style',[style,/(^|;)max-width:/.test(style)?'':'max-width:100%',/(^|;)height:/.test(style)?'':'height:auto'].filter(Boolean).join(';'));for(const attr of ['width','height']){const n=Number(source.getAttribute(attr));if(Number.isInteger(n)&&n>0&&n<=10000)el.setAttribute(attr,String(n));}}
   if(source.tagName==='A'){const href=source.getAttribute('href')||'';if(/^(https?:\/\/|mailto:)/i.test(href)){el.setAttribute('href',href);el.setAttribute('target','_blank');el.setAttribute('rel','noopener noreferrer');}}
   if(['TD','TH'].includes(source.tagName)){for(const attr of ['colspan','rowspan']){const n=Number(source.getAttribute(attr));if(Number.isInteger(n)&&n>=1&&n<=10)el.setAttribute(attr,String(n));}}
+  if(FILLED.has(source.tagName)&&HEX.test(source.getAttribute('bgcolor')))el.setAttribute('bgcolor',source.getAttribute('bgcolor'));
   for(const c of source.childNodes)clean(c,el);dest.appendChild(el);
  }
  for(const c of parsed.body.childNodes)clean(c,target);

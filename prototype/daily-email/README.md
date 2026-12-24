@@ -151,7 +151,7 @@ This prototype is developed on `feature/daily-pivot-email-report` inside the exi
 
 ### Rich signature images
 
-The signature editor accepts formatted text and pasted PNG/JPEG images. It also provides **Insert PNG/JPEG** for logos whose binary data is not included when copying an Outlook signature. Supported images are resized for safe local storage. HTML emails preserve rich formatting, and downloaded .eml files embed image bytes as inline Content-ID (CID) MIME attachments to avoid broken logo links.
+The signature editor accepts formatted text and pasted PNG/JPEG images. A signature copied from Outlook keeps its line spacing and cell colours. One that was saved with gaps between the lines keeps them: paste it again to correct it. It also provides **Insert PNG/JPEG** for logos whose binary data is not included when copying an Outlook signature. Supported images are resized for safe local storage. HTML emails preserve rich formatting, and downloaded .eml files embed image bytes as inline Content-ID (CID) MIME attachments to avoid broken logo links.
 
 Settings (including images) are stored in browser localStorage and can be backed up as JSON. Test in the intended email client before sending: EML draft editability and HTML clipboard image rendering vary by email client.
 
