@@ -28,7 +28,7 @@ The BMC system is shared with teams this report does not cover (for example appl
 - **Use BMC suggestions** is an explicit, optional action: it proposes engineers based on their dominant EUC/System/Network **Assigned Group** during the latest 90 days present in the workbook. Nothing is selected automatically on import.
 - Every engineer you do not select stays **Review / Unassigned / out of scope** and is excluded from all three team totals. This is how other BMC teams are kept out of the report without naming them in code.
 - A blank Assigned Engineer is never auto-assigned from its Assigned Group; it stays out of scope.
-- Advanced aliases/spelling variations can still be edited and imported/exported as JSON or CSV.
+- Advanced aliases/spelling variations can still be edited and imported/exported as JSON or CSV. A CSV needs the columns `team` and `alias`, in any order; other columns are ignored.
 
 ### Out-of-scope transparency
 
@@ -180,6 +180,7 @@ The report canvas is the only DOM section captured. Buttons, filters, browser co
 - Filters clear with each new file, and the feedback numbers start at 0 each day.
 - Blank Assigned Engineer values remain unclassified.
 - Duplicate engineer aliases across teams block the report until resolved.
+- An imported settings file or engineer list is applied completely, or refused with a message that names the problem: a team, list or word the app does not know or cannot use. Lists that are not in the file stay as they are.
 - Unknown statuses become Other.
 - Service requests matching no category keyword become Other and are counted separately from Event/unknown tickets, which are Other by design.
 - Unrecognized Ticket ID prefixes are listed with their counts instead of being treated as INC or SRV.

@@ -4,7 +4,8 @@ import type { AppConfig, Team, TeamMapping, Ticket } from '../types'
 import { TEAMS } from '../types'
 import { inferTeamMappingFromTickets, normalizeText, validateTeamMapping } from '../lib/normalize'
 import { ListField } from '../components/ListField'
-import { readTeams, teamCount } from '../lib/configImport'
+import { readTeams } from '../lib/configImport'
+import { decodeCsv } from '../lib/csv'
 
 function downloadText(text: string, fileName: string, type: string) {
   const blob = new Blob([text], { type })
@@ -94,9 +95,11 @@ export function TeamMappingScreen({
 
   const importFile = async (file: File) => {
     try {
-      const next = readTeams(await file.text(), file.name)
-      const [now, incoming] = [teamCount(config.teams), teamCount(next)]
-      if (now && !window.confirm(`Replace the ${now} engineer name(s) selected now with the ${incoming} in ${file.name}?`)) return
+      const next = readTeams(decodeCsv(await file.arrayBuffer()), file.name, config.teams)
+      // A team that is not in the file keeps its own list.
+      const replaced = TEAMS.filter((team) => next[team] !== config.teams[team])
+      const [now, incoming] = [config.teams, next].map((teams) => replaced.reduce((sum, team) => sum + teams[team].length, 0))
+      if (now && !window.confirm(`Replace the ${now} engineer name(s) selected now for ${replaced.join(', ')} with the ${incoming} in ${file.name}?`)) return
       onConfig({ ...config, teams: next })
     } catch (error) {
       window.alert(`${file.name}: ${error instanceof Error ? error.message : 'the file could not be read, so nothing was changed.'}`)

@@ -12,7 +12,7 @@ import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet
 import { buildValidation, engineersWithoutTickets, hasActivityOn } from './lib/report'
 import { dateReading, normalizeRows, validateTeamMapping } from './lib/normalize'
 import { columnLabels, defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
-import { columnsPickedByHand, hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, rememberColumn, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
+import { hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, rememberColumn, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
 import { formatDateKey, formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
 import type { AppConfig, ColumnKey, ColumnMapping, FeedbackValues, Filters, ParsedWorkbook, RawRow } from './types'
 import type { AppTheme } from './lib/storage'
@@ -246,15 +246,14 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
 
   const importSettings = (settings: ImportedSettings) => {
     if (settings.config) setConfig(settings.config)
-    if (settings.columnMapping) {
+    if (settings.columnMapping && settings.columnChoices) {
       // The choices of the backup replace the present ones: importing it brings back what it was made with.
-      const choices = settings.columnChoices ?? columnsPickedByHand(settings.columnMapping)
       saveColumnMapping(settings.columnMapping)
-      saveColumnChoices(choices)
+      saveColumnChoices(settings.columnChoices)
       // The columns of the loaded file stay; only choices that exist in it apply (B11).
-      setColumnMapping(headers.length ? autoDetectColumns(headers, choices) : settings.columnMapping)
+      setColumnMapping(headers.length ? autoDetectColumns(headers, settings.columnChoices) : settings.columnMapping)
     }
-    if (settings.feedback) setFeedback(settings.feedback)
+    if (settings.feedback) setFeedback({ ...feedback, ...settings.feedback })
   }
 
   // Shown above the report wherever it can be read or exported. Without a report they say why, on the screen shown instead.
