@@ -428,7 +428,7 @@ function init(){
  const notAddress='Not an email address: ';
  for(const id of ['toInput','ccInput','bccInput'])$(id).addEventListener('input',()=>{if($('settingsStatus').textContent.startsWith(notAddress)&&!wrongBoxes().length)settingsNote();});
  /** answered: the question that was answered with OK; another window may have saved something else meanwhile. */
- const saveForm=async(answered='')=>{const wrong=wrongBoxes();if(wrong.length){text('settingsStatus',notAddress+wrong.map(([,name,list])=>`${name} "${list.join('", "')}"`).join(', ')+'. Correct it, then save.');$(wrong[0][0]).focus();return;}
+ const saveForm=async(answered='')=>{const wrong=wrongBoxes();if(wrong.length){text('settingsStatus',notAddress+wrong.map(([,name,[first,...more]])=>`${name} "${first.length>40?first.slice(0,40)+'…':first}"${more.length?` and ${more.length} more`:''}`).join(', ')+'. Correct it, then save.');$(wrong[0][0]).focus();return;}
   const question=recipientQuestion();if(question&&question!==answered){if(await askScope(question,'saved'))saveForm(question);return;}
   if(profileShown()!==profileStart)syncProfile();saveLocalSettings();};
  $('saveSettings').addEventListener('click',()=>saveForm());

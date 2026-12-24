@@ -206,7 +206,7 @@ job('F19 a mistyped address', async ({ page, L, focus, open, saved, onTop }) => 
   await L('#toInput').fill(Array.from({ length: 30 }, (_, i) => `Fictional Person With A Long Name ${i + 1} <person${i + 1}@example.com>`).join('; '));
   for (const size of [{ width: 390, height: 700 }, { width: 1366, height: 768 }]) {
     await page.setViewportSize(size); await L('#saveSettings').click();
-    ok([await note(), await onTop('saveSettings')], ['Not an email address: To "Fictional Person With A Long Name 1 <pers…" and 29 more. Correct it, then save.', true], `F19, ${size.width} px: a long list`);
+    ok([await note(), await onTop('saveSettings')], ['Not an email address: To "Fictional Person With A Long Name 1 <per…" and 29 more. Correct it, then save.', true], `F19, ${size.width} px: a long list`);
   }
   await L('#toInput').fill('one@example.com; two@example.com');
   await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
