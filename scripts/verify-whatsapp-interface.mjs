@@ -334,20 +334,21 @@ const faint = (page) => page.evaluate(() => {
   return [...found];
 });
 for (const theme of ['light', 'dark']) job(`text can be read, ${theme}`, ['app'], async ({ page, L, load, menu, choose }) => {
+  const tooFaint = async () => { await page.waitForFunction(() => !document.getAnimations().length); return faint(page); }; // colours fade when they change
   await page.evaluate((value) => localStorage.setItem('bmc-report:theme:v1', value), theme);
   await page.reload();
   await L('.app-content h2').first().waitFor();
-  ok([await page.evaluate(() => document.documentElement.dataset.theme), await faint(page)], [theme, []], 'Upload Data without a file');
+  ok([await page.evaluate(() => document.documentElement.dataset.theme), await tooFaint()], [theme, []], 'Upload Data without a file');
   await load(file('older.csv', csv(rows(12, '2026-12-19'))));
   await L('.review-pill').click();
   for (const screen of ['Dashboard', 'Ticket Data', 'Column Mapping', 'Engineer Selection', 'Rules', 'Configuration', 'Upload Data']) {
     await menu(screen);
     await page.evaluate(() => { for (const d of document.querySelectorAll('.app-content details')) d.open = true; });
-    ok(await faint(page), [], screen);
+    ok(await tooFaint(), [], screen);
   }
   await choose(file('damaged.xlsx', DAMAGED));
   await L('.app-content [role="alert"]').waitFor();
-  ok(await faint(page), [], 'Upload Data after a file that cannot be read');
+  ok(await tooFaint(), [], 'Upload Data after a file that cannot be read');
 });
 
 const only = process.argv[2] ?? '', chosen = jobs.filter(([name]) => name.includes(only));

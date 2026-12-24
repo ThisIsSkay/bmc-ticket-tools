@@ -21,7 +21,7 @@ export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfi
         <div className="grid grid-cols-3 gap-4">
           {statusOrder.map((status) => <div className="panel p-4" key={status}><label className="label" htmlFor={`rule-${status}`}>{status}</label><ListField commas id={`rule-${status}`} className="field h-28 font-mono text-xs" value={config.statuses[status]} onCommit={(value) => onConfig({ ...config, statuses: { ...config.statuses, [status]: value } })} /></div>)}
         </div>
-        <div className="mt-2 text-xs text-gray-500">One status per line, or separated by commas. Any source status not listed above becomes <strong>Other</strong> and counts as Pending. <strong>Closed</strong> and <strong>Resolved</strong> always count as Closed, and <strong>Cancelled</strong> or <strong>Canceled</strong> always as Cancelled, whatever the boxes say.</div>
+        <div className="mt-2 text-xs text-gray-600">One status per line, or separated by commas. Any source status not listed above becomes <strong>Other</strong> and counts as Pending. <strong>Closed</strong> and <strong>Resolved</strong> always count as Closed, and <strong>Cancelled</strong> or <strong>Canceled</strong> always as Cancelled, whatever the boxes say.</div>
       </section>
 
       <section>
@@ -29,7 +29,7 @@ export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfi
         <div className="grid grid-cols-2 gap-4">
           {categoryOrder.map((category) => <div className="panel p-4" key={category}><label className="label" htmlFor={`rule-${category}`}>{category}</label><ListField commas id={`rule-${category}`} className="field h-28 font-mono text-xs" value={config.categories[category]} onCommit={(value) => onConfig({ ...config, categories: { ...config.categories, [category]: value } })} /></div>)}
         </div>
-        <div className="mt-2 text-xs text-gray-500">The Ticket ID decides first: <strong>INC</strong> is always Incident, <strong>FSC</strong> is always Schedule, and <strong>EVT</strong> or an unknown prefix is Other. Only service requests (<strong>SRV</strong>) use these keywords: Onboarding first, then Offboarding, then Schedule, otherwise Other. A service request whose type is Forward Schedule or Preventive Maintenance is Schedule. The Incident box is not used.</div>
+        <div className="mt-2 text-xs text-gray-600">The Ticket ID decides first: <strong>INC</strong> is always Incident, <strong>FSC</strong> is always Schedule, and <strong>EVT</strong> or an unknown prefix is Other. Only service requests (<strong>SRV</strong>) use these keywords: Onboarding first, then Offboarding, then Schedule, otherwise Other. A service request whose type is Forward Schedule or Preventive Maintenance is Schedule. The Incident box is not used.</div>
       </section>
 
       {warnings.length > 0 ? (
