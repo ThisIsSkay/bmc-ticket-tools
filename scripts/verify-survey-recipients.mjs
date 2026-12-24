@@ -1,0 +1,226 @@
+// Browser check (independent review of 2026-12-24, batch 6): the Survey never loses a decision to a damaged
+// file, never lets a customer's address into To, says when somebody is left out, and opens nothing unseen.
+//   npm run build:gh-pages && npm run stage:pages
+//   NODE_PATH=<dir containing playwright> node scripts/verify-survey-recipients.mjs
+// The matching rules are in prototype/customer-survey/test/recipients.checks.mjs. Fictional data only.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { inParallel, openSite } from './lib/site.mjs';
+
+const XLSX = createRequire(import.meta.url)('xlsx');
+const NOW = '2026-11-10T18:00:00+08:00';
+const HEAD = ['Ticket ID', 'Customer Name', 'Status', 'Submit Date', 'Resolved Date', 'Assigned Group'];
+const ticket = (n, name, resolved = '2026-11-10') => [`INC-EXAMPLE-${n}`, name, 'Resolved', '2026-11-09', resolved, 'NCC_EUC'];
+const csv = (...rows) => rows.map((row) => row.join(',')).join('\n') + '\n';
+const xlsx = (sheets) => {
+  const book = XLSX.utils.book_new();
+  for (const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows, { cellDates: true }), name);
+  return Buffer.from(XLSX.write(book, { type: 'array', bookType: 'xlsx' }));
+};
+const SETTINGS = 'bmc-customer-survey:settings:v1';
+const saved = (more = {}) => ({ [SETTINGS]: { draft: { to: '', subject: 'Survey', link: 'https://forms.example.com/r/1', message: 'Please answer: {link}' }, groups: ['NCC_EUC'], dateOrder: 'auto', ...more } });
+
+const site = await openSite();
+let checks = 0;
+const same = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1; };
+const match = (text, pattern, message) => { assert.match(text, pattern, message); checks += 1; };
+
+let files = 0;
+/** One Survey page. Messages that would open Outlook or Gmail are recorded, not opened. */
+async function survey(profile, target) {
+  const tab = await profile.open('survey', target, { now: NOW });
+  const { page, L, F } = tab;
+  page.on('dialog', (d) => d.accept());
+  await F().evaluate(() => {
+    window.opened = [];
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (this.href.startsWith('mailto:')) window.opened.push(this.href); else click.call(this); };
+    window.open = (url) => { window.opened.push(url); return {}; };
+  });
+  const text = (id) => L(`#${id}`).innerText();
+  return {
+    ...tab, text,
+    load: async (kind, body, name = `list-${files += 1}.${typeof body === 'string' ? 'csv' : 'xlsx'}`) => {
+      await L(`#${kind}File`).setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
+      await F().waitForFunction(([id, start]) => document.getElementById(id).textContent.startsWith(start), [`${kind}Info`, name]);
+      return name;
+    },
+    find: async () => { await L('#match').click(); await L('#review').waitFor(); },
+    confirmAll: () => L('#confirmUnique').click(),
+    confirmed: () => L('#confirmed p').allInnerTexts(),
+    /** [status, selected person] of a ticket. */
+    row: (n) => L('#reviewRows tr').filter({ hasText: `INC-EXAMPLE-${n} ` }).evaluate((tr) => [tr.cells[1].childNodes[0].textContent, tr.querySelector('[data-choice]').selectedOptions[0].textContent]),
+    opened: () => F().evaluate(() => window.opened),
+    type: async (id, value) => { await L('#editDraft').click(); await L(`#${id}`).fill(value); await L('#draftDone').click(); },
+    /** Presses the .eml button: the text of the file, or '' when none was made. */
+    eml: async () => {
+      const file = page.waitForEvent('download', { timeout: 1500 }).catch(() => null);
+      await L('#downloadEml').click();
+      const download = await file;
+      if (await L('#draftDialog').evaluate((d) => d.open)) await L('#draftDone').click();
+      return download ? readFileSync(await download.path(), 'utf8') : '';
+    },
+  };
+}
+
+const jobs = [];
+const job = (name, targets, options, action) => { for (const target of targets) jobs.push([`${name} (${target})`, async () => {
+  const profile = await site.profile({ storage: saved(options.settings), viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'], ...options.browser });
+  const s = await survey(profile, target);
+  await action(s, { profile, target });
+  same(s.errors, [], 'no page errors');
+  await profile.close();
+}]); };
+const BOTH = ['standalone', 'app'];
+const CONTACTS = csv(['Name', 'Email'], ['Alex Example', 'alex@example.com'], ['Jamie Example', 'jamie@example.com']);
+const EXPORT = csv(HEAD, ticket(1, 'Alex Example'), ticket(2, 'Jamie Example'), ticket(3, 'Nobody Known'));
+
+job('a file that cannot be used changes nothing', BOTH, {}, async (s) => {
+  const tickets = await s.load('ticket', EXPORT), contacts = await s.load('directory', CONTACTS);
+  await s.find(); await s.confirmAll();
+  const before = await s.confirmed();
+  same(before.length, 2, 'two people confirmed');
+  const locked = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, ...Array(600).fill(0)]);
+  for (const [kind, name, body, reason] of [
+    ['ticket', 'words.xlsx', 'The export follows later', /save an unencrypted Excel Workbook/], ['ticket', 'error.xlsx', '{"error":"session expired"}', /save an unencrypted Excel Workbook/],
+    ['ticket', 'empty.xlsx', '', /is empty/], ['ticket', 'report.xlsx', '%PDF-1.7 fictional', /save an unencrypted Excel Workbook/], ['ticket', 'locked.xlsx', locked, /save an unencrypted Excel Workbook/],
+    ['ticket', 'empty.csv', '', /is empty/], ['ticket', 'words.csv', 'The export follows later', /No table was found/], ['ticket', 'blank.xlsx', xlsx({ Sheet1: [['']] }), /No table was found/],
+    ['directory', 'empty.csv', '', /is empty/], ['directory', 'words.csv', 'The list follows later', /No email address was found/],
+  ]) {
+    await s.load(kind, body, name);
+    const info = await s.text(`${kind}Info`);
+    match(info, reason, `${kind} ${name}: the reason`); match(info, new RegExp(`Still using ${kind === 'ticket' ? tickets : contacts}`), `${kind} ${name}: what is still used`);
+    same(await s.confirmed(), before, `${kind} ${name}: every decision stays`);
+  }
+});
+
+job('To holds nobody from the contact list, whatever column or sheet', BOTH, {}, async (s) => {
+  await s.load('ticket', EXPORT);
+  await s.load('directory', xlsx({
+    Team: [['Name', 'Email', 'E-mail 2 Address'], ['Alex Example', 'alex@example.com', 'alex.private@example.com'], ['Jamie Example', 'jamie@example.com', '']],
+    Others: [['Name', 'Email'], ['Sam Example', 'sam@example.com'], ['Alex Example', 'alex@example.com']],
+  }));
+  match(await s.text('directoryInfo'), /sheet “Team”.*1 address is only on another sheet/, 'people on another sheet are not left out without a word');
+  await s.find(); await s.confirmAll();
+  for (const to of ['alex.private@example.com', 'sam@example.com', "'jamie@example.com"]) {
+    await s.type('draftTo', to);
+    same(await s.eml(), '', `${to}: no draft`);
+    match(await s.text('draftStatus'), /customer address/, `${to}: the reason`);
+  }
+  await s.type('draftTo', 'servicedesk@example.com');
+  match(await s.eml(), /^To: servicedesk@example\.com\r\nBcc: alex@example\.com,\r\n jamie@example\.com\r\n/m, 'the team mailbox is allowed');
+  await s.load('directory', xlsx({ All: [['Name', 'Email'], ['Alex Example', 'alex@example.com'], ['Sam Example', 'sam@example.com']], Old: [['Name', 'Email'], ['Sam Example', 'SAM@example.com']] }));
+  same(/another sheet/.test(await s.text('directoryInfo')), false, 'nothing to say when the sheet in use has everybody');
+});
+
+job('nothing opens before the question was seen', BOTH, { browser: { viewport: { width: 390, height: 844 } } }, async (s) => {
+  await s.load('ticket', EXPORT); await s.load('directory', CONTACTS);
+  await s.find(); await s.confirmAll();
+  const asking = () => s.L('#sendDialog').evaluate((d) => d.open);
+  for (const button of ['#openOutlook', '#openGmail']) {
+    await s.L(button).focus();
+    for (let i = 0; i < 4; i += 1) await s.page.keyboard.down('Enter'); // held: the browser repeats the key
+    await s.page.keyboard.up('Enter');
+    same([await asking(), await s.opened()], [true, []], `${button}: a held Enter only asks`);
+    await s.page.keyboard.press('Enter');
+    same([await asking(), await s.opened()], [false, []], `${button}: a second Enter cancels, because Cancel has the focus`);
+    await s.L(button).click();
+    await s.L('#sendConfirm').evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })));
+    same([await asking(), await s.opened()], [true, []], `${button}: the second half of a double-click does not answer`);
+    await s.L('#sendCancel').click();
+  }
+  await s.L('#openOutlook').click(); await s.L('#sendConfirm').click();
+  match((await s.opened())[0], /^mailto:\?bcc=alex%40example\.com;jamie%40example\.com&/, 'a real click opens the message');
+});
+
+job('the search finds what the matcher would find, and says when there is more', ['standalone'], {}, async (s) => {
+  const many = Array.from({ length: 36 }, (_, i) => [`Tan Example${String.fromCharCode(97 + (i % 26))}${i}`, `tan${i}@example.com`]);
+  await s.load('ticket', EXPORT);
+  await s.load('directory', csv(['Name', 'Email'], ...many, ['Tan Wei-Ming', 'wm@example.com'], ['José Example-Ñuñez', 'jose@example.com'], ['Pat O’Example', 'pat@example.com']));
+  await s.find();
+  const row = s.L('#reviewRows tr').filter({ hasText: 'INC-EXAMPLE-3 ' });
+  const search = async (query) => { await row.locator('[data-search]').fill(query); return [(await row.locator('[data-choice] option').count()) - 1, await row.locator('[data-more]').innerText()]; };
+  same(await search('tan'), [20, '20 of 37 people shown. Type more of the name.'], 'more than the list can show');
+  for (const [query, name] of [['wei ming', 'Tan Wei-Ming'], ['tan weiming', 'Tan Wei-Ming'], ['wei-ming tan', 'Tan Wei-Ming'], ['jose', 'José Example-Ñuñez'], ["o'example", 'Pat O’Example'], ['wm@example', 'Tan Wei-Ming']]) {
+    same(await search(query), [1, ''], query);
+    match(await row.locator('[data-choice]').innerText(), new RegExp(name), query);
+  }
+  same(await search('zzz'), [0, 'Nobody found.'], 'nobody');
+});
+
+const DAY_FIRST = csv(HEAD, ['INC-EXAMPLE-1', 'Alex Example', 'Resolved', '28/09/2026', '12/10/2026', 'NCC_EUC'], ['INC-EXAMPLE-2', 'Jamie Example', 'Resolved', '30/10/2026', '10/11/2026', 'NCC_EUC'], ['INC-EXAMPLE-3', 'Chris Example', 'Closed', '01/11/2026', '31/10/2026', 'NCC_EUC']);
+for (const dateOrder of ['mdy', 'auto']) job(`other dates of the file prove the order (remembered: ${dateOrder})`, ['standalone'], { settings: { dateOrder } }, async (s) => {
+  await s.load('ticket', DAY_FIRST);
+  same([await s.L('#scopeDay').inputValue(), await s.L('#dateOrderRow').isVisible(), await s.text('scopeProblem')], ['2026-11-10', false, ''], 'the latest day is 10 November, and nothing is asked');
+});
+job('real Excel dates prove nothing about text dates', ['standalone'], {}, async (s) => {
+  const date = (text) => new Date(`${text}T00:00:00`);
+  await s.load('ticket', xlsx({ Tickets: [HEAD, ['INC-EXAMPLE-1', 'Alex Example', 'Resolved', date('2026-09-28'), '12/10/2026', 'NCC_EUC']] }));
+  match(await s.text('scopeProblem'), /could be day-first or month-first/, 'the way Excel shows a date is not proof');
+});
+
+job('copied addresses suit Outlook, up to its limit', ['standalone'], {}, async (s) => {
+  const people = Array.from({ length: 501 }, (_, i) => `Person ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26) % 26)}x${'abcdefghij'[i % 10]}${i} Example`);
+  await s.load('directory', csv(['Name', 'Email'], ...people.map((name, i) => [name, `p${i}@example.com`])));
+  const copy = async (count) => {
+    await s.load('ticket', csv(HEAD, ...people.slice(0, count).map((name, i) => ticket(i, name)), ticket('x', 'Nobody Known')));
+    await s.find(); await s.confirmAll();
+    await s.F().evaluate(() => navigator.clipboard.writeText('before'));
+    await s.L('#copyBcc').click();
+    await s.L('#draftStatus:not(:empty)').waitFor();
+    return [await s.F().evaluate(() => navigator.clipboard.readText()), await s.text('draftStatus')];
+  };
+  const [list, note] = await copy(60);
+  same(list, people.slice(0, 60).map((_, i) => `p${i}@example.com`).join('; '), 'semicolons between the addresses');
+  match(note, /^60 BCC addresses copied\..* 1 ticket is still undecided and not included\./, 'the note names who is not included');
+  const [untouched, refused] = await copy(501);
+  same(untouched, 'before', 'over 500: nothing is copied'); match(refused, /501 recipients is over 500/, 'and why');
+});
+
+job('lists in other shapes keep everybody', ['standalone'], {}, async (s) => {
+  const people = [['Alex Example', 'alex@example.com'], ['Jamie Example', 'jamie@example.com']];
+  await s.load('ticket', EXPORT);
+  for (const [shape, body] of [['no headings', csv(...people)], ['one column with name and address', csv(...people.map(([name, address]) => [`${name} <${address}>`]))], ['a table that starts in column C', xlsx({ List: [[], ['', '', 'Name', 'Email'], ...people.map((p) => ['', '', ...p])] })]]) {
+    await s.load('directory', body); await s.find();
+    same([await s.row(1), await s.row(2)], people.map(([name, address]) => ['Unique proposal', `${name} — ${address}`]), shape);
+  }
+  await s.load('ticket', xlsx({ Tickets: [[], ['', ...HEAD], ['', ...ticket(1, 'Alex Example', new Date('2026-11-10T09:00:00'))]] }));
+  same(await s.L('#scopeDay').inputValue(), '2026-11-10', 'an export that starts in column B: its real dates');
+  await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — alex@example.com'], 'and its tickets');
+  await s.load('ticket', csv(['Requester', ...HEAD], ['Robin Helpdesk', ...ticket(1, 'Alex Example')]));
+  same(await s.L('#ticket-name').inputValue(), 'Customer Name', 'the customer, not the helpdesk colleague who raised the ticket');
+});
+
+job('the draft text goes out complete, or the page says why not', ['standalone'], {}, async (s) => {
+  await s.load('ticket', EXPORT); await s.load('directory', CONTACTS);
+  await s.find(); await s.confirmAll();
+  await s.type('draftMessage', 'Dear {name}, please answer: {link}');
+  same([await s.L('#draftBadge').textContent(), await s.eml()], ['Check', ''], 'a placeholder nobody fills in');
+  match(await s.text('draftStatus'), /contains \{name\}/, 'is named');
+  await s.L('#downloadEml').click();
+  same(await s.F().evaluate(() => document.activeElement.id), 'draftMessage', 'and the page goes to the field'); await s.L('#draftDone').click();
+  const long = `${'Notice. '.repeat(700)}{link} END OF MESSAGE`;
+  await s.type('draftMessage', long);
+  await s.reload();
+  same(await s.L('#draftMessage').inputValue(), long, 'a message of 5,600 characters is complete after a reload');
+  await s.L('#draftSubject').evaluate((field) => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; field.value = 'New subject'; field.dispatchEvent(new Event('input', { bubbles: true })); });
+  await s.L('#editDraft').click();
+  match(await s.text('draftDialogStatus'), /could not be saved in this browser/, 'when saving fails, the page says so');
+});
+
+job('two windows keep each other’s work', ['standalone'], { settings: { groups: [] } }, async (s, { profile, target }) => {
+  const other = await survey(profile, target), file = csv(HEAD, ticket(1, 'Alex Example'), [...ticket(2, 'Jamie Example').slice(0, 5), 'EUC']);
+  for (const page of [s, other]) await page.load('ticket', file);
+  await s.L('[data-group="EUC"]').check(); await other.L('[data-group="NCC_EUC"]').check();
+  same(await s.F().evaluate((key) => JSON.parse(localStorage.getItem(key)).groups.sort(), SETTINGS), ['EUC', 'NCC_EUC'], 'both ticks are saved');
+  const long = `${'Notice. '.repeat(700)}{link} END`;
+  await s.type('draftMessage', long);
+  await other.L('[data-group="EUC"]').check();
+  await other.type('draftSubject', 'Other subject');
+  await s.F().waitForFunction(() => document.getElementById('draftSubject').value === 'Other subject');
+  same(await s.L('#draftMessage').inputValue(), long, 'the long message stays complete in the first window');
+});
+
+try { await inParallel(jobs, 4); } finally { await site.close(); }
+console.log(`PASS: ${checks} Survey recipient checks (standalone page and in the app)`);
