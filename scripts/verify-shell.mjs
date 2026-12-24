@@ -111,5 +111,26 @@ job('two uploads in the same moment', {}, async ({ open }) => {
   same(await page.locator('.shared-file-name').innerText(), 'second.xlsx', 'the newer one is in every tab');
 });
 
+job('the first screen', {}, async ({ profile, open }) => {
+  const files = [];
+  profile.context.on('response', async (response) => { if (/\/assets\/.*\.js$/.test(response.url())) files.push(response.text()); });
+  await open('survey');
+  same((await Promise.all(files)).map((text) => text.includes('SheetJS')), [false], 'loads one program file, without the Excel library, which only WhatsApp needs');
+});
+
+job('the colour theme, two windows', {}, async ({ profile, open }) => {
+  const saved = (page) => page.evaluate(() => localStorage.getItem('bmc-report:theme:v1'));
+  const shown = (page) => page.evaluate(() => document.documentElement.dataset.theme);
+  const first = await open('survey'), second = await open('survey'), alone = await profile.open('whatsapp', 'standalone', { now: NOW });
+  same(await saved(first.page), null, 'opening a page saves nothing');
+  await first.page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  same([await shown(first.page), await saved(first.page)], ['dark', 'dark'], 'a choice is shown and saved');
+  await tab(second.page, 'WhatsApp Report'); await second.page.locator('.app-sidebar').waitFor();
+  await alone.page.reload(); await alone.page.locator('.app-sidebar').waitFor();
+  same([await saved(first.page), await shown(alone.page)], ['dark', 'dark'], 'another window that only opens a tab leaves it as it is');
+  await alone.page.getByRole('button', { name: 'Switch to light theme' }).click();
+  same([await shown(alone.page), await saved(alone.page)], ['light', 'light'], 'the WhatsApp page of its own saves its choice too');
+});
+
 try { await inParallel(jobs, 4); } finally { await site.close(); }
 console.log(`PASS: ${checks} checks of the bar and the frame around the tools`);
