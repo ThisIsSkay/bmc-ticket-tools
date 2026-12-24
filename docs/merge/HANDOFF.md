@@ -31,6 +31,22 @@ to 5 below are still open too.
   quotation mark, or more values than headings.
 - Outlook gets the copied Bcc list with semicolons, Gmail with commas.
 - An imported settings file with an unknown or damaged value is refused as a whole.
+- WhatsApp: a column chosen in the published version although the app had found another one (Closed Date
+  instead of Resolved Date) must be chosen once more. Such old choices replaced the right column of other
+  files. The owner's exports have one column for each, so nothing changes for them.
+
+**Release review, round 1** (a reviewer who had seen none of this, on commit 646024a): CONDITIONAL GO. The
+serious fault above is corrected; 3,000 random files, 3,000 outstanding reports and 21,499 name matches gave no
+wrong figure and no wrong person. Its findings:
+
+| | Finding | Result |
+|---|---|---|
+| 1 | Two Survey windows: the draft written in one replaced the draft of the other, so customers of one survey could get the texts of another. The fault that batch 8 had corrected in Email only | Corrected, with a check for two customers |
+| 2 | Two Email windows: correcting only the greeting took over the recipients that the other window had saved | Save settings asks first and names both |
+| 3 | WhatsApp: an old column choice is gone after the update and nobody is told | Above, under "on purpose" |
+| 4 | Survey: Find matches deleted every decision without asking | Asks, as Clear all data does |
+| 5 | Email and Survey did not say that the tickets come from a hidden sheet, or that another sheet has some too | Both say so, as WhatsApp |
+| 6 | Survey: a group tick that could not be saved was not mentioned | Mentioned |
 
 **The audit's small points that nobody had verified (2026-12-23), now all checked:**
 
