@@ -25,6 +25,15 @@ test('words that are only joined or split stay the same name',()=>{
  for(const [asked,listed] of [['Tan Weiming','Tan Wei Ming'],['Tan Wei Ming','Tan Weiming'],['TanWeiMing','Tan Wei Ming'],['Mei Ling Example','Meiling Example'],['De La Cruz Ana','Delacruz Ana']])assert.equal(status(asked,oneColumn(listed)),'Unique proposal',`${asked} / ${listed}`);
  assert.equal(status('Tan Wei Ming',directory([{E:'tan.weiming@example.com'}],{email:'E'}).entries),'Unique proposal');
 });
+test('a name without its middle part is listed for a check, in every layout of the contact list',()=>{
+ for(const [asked,[first,middle,last]] of [['Muhammad Ismail',['Muhammad','Hafiz Bin','Ismail']],['Nur Rahman',['Nur','Aisyah Binte','Rahman']],['Tan Ming',['Tan','Jia','Ming']],['John Tan',['John','Wei','Tan']]]){
+  for(const [layout,entries] of [['name parts',parts([first,middle,last])],['Name column',oneColumn(`${first} ${middle} ${last}`)]]){
+   const m=matchRequester({name:asked},entries);
+   assert.equal(m.status,'Suggestion',`${asked}, ${layout}`);assert.equal(m.candidates[0].reason,'Partial name; additional name parts differ');
+  }
+  assert.equal(status(asked,parts([first,middle,last,asked])),'Unique proposal','the short name stands in the Name column, so it is this person');
+ }
+});
 test('a dash or dot is not a name',()=>{
  assert.equal(status('-',parts(['-','','-','Alex Example'])),'Missing requester','a ticket without a customer name selects nobody');
  assert.equal(status('...',oneColumn('---')),'Missing requester');
