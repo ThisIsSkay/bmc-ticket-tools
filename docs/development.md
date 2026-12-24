@@ -1,10 +1,10 @@
 # Development
 
-How to build, test and deploy [BMC Ticket Tools](../README.md). Work in progress, decisions and the golden baseline are in [docs/merge/](merge/); start with [HANDOFF.md](merge/HANDOFF.md). These sections moved here from the README (December 2026).
+How to build, test and deploy [BMC Ticket Tools](../README.md). Decisions, repeated mistakes and open findings are in the [engineering record](engineering-record.md); how we work is in [AGENTS.md](../AGENTS.md); work in progress and the golden baseline are in [docs/merge/](merge/).
 
 ## Development
 
-Requirements: Node.js 20+.
+Requirements: Node.js 22, as on GitHub.
 
 ```bash
 npm ci
@@ -20,8 +20,25 @@ For a full local preview of every page, including the email and survey pages ins
 ```bash
 npm run build:gh-pages && npm run stage:pages
 npx vite preview --mode github-pages      # then open /bmc-ticket-tools/
-NODE_PATH=<dir containing playwright> npm run verify           # every browser check, about 1 minute
-NODE_PATH=<dir containing playwright> npm run verify:unified   # only the app's 18 checks
+```
+
+### Complete suite
+
+```bash
+export NODE_PATH=<dir containing playwright>
+npm run check                             # everything that guards a release, on the code as it is now (about 1 minute)
+npm run verify                            # only the browser checks, on the last build
+npm run verify:slow                       # the same as on a slow office laptop (about 3 minutes)
+```
+
+`npm run check` names the revision it checked and ends with ALL PASSED only when every part ran completely. A skipped test, fewer tests than before (`atLeast` in `scripts/check-all.mjs`) and a machine that cannot give a verdict are named and count as not passed. The WhatsApp images are compared in the browser they were recorded with; the check finds it among Playwright's installed browsers, or uses `CHROMIUM_PATH`.
+
+### Real data stays out
+
+`scripts/check-privacy.mjs` refuses email addresses outside `example.com`, `.net` and `.org`, ticket numbers that do not look made up, NRIC and phone numbers, and any new spreadsheet, document or picture. It runs before every push (`npm ci` turns on `scripts/hooks`) and as the first step on GitHub. On a machine that has real exports, let it compare with them too. It prints file and line, never the value:
+
+```bash
+git config privacy.exports <folder outside the project>
 ```
 
 `package-lock.json` is committed so that CI and local installs are reproducible; use `npm ci` rather than `npm install` unless you are intentionally changing dependencies.
@@ -59,7 +76,7 @@ A workflow is included at `.github/workflows/deploy.yml`.
 2. In **Settings → Pages**, choose **GitHub Actions** as the source.
 3. Push to `main` or run the deployment workflow manually.
 
-The workflow tests everything (including the golden check), builds the app and the original WhatsApp page with Vite, then copies the email and survey pages into `dist/legacy/` with `scripts/stage-pages.mjs`. Everything is published from this one branch.
+A push to `integration/unified-app` runs the same checks and publishes nothing. On `main` the workflow tests everything (including the golden check), builds the app and the original WhatsApp page with Vite, then copies the email and survey pages into `dist/legacy/` with `scripts/stage-pages.mjs`. Everything is published from this one branch.
 
 Manual build:
 
@@ -114,10 +131,13 @@ prototype/
   daily-email/                  Email reports (daily, outstanding, monthly): /legacy/daily-email/ and the Email tab
   customer-survey/              Customer survey matching: /legacy/customer-survey/ and the Survey tab
 scripts/
+  check-all.mjs                 The complete suite (npm run check)
+  check-privacy.mjs             No real data in files or commit messages; hooks/ runs it before a push
   golden/                       Golden output checks (docs/merge/BASELINE.md)
   stage-pages.mjs               Copies the prototype pages into dist/legacy/
   site-base.mjs                 The site's path: /<repository name>/
   verify-*.mjs                  Browser checks; verify-all.mjs runs them all, and publishing waits for it
+  test/                         Tests of the checks themselves (part of npm test)
   guide/                        Guide screenshots (paused; made-up data only)
 docs/merge/                     Unified app plan, handoff and baseline
 docs/whatsapp-report.md         How the WhatsApp report counts tickets

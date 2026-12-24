@@ -39,7 +39,7 @@ Only these separate pages are legacy. The app's tabs run the same code: the What
 
 ## For developers
 
-Requirements: Node.js 20+.
+Requirements: Node.js 22, as on GitHub.
 
 ```bash
 npm ci
@@ -50,4 +50,5 @@ npm run dev        # http://localhost:5173/ (the app) and /legacy/whatsapp/ (old
 - Builds, browser checks, deployment and project structure: [docs/development.md](docs/development.md)
 - How the WhatsApp report counts tickets (rules, column mapping, classification, export): [docs/whatsapp-report.md](docs/whatsapp-report.md)
 - How the project got here, from the first commit to today: [TIMELINE.md](TIMELINE.md)
-- Work in progress, decisions and the golden baseline: [docs/merge/](docs/merge/), starting with [HANDOFF.md](docs/merge/HANDOFF.md)
+- Owner decisions, repeated mistakes, known limits and open findings: [docs/engineering-record.md](docs/engineering-record.md)
+- Work in progress and the golden baseline: [docs/merge/](docs/merge/), starting with [HANDOFF.md](docs/merge/HANDOFF.md)
