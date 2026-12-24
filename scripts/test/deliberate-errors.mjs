@@ -26,6 +26,7 @@ breaks('S14', 'browser:survey-recipients', 'Confirm all does not bring back an e
 breaks('S15', 'browser:delivery', 'a double-click confirms one ticket', APP, 'if(!action||event.detail>1)return;', 'if(!action)return;');
 breaks('S16', 'browser:survey-recipients', 'every ticket is on one of the pages', APP, 'visible.slice(page*30,page*30+30)', 'visible.slice(page*30,page*30+29)');
 breaks('S17', 'browser:survey-recipients', 'Next shows the following tickets', APP, "$('next').onclick=()=>{page++;render();};");
+breaks('S55', 'browser:survey-phone', 'example texts can be read in the dark theme', 'src/unified/embed-theme.css', '.hint, html.bmc-embedded-survey ::placeholder {', '.hint {');
 // ---- Customer Survey: the draft ----
 breaks('S20', 'survey', 'customers are in Bcc only (.eml)', DRAFT, "...addressHeader('Bcc', recipients),", "...addressHeader('Cc', recipients),");
 breaks('S21', 'survey', 'customers are in Bcc only (Gmail)', DRAFT, "'&bcc=' + enc(recipients.join(','))", "'&cc=' + enc(recipients.join(','))");
@@ -173,6 +174,10 @@ breaks('E30', 'browser:email-scope', 'The preview names the recipients (Cc)', EM
 breaks('E58', 'browser:email-windows', 'recipients that another window saved are used only after a question', EMAIL, "if(await askScope(question,'saved'))saveForm(question);else showInBox(structuredClone(state.settings));return;", '');
 breaks('E61', 'browser:email-windows', "Cancel in that question puts this report's own settings back", EMAIL, "else showInBox(structuredClone(state.settings));return;}", 'return;}');
 breaks('E59', 'browser:email-interface', 'Email settings: selecting text to beyond the edge does not close the window', EMAIL, 'if(onLayer(e)&&outside)closeSettings();', 'if(onLayer(e))closeSettings();');
+breaks('E65', 'browser:email-interface', 'Email: files can be chosen with the keyboard', 'prototype/daily-email/style.css', '.file-box{position:absolute;', '.file-box{display:none;position:absolute;');
+breaks('E66', 'browser:email-interface', 'Email: small text can be read (4.5 to 1)', 'prototype/daily-email/style.css', '--muted:#5c6a7d;', '--muted:#677588;');
+breaks('E67', 'browser:email-interface', 'Email: the page fits a tablet', 'prototype/daily-email/style.css', '.two-cols>*{min-width:0}');
+breaks('E68', 'browser:email-interface', 'Email in the app: small text can be read in the light theme', 'src/unified/embed-theme.css', 'html.bmc-embedded-email:not([data-theme="dark"]) { --app-ink-soft: var(--app-secondary-text); }');
 breaks('E63', 'browser:email-interface', 'Email: an emptied report date keeps the last report', EMAIL, "reportDate:$('dateInput').value||state.date,", "reportDate:$('dateInput').value,");
 breaks('E64', 'browser:email-interface', 'Email: a message stays as long as it takes to read it', EMAIL, 'Math.max(ms,msg.split(/\\s+/).length/3*1000)', 'ms');
 breaks('E31', 'browser:delivery', 'a recipient list too long for the Outlook link is said', EMAIL, `toast((m.recipientsInUrl?'Report copied. A new`, `toast((true?'Report copied. A new`);

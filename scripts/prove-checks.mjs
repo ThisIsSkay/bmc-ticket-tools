@@ -68,7 +68,9 @@ try {
     const path = join(copy, error.file), text = readFileSync(path, 'utf8'), title = `${error.id} ${error.rule} (${error.file}, ${error.check})`;
     if (text.split(error.find).length !== 2) return tell('OUTDATED', `${title}: the text to replace is there ${text.split(error.find).length - 1} times`);
     const broken = text.replace(error.find, () => error.replace);
-    try { await transformWithOxc(broken, path); } catch (problem) { return tell('OUTDATED', `${title}: the error is not valid code`, problem.message); }
+    // A style sheet with an open bracket would lose every rule after it, and any check would notice that.
+    if (path.endsWith('.css')) { if (broken.split('{').length !== broken.split('}').length) return tell('OUTDATED', `${title}: the brackets do not match`); }
+    else try { await transformWithOxc(broken, path); } catch (problem) { return tell('OUTDATED', `${title}: the error is not valid code`, problem.message); }
     writeFileSync(path, broken);
     try {
       const result = await check(copy, error.check);
