@@ -60,7 +60,7 @@ job('WhatsApp never arrives', { clock: true }, async ({ profile, open }) => {
 job('WhatsApp fails and is tried again', {}, async ({ profile, open }) => {
   let broken = true;
   await profile.context.route('**/assets/App-*.js', (route) => (broken ? route.abort() : route.continue()));
-  const { page, L } = await open('survey');
+  const { page, L, errors } = await open('survey');
   await L('#ticketSample').click(); await L('#directorySample').click();
   await L('[data-group="NCC_EUC"]').check(); await L('#match').click();
   await L('#reviewRows [data-action="confirm"]').first().click();
@@ -69,8 +69,9 @@ job('WhatsApp fails and is tried again', {}, async ({ profile, open }) => {
   await page.locator('.tool-error').waitFor();
   match(await page.locator('.tool-error').innerText(), /Reloading the page .* the files and decisions in every section are then gone/, 'the text says what a reload costs');
   broken = false;
+  const failed = []; page.on('requestfailed', (r) => failed.push(`${r.url().split('/').pop()} ${r.failure()?.errorText}`));
   await page.getByRole('button', { name: 'Try again' }).click();
-  await page.locator('.app-sidebar').waitFor();
+  await page.locator('.app-sidebar').waitFor().catch(async (error) => { throw new Error(`${error.message}\nThe page shows: ${(await pane(page, 'WhatsApp Report').innerText()).replace(/\n+/g, ' | ')}\nFailed requests: ${failed.join(', ') || 'none'}; page errors: ${errors.join(', ') || 'none'}`); });
   await tab(page, 'Customer Survey');
   same(await L('#confirmed').innerText(), confirmed, 'WhatsApp works again and the Survey kept its decision');
 });
@@ -88,7 +89,7 @@ job('the time limit counts from the first visit', { clock: true }, async ({ prof
   void open;
 });
 
-for (const width of [390, 834, 1101, 1181, 1280, 1366, 1920]) job(`the reason for a "!" can be read at ${width} px`, { viewport: { width, height: 900 } }, async ({ open }) => {
+for (const width of [390, 834, 1101, 1181, 1280, 1281, 1366, 1920]) job(`the reason for a "!" can be read at ${width} px`, { viewport: { width, height: 900 } }, async ({ open }) => {
   const { page } = await open('whatsapp');
   await share(page, 'AsiaPac All Tickets Report - Dynamic Preview.xlsx', xlsx({ Small: tickets(1), Tickets: tickets(20) }));
   await settled(page, '✓✓✓');
@@ -101,6 +102,8 @@ for (const width of [390, 834, 1101, 1181, 1280, 1366, 1920]) job(`the reason fo
   match(await reason(page), /^Check Survey: 1 row read, 20 in another tab\. Check the worksheet\.$/, 'the reason');
   const fits = await page.evaluate(() => { const whole = (e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight; const bar = document.querySelector('.tool-bar'), box = document.querySelector('.shared-file-button').getBoundingClientRect(), edge = bar.getBoundingClientRect(); const oneLine = [...document.querySelectorAll('.tool-tab')].every((tab) => [...tab.querySelectorAll('span')].every((e) => e.offsetHeight < 30)); return { reason: whole(document.querySelector('.shared-file-status')), tabNames: oneLine, insideBar: box.top >= edge.top && box.bottom <= edge.bottom, sideways: document.documentElement.scrollWidth > innerWidth }; });
   same(fits, { reason: true, tabNames: true, insideBar: true, sideways: false }, 'nothing of it is cut off');
+  // Every computer has other fonts. 10 per cent wider letters must fit too.
+  same(await page.evaluate(() => { const reason = document.querySelector('.shared-file-status'); document.querySelector('.tool-bar').style.letterSpacing = '0.55px'; return reason.scrollHeight <= reason.clientHeight; }), true, 'nor with a wider font');
 });
 
 job('two uploads in the same moment', {}, async ({ open }) => {

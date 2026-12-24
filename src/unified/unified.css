@@ -69,7 +69,11 @@ html[data-theme="dark"] .tool-tab-badge-warn { background: #3a2c12; color: #f4d5
 .tool-tab-badge-busy { background: var(--app-nav-hover); color: var(--app-secondary-text); }
 .tool-tab-active .tool-tab-badge-ok { background: var(--sage-100); }
 @media (max-width: 1440px) { .tool-privacy { display: none; } }
-@media (max-width: 1300px) { .tool-brand { min-width: 0; } }
+@media (max-width: 1300px) {
+  .tool-brand { min-width: 0; }
+  /* The reason for a "!" gets the room of the app's name; other computers have wider fonts. */
+  .tool-bar:has(.shared-file-warn) .tool-brand > .min-w-0 { display: none; }
+}
 
 /* The native WhatsApp section sits below the tool bar. */
 .unified-app .app-shell { min-height: calc(100vh - var(--tool-bar-h)); }
