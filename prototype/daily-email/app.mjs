@@ -178,9 +178,7 @@ function saveLogo(logo){const done=saveBox({...box,...logo},logo);if(!done)updat
 function showModal(){otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();$('modal').hidden=false;}
 // B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
 function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
-/** sig: the file's fingerprint. Throws when the file cannot be used, before anything is replaced (F18). */
-function importRows(headers,rows,filename,meta,sig=''){const problem=fileProblem(headers,rows);if(problem)throw Error(problem);
- state.importError='';state.fileSig=sig;state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);
+function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);
  const missingOptional=['assigned','group','description','kind','contract'].filter(k=>!state.mapping[k]);
  const warnings=[];
  if(missingOptional.length)warnings.push('Optional column(s) not found: '+missingOptional.join(', '));
@@ -208,7 +206,9 @@ async function importFile(file){if(!file)return;const seq=++importSeq;setReading
  else if(/\.xlsx$/i.test(name)){const buffer=await file.arrayBuffer();if(seq!==importSeq)return;book=parseXlsx(buffer);book=await book;if(seq!==importSeq)return;}
  else throw new Error('Choose an .xlsx or .csv file.');
  const sig=await contentSig(file);if(seq!==importSeq)return;
- importRows(book.headers,book.rows,name,`${book.rows.length.toLocaleString()} rows · worksheet: ${book.name}`,sig);
+ const problem=fileProblem(book.headers,book.rows);if(problem)throw new Error(problem); // F18: before anything is replaced
+ state.importError='';state.fileSig=sig;
+ importRows(book.headers,book.rows,name,`${book.rows.length.toLocaleString()} rows · worksheet: ${book.name}`);
  }catch(error){if(seq!==importSeq)return;
   // CX-4 (2026-12-15): a rejected file never silently hands over to the previous one. The last good
   // report stays (as in the Survey) and a warning that stays on screen says which file it uses.
@@ -318,7 +318,7 @@ async function writeReport(){if(!state.report)throw Error('Load a report first.'
  throw Error('Clipboard unavailable. Download HTML instead.');}
 async function copyEmail(){try{if(!await confirmScope())return;toast(await writeReport()==='plain'?'Formatted clipboard unsupported: copied plain text.':'Formatted email copied.');}catch(err){toast(err.message||'Copy failed. Use Download HTML.',12000);}}
 async function loadDemo(){const seq=++importSeq;setReading('fictional-tickets.csv');try{const res=await fetch('./samples/fictional-tickets.csv');if(seq!==importSeq)return;if(!res.ok)throw Error('Demo file unavailable');const text=await res.text();if(seq!==importSeq)return; // CX-17: a newer file chosen meanwhile wins
- const csv=parseCsv(text);importRows(csv.headers,csv.rows,'fictional-tickets.csv','Fictional sample only · contains no customer data');
+ state.importError='';state.fileSig='';const csv=parseCsv(text);importRows(csv.headers,csv.rows,'fictional-tickets.csv','Fictional sample only · contains no customer data');
  }finally{if(seq===importSeq)setReading('');}}
 function typeSelection(){return $('allPendingTypes').checked?null:[...$('pendingTypes').selectedOptions].map(o=>o.value);}
 function statusSelection(){return $('allPendingStatuses').checked?null:[...$('pendingStatuses').selectedOptions].map(o=>o.value);}
