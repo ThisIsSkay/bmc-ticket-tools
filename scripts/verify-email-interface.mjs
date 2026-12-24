@@ -161,13 +161,18 @@ job('F14 files are chosen with the keyboard', async ({ page, L, F, focus }) => {
 job('F14 messages that a screen reader reads out', async ({ L, F, load }) => {
   ok(await F().evaluate(() => ['fileWarning', 'settingsStatus'].map((id) => document.getElementById(id).getAttribute('role'))), ['alert', 'alert'], 'F14: the file warning and the note beside Save settings');
   await load();
-  await F().evaluate(() => { window.checkRepeats = 0; new MutationObserver((list) => { window.checkRepeats += list.length; }).observe(document.getElementById('fileWarning'), { childList: true, characterData: true, subtree: true }); });
   match(await L('#fileWarning').innerText() || 'none', /^none$/, 'F14: this file needs no warning');
+  // A place that is written again is read out again, also with the same words.
+  await F().evaluate(() => { window.checkSaid = new Set(); for (const place of document.querySelectorAll('[role=alert], [role=status]')) new MutationObserver(() => window.checkSaid.add(place.id)).observe(place, { childList: true, characterData: true, subtree: true }); });
+  const said = async (action) => { await F().evaluate(() => window.checkSaid.clear()); await action(); return F().evaluate(() => [...window.checkSaid]); };
+  const anotherTheme = async () => { await L('#emailVariant').selectOption('B'); await L('#emailVariant').selectOption('A'); };
+  ok(await said(anotherTheme), [], 'F14, daily report: nothing is read out again when another control is used');
+  await L('#reportContent').selectOption('pending'); await L('#asAt').fill('2026-12-21');
+  ok(await said(anotherTheme), [], 'F14, outstanding tickets: nothing is read out again');
   await L('#fileInput').setInputFiles({ name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV.split('\n')[0]) });
   await L('#fileWarning').getByText('Could not read empty.csv').waitFor();
-  const once = await F().evaluate(() => window.checkRepeats);
-  await L('#emailVariant').selectOption('B'); await L('#eventFilter').selectOption('include');
-  ok(await F().evaluate(() => window.checkRepeats), once, 'F14: a warning is not read out again when another control is used');
+  ok(await said(anotherTheme), [], 'F14, a file that cannot be read: the warning is not read out again');
+  ok(await said(() => L('#settingsBtn').click()), [], 'F14: opening the settings reads out nothing but the window');
 });
 
 job('F19 a mistyped address', async ({ L, focus, open, saved }) => {
