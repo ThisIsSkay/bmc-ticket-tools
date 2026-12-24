@@ -1,8 +1,8 @@
 // Keeps real ticket data out of this public repository. Prints file and line, never the value.
 //   node scripts/check-privacy.mjs                     general rules (also in `npm run check` and on GitHub)
 //   node scripts/check-privacy.mjs --against=<folder>  before a push, where real exports are at hand: also
-//                                                      compares every tracked file and every commit message
-//                                                      that is not on origin/main yet with those exports
+//                                                      compares every tracked file, and everything in commits
+//                                                      that are not on origin/main yet, with those exports
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -45,7 +45,18 @@ for (const file of files) {
   const bytes = readFileSync(resolve(root, file));
   if (!bytes.subarray(0, 8000).includes(0)) texts.push([file, bytes.toString('utf8')]);
 }
-for (const [file, text] of texts) {
+// A push publishes every commit, also what a later commit takes out again.
+const unpublished = git('branch', '-r', '--list', 'origin/main').trim() ? ['origin/main..HEAD'] : ['-50'];
+const present = new Map(texts.map(([file, text]) => [file, new Set(text.split('\n'))])), removed = new Map();
+let commit = '', path = '', before = '';
+for (const line of git('log', '-p', '-U0', '--no-renames', '--no-color', '--format=%x00%h', ...unpublished).split('\n')) {
+  if (line.startsWith('\0')) commit = line.slice(1);
+  else if (line.startsWith('+++ ') && before.startsWith('--- ')) path = line.slice(6);
+  else if (line.startsWith('+') && !present.get(path)?.has(line.slice(1))) removed.set(`commit ${commit}, ${path}`, `${removed.get(`commit ${commit}, ${path}`) ?? ''}${line.slice(1)}\n`);
+  before = line;
+}
+for (const file of new Set(git('log', '--diff-filter=A', '--name-only', '--format=', ...unpublished).split('\n'))) if (DATA_FILE.test(file) && !files.includes(file) && !MADE_UP_FILES.some((rule) => rule.test(file))) report(`commits not published yet, ${file}`, 'a data or picture file that a later commit removed');
+for (const [file, text] of [...texts, ...removed]) {
   text.split('\n').forEach((line, i) => {
     for (const [, domain] of line.matchAll(ADDRESS)) if (!MADE_UP_DOMAIN.test(domain)) report(`${file}:${i + 1}`, 'an email address outside example.com, example.net and example.org');
     if (NRIC.test(line)) report(`${file}:${i + 1}`, 'something that looks like an NRIC or FIN');
@@ -59,9 +70,9 @@ if (args.against !== undefined) {
   const folder = resolve(args.against || '.');
   if (folder === root || folder.startsWith(root + sep)) throw new Error('Real exports must never be inside the project folder.');
   const real = realValues(folder);
-  const commits = git('log', '--format=%H%n%B%x00', ...(git('branch', '-r', '--list', 'origin/main').trim() ? ['origin/main..HEAD'] : ['-50']));
+  const commits = git('log', '--format=%H%n%B%x00', ...unpublished);
   const messages = commits.split('\0').filter((c) => c.trim()).map((c) => { const [sha, ...body] = c.trim().split('\n'); return [`commit ${sha.slice(0, 7)}`, body.join('\n')]; });
-  for (const [file, text] of [...texts, ...messages, ['file names', files.join('\n')]]) for (const [line, kind] of findReal(text, real)) report(`${file}:${line}`, `equals a real ${kind}`);
+  for (const [file, text] of [...texts, ...removed, ...messages, ['file names', files.join('\n')]]) for (const [line, kind] of findReal(text, real)) report(`${file}:${line}`, `equals a real ${kind}`);
   compared = ` Compared with ${real.phrases.size + real.tokens.size} different values from ${real.files} real files.`;
   if (!real.files) problems.push(`${folder}: no .xlsx, .xls or .csv file found, so nothing was compared`);
 }

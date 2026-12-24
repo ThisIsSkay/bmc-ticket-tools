@@ -59,6 +59,17 @@ describe('privacy check', () => {
     expect(check(dir).output).toContain('new.md:1: a ticket number');
   });
 
+  it('sees what one commit added and a later one took out again: a push publishes both', () => {
+    const dir = project({ 'notes.txt': 'fine\n' }), exports = folder();
+    writeFileSync(join(exports, 'export.csv'), `Ticket ID,Customer Name\n${TICKET},${NAME}\n`);
+    const commit = (text) => { writeFileSync(join(dir, 'notes.txt'), text); git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'Change notes'); };
+    commit(`fine\nSent by ${NAME}\nto ${ADDRESS}\n`); commit('fine\n');
+    const { ok, output } = check(dir, `--against=${exports}`);
+    expect([ok, /commit [0-9a-f]{7}, notes\.txt:\d+: equals a real name/.test(output), /commit [0-9a-f]{7}, notes\.txt:\d+: an email address/.test(output)]).toEqual([false, true, true]);
+    writeFileSync(join(dir, 'list.xlsx'), 'x'); git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', 'Add'); git(dir, 'rm', '-q', 'list.xlsx'); git(dir, 'commit', '-q', '-m', 'Remove');
+    expect(check(dir).output).toMatch(/commits not published yet, list\.xlsx: a data or picture file/);
+  });
+
   it('compares files and commit messages with real exports kept elsewhere', () => {
     const real = folder();
     const book = XLSX.utils.book_new();
