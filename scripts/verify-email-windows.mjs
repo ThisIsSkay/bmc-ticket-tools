@@ -309,7 +309,7 @@ job('F23 the recipients of the other window are wanted', { ...plain('A'), client
   await L('#scopeOk').click();
   ok([(await first.question())?.[1].split('\n').slice(0, 2), await L('#previewTo').innerText()], [[line('To', 'third@example.com; fourth@example.com', b.to), line('Bcc', 'none', b.bcc)], b.to], 'F23: other recipients are asked about again, before they are used');
   await L('#scopeOk').click(); await L('#modal').waitFor({ state: 'hidden' });
-  ok([(await first.eml()).slice(0, 3), recipients(await first.saved())], [['third@example.com; fourth@example.com', b.cc, ''], ['third@example.com\nfourth@example.com', b.cc, '']], 'F23: and then used');
+  ok([(await first.eml()).slice(0, 3), recipients(await first.saved())], [['third@example.com, fourth@example.com', b.cc, ''], ['third@example.com\nfourth@example.com', b.cc, '']], 'F23: and then used');
   assert.equal(a.to === b.to, false);
 });
 
