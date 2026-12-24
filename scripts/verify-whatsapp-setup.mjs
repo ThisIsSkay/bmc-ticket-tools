@@ -540,7 +540,8 @@ job('items to review', async ({ L, load }) => {
 job('Engineer Selection', async ({ L, load, nav, config, box }) => {
   await load(csv([...GOOD.trim().split('\n').slice(1).map((l) => l.split(',')), row('INC900000005', 'Pending', '', 'Pat Example')]));
   await nav('Engineer Selection').click();
-  await L('section.panel', { hasText: 'Add engineer' }).nth(2).locator('select').selectOption('Pat Example');
+  await L('.app-content').getByLabel('Add engineer to Network').selectOption('Pat Example');
+  await L('.app-content').getByRole('button', { name: 'Add to Network' }).click();
   ok((await config()).teams, { EUC: ['Alex Example'], System: ['Sam Example'], Network: ['Pat Example'] }, 'the engineer goes to the chosen team');
   await L('button').and(L('[aria-label="Remove Pat Example"]')).click();
   ok((await config()).teams.Network, [], 'and the x takes the engineer out again');
