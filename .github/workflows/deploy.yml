@@ -74,6 +74,7 @@ jobs:
       - run: node scripts/stage-pages.mjs
       # Kept outside the project, so the app's own dependencies stay as locked.
       - name: Install the test browser
+        timeout-minutes: 5 # half a minute as a rule; on 2026-12-24 it hung for more than ten
         run: |
           npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
