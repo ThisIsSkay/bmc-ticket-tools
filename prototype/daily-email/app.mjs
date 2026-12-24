@@ -306,7 +306,7 @@ function refreshReport(){cancelScopeQuestion('The report changed, so the export 
  $('createdTable').innerHTML=makeTable(['Ticket ID','Type','Summary','Engineer','Group','Status'],r.created.map(t=>[t.id,t.kind,t.description,t.assigned,t.group,t.status]),{textCols:[2]});
  $('closedTable').innerHTML=makeTable(['Ticket ID','Type','Summary','Engineer','Group','Status'],r.closed.map(t=>[t.id,t.kind,t.description,t.assigned,t.group,t.status]),{textCols:[2]});
  const html=makeEmail();$('emailFrame').srcdoc=html;fitPreview();updateSenderWarning();
- text('previewTo',state.settings.to||'(not configured)');text('previewCc',state.settings.cc||'—');text('previewSubject',buildSubject(deliverySettings().subject,deliveryDate()));text('previewScope',previewScopeText());updateClientNotes();
+ text('previewTo',state.settings.to||'(not configured)');text('previewCc',state.settings.cc||'—');text('previewBcc',state.settings.bcc);$('previewBccLine').hidden=!state.settings.bcc?.trim();text('previewSubject',buildSubject(deliverySettings().subject,deliveryDate()));text('previewScope',previewScopeText());updateClientNotes();
 }
 // B01 (2026-12-23): browsers may hold a clipboard write back without an error, for example behind a
 // permission question. Without a limit the user would paste whatever was copied before.
@@ -351,9 +351,9 @@ let answerScope=null;
 function askScope(question){
  const dialog=$('scopeDialog'),[title,...lines]=question.split('\n');
  text('scopeTitle',title);text('scopeText',lines.join('\n').trim());
- return new Promise(resolve=>{answerScope=answer=>{answerScope=null;dialog.close();resolve(answer);};dialog.showModal();$('scopeOk').focus();});
+ return new Promise(resolve=>{answerScope=answer=>{answerScope=null;dialog.close();resolve(answer);};dialog.showModal();$('scopeCancel').focus();}); // F10: a hurried second Enter exports nothing
 }
-function cancelScopeQuestion(reason){if(answerScope){answerScope(false);toast(reason,12000);}}
+function cancelScopeQuestion(reason,ms=12000){if(answerScope){answerScope(false);toast(reason,ms);}}
 /** Resolves to true when the export may run: never a report that was not on screen (F9). */
 async function confirmScope(){return !dayPassed()&&await scopeConfirmed()&&!dayPassed();}
 function dayPassed(){const moved=followToday();if(moved)toast(`The monthly report is now as at ${$('asAt').value}, today’s date. Nothing was exported: check the report, then export again.`,12000);return moved;}
@@ -361,7 +361,7 @@ async function scopeConfirmed(){
  // RD-01: one safeguard for every export path and every report mode (lib/export-guard.mjs).
  const mode=isMonthly()?'monthly':isPending()?'pending':'daily';
  const counts=isPending()?(state.pendingView?{total:state.pendingView.total}:null):(state.report?state.report.counts:null);
- const guard=exportGuard({tickets:state.tickets,contracts:state.contracts,hasContractColumn:Boolean(state.mapping.contract),mode,asAt:$('asAt').value,scopeError:state.scopeError,to:state.settings.to,reportDate:isPending()?($('asAt').value||'current snapshot'):(state.report?.reportDate||''),counts});
+ const guard=exportGuard({tickets:state.tickets,contracts:state.contracts,hasContractColumn:Boolean(state.mapping.contract),mode,asAt:$('asAt').value,scopeError:state.scopeError,to:state.settings.to,cc:state.settings.cc,bcc:state.settings.bcc,reportDate:isPending()?($('asAt').value||'current snapshot'):(state.report?.reportDate||''),counts});
  if(guard.block){toast(guard.block);return false;}
  return guard.confirm?askScope(guard.confirm):true;
 }
@@ -443,8 +443,10 @@ function init(){
  $('downloadHtml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;fileDownload(makeEmail(),`${exportBase()}.html`,'text/html;charset=utf-8')});
  $('copyHtml').addEventListener('click',copyEmail);
  // detail 2 is the second half of a double-click on the export button, not an answer.
- $('scopeOk').addEventListener('click',event=>{if(event.detail<2)answerScope?.(true);});$('scopeCancel').addEventListener('click',()=>answerScope?.(false));
- $('scopeDialog').addEventListener('close',()=>answerScope?.(false)); // Escape
+ $('scopeOk').addEventListener('click',event=>{if(event.detail<2)answerScope?.(true);});
+ const cancelled=()=>cancelScopeQuestion('Cancelled: nothing was exported.',4000);$('scopeCancel').addEventListener('click',cancelled);$('scopeDialog').addEventListener('close',()=>{if(!$('scopeDialog').open)cancelled();}); // Escape; open again: the late event of the question before
+ // F10: a key that is held down repeats; only its first press may press a button.
+ document.addEventListener('keydown',event=>{if(event.repeat&&['Enter',' '].includes(event.key)&&event.target.closest?.('button'))event.preventDefault();});
  // Outlook desktop without a script (owner, 2026-12-15): copy the formatted report, then open
  // a new message with the recipients and subject; the user pastes the report with Ctrl+V.
  $('openOutlook').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;

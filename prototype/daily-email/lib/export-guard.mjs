@@ -29,7 +29,7 @@ function countsLine(mode, counts) {
   return `Tickets in this email: ${counts.total ?? 0} outstanding.`;
 }
 
-export function exportGuard({tickets = [], contracts = null, hasContractColumn = true, mode = 'daily', asAt = '', scopeError = '', to = '', reportDate = '', counts = null} = {}) {
+export function exportGuard({tickets = [], contracts = null, hasContractColumn = true, mode = 'daily', asAt = '', scopeError = '', to = '', cc = '', bcc = '', reportDate = '', counts = null} = {}) {
   const missing = missingContracts(tickets, contracts);
   if (missing.length) return {block: 'Selected contracts are missing from this export: ' + contractLabel(missing) + '. Review the contracts before exporting.', confirm: null};
   if (Array.isArray(contracts) && contracts.length === 0) return {block: EMPTY_SCOPE_MESSAGE, confirm: null};
@@ -52,6 +52,7 @@ export function exportGuard({tickets = [], contracts = null, hasContractColumn =
     `Report: ${MODE_LABEL[mode] || mode}${reportDate ? ' · ' + reportDate : ''}`,
     scope,
     `To: ${recipients}`,
+    ...[['Cc', cc], ['Bcc', bcc]].filter(([, value]) => String(value || '').trim()).map(([name, value]) => `${name}: ${String(value).trim()}`),
     countsLine(mode, counts),
     '',
     'Select OK only if every ticket belongs to the intended customer. Select Cancel to choose a contract.',
