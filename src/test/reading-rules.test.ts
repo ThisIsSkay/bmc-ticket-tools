@@ -151,6 +151,62 @@ describe('slash dates in text (owner decision proposed: day first)', () => {
   })
 })
 
+describe('one table of text dates and times, for both tools', () => {
+  // What each text means in Singapore, or null when it is no date. The file is day first.
+  const TABLE: Record<string, [string, string | null][]> = {
+    'the time in every spelling': [
+      ['05/12/2026', '2026-12-05 00:00:00'], ['5.12.26', '2026-12-05 00:00:00'], ['05-12-2026 21:15', '2026-12-05 21:15:00'], ['05/12/2026 21:15:30', '2026-12-05 21:15:30'],
+      ['05/12/2026 9:15PM', '2026-12-05 21:15:00'], ['05/12/2026 9:15 p.m.', '2026-12-05 21:15:00'], ['05/12/2026, 9:15:30 pm', '2026-12-05 21:15:30'], ['05/12/2026\u00a09:15\u202fPM', '2026-12-05 21:15:00'],
+      ['05/12/2026 12:15 a.m.', '2026-12-05 00:15:00'], ['05/12/2026 12:15 PM', '2026-12-05 12:15:00'], ['05/12/2026 21:15 PM', '2026-12-05 21:15:00'],
+      ['05/12/2026 21.15', '2026-12-05 21:15:00'], ['05.12.2026 9.15 pm', '2026-12-05 21:15:00'], ['05/12/2026T21:15', '2026-12-05 21:15:00'], ['05/12/2026-21:15', '2026-12-05 21:15:00'], ['05/12/2026 - 21:15', '2026-12-05 21:15:00'],
+      ['05/12/2026 21:15 SGT', '2026-12-05 21:15:00'], ['05/12/2026 21:15 hrs', '2026-12-05 21:15:00'],
+    ],
+    'only the time cannot be read: the day counts': [
+      ['05/12/2026 evening', '2026-12-05 00:00:00'], ['05/12/2026 25:15', '2026-12-05 00:00:00'], ['05/12/2026 24:00', '2026-12-05 00:00:00'], ['05/12/2026 21:75', '2026-12-05 00:00:00'], ['05/12/2026 21:15 AM', '2026-12-05 00:00:00'], ['2026-12-05 9h', '2026-12-05 00:00:00'], ['5 Dec 2026 noon', '2026-12-05 00:00:00'],
+    ],
+    'the year first': [
+      ['2026-12-05', '2026-12-05 00:00:00'], ['2026-12-5 9:05', '2026-12-05 09:05:00'], ['2026/12/05 21:15', '2026-12-05 21:15:00'], ['2026.12.05', '2026-12-05 00:00:00'], ['2026-12-05T21:15:30.250', '2026-12-05 21:15:30'], ['2026-12-05 9:15PM', '2026-12-05 21:15:00'], ['2026-12-05 21.15', '2026-12-05 21:15:00'],
+    ],
+    'a time zone is turned into local time': [
+      ['2026-12-04T17:30:00Z', '2026-12-05 01:30:00'], ['2026-12-04T17:30:00.000+0000', '2026-12-05 01:30:00'], ['2026-12-05T01:30:00+08:00', '2026-12-05 01:30:00'], ['2026-12-04T12:30:00-05:00', '2026-12-05 01:30:00'], ['2026-12-04 17:30 UTC', '2026-12-05 01:30:00'],
+      ['04/12/2026 5:30 PM GMT', '2026-12-05 01:30:00'], ['05/12/2026 01:30 GMT+8', '2026-12-05 01:30:00'], ['05/12/2026 21:15-22:15', '2026-12-05 21:15:00'], ['2026-12-05Z', '2026-12-05 00:00:00'], ['2026-12-05+08:00', '2026-12-05 00:00:00'],
+    ],
+    'the month by its name': [
+      ['5 Dec 2026', '2026-12-05 00:00:00'], ['05-Dec-26 9:15PM', '2026-12-05 21:15:00'], ['5 December 2026, 21:15', '2026-12-05 21:15:00'], ['Dec 5, 2026 9:15 PM', '2026-12-05 21:15:00'], ['Sat 5 Dec 2026', '2026-12-05 00:00:00'], ['5 Sept 2026', '2026-09-05 00:00:00'], ['2026-Dec-05', '2026-12-05 00:00:00'],
+      ['Sat Dec 05 2026 21:15:00 GMT+0800 (Singapore Standard Time)', '2026-12-05 21:15:00'], ['Sat, 05 Dec 2026 13:15:00 GMT', '2026-12-05 21:15:00'], ['Sat Dec 05 21:15:00 SGT 2026', '2026-12-05 21:15:00'],
+    ],
+    'an Excel day number': [['46361', '2026-12-05 00:00:00'], ['46361.5', '2026-12-05 12:00:00'], ['46360.99999999999', '2026-12-05 00:00:00']],
+    'no such day': [['30/02/2026', null], ['2026-02-30', null], ['2026-02-30 08:00', null], ['30 Feb 2026', null], ['31/11/2026 10:00', null], ['29/02/2027', null], ['13/13/2026', null], ['05/12/0026', null]],
+    'digits in any other shape are not guessed': [
+      ['Sat 05/12/2026', null], ['21:15 05/12/2026', null], ['05 / 12 / 2026', null], ['05 12 2026', null], ['05/12', null], ['12/2026', null], ['2026', null], ['20261205', null], ['1798126200', null], ['46,361', null], ['1', null],
+    ],
+    'words': [['soon', null], ['Pending 5', null], ['Marina 5', null], ['5 Dec', null], ['5 Dec 21:15', null], ['December 2026', null], ['see INC900000012', null], ['N/A', null]],
+  }
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  const shown = (d: Date | null) => d && `${localDateKey(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`
+  for (const [name, cases] of Object.entries(TABLE)) it(name, async () => {
+    const core = await load('../../prototype/daily-email/lib/report-core.mjs')
+    const email = (text: string) => { const days = core.dateTimeSortValue(text, 'dmy'); return core.dateOnly(text, 'dmy') && shown(new Date(Math.round(days * 86400000))) }
+    expect(cases.map(([text]) => [text, shown(parseFlexibleDate(text, 'dmy'))])).toEqual(cases)
+    expect(cases.map(([text]) => [text, email(text)])).toEqual(cases)
+    expect(cases.map(([text]) => [text, core.dateOnly(text, 'dmy')])).toEqual(cases.map(([text, want]) => [text, want && want.slice(0, 10)]))
+  })
+  it('a file proves its order with a time in any spelling, and month first stays month first', async () => {
+    expect((await agree(csv([HEAD, ticket('INC900000001', 'Assigned', '05/12/2026-21:15'), ticket('INC900000002', 'Assigned', '12/25/2026-21:15')]))).tickets.map((t) => t.created)).toEqual(['2026-05-12', '2026-12-25'])
+  })
+  it('a.m. and p.m. count when the newest of two rows is chosen', async () => {
+    for (const [late, early] of [['22/12/2026 11:30 p.m.', '22/12/2026 9:00 a.m.'], ['22/12/2026 11:30PM', '22/12/2026 9:00AM'], ['2026-12-22T15:30:00Z', '2026-12-22 22:00']]) {
+      const rows = [ticket('INC900000001', 'Pending', '2026-12-01', '', late), ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22', early)]
+      expect((await agree(csv([HEAD, ...rows]))).tickets.map((t) => t.status)).toEqual(['Pending'])
+      expect((await agree(csv([HEAD, ...rows.reverse()]))).tickets.map((t) => t.status)).toEqual(['Pending'])
+    }
+  })
+  it('a number a hair below midnight is the day that Excel shows', async () => {
+    const midnight = (Date.UTC(2026, 11, 22) - Date.UTC(1899, 11, 30)) / 86400000 - 1e-11
+    for (const format of ['', 'dd/mm/yyyy hh:mm']) expect((await agree(book({ Tickets: [HEAD, ticket('INC900000001', 'Resolved', midnight, midnight)] }, {}, format))).tickets[0]).toMatchObject({ created: '2026-12-22', resolved: '2026-12-22' })
+  })
+})
+
 describe('a text file that is only named .xls', () => {
   it('is read by the same date rule, and keeps leading zeros', async () => {
     const cells = (row: Cell[]) => `<tr>${row.map((v) => `<td>${v}</td>`).join('')}</tr>`

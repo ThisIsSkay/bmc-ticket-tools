@@ -95,6 +95,20 @@ job('B15 B17 duplicates and plain-number dates', BOTH, async ({ open }) => {
   ok(errors, [], 'page errors');
 });
 
+job('dates and times of other programs', BOTH, async ({ open }) => {
+  // All on 22 December in Singapore, whatever the program made of the date.
+  const text = csv(HEAD, ...['22/12/2026 9:15PM', '22/12/2026 21.15', '22/12/2026-09:15', '46378', '46378.375', '2026-12-21T17:30:00Z', '22 Dec 2026 9:15 p.m.'].map((date, i) => ticket(`INC90000000${i}`, 'Resolved', date, date)));
+  const a = await open('whatsapp');
+  await a.whatsapp(text);
+  await a.L('.excel-pending-table').waitFor();
+  ok([await a.L('.excel-input-table').first().locator('tbody td').first().textContent(), (await a.counts())[2]], ['7', 7], 'WhatsApp counts them as new and closed today');
+  ok(await a.notices(), '', 'and has nothing to say about them');
+  const b = await open('email');
+  await b.email(text);
+  ok([await b.L('#dateInput').inputValue(), await b.L('#createdCount').textContent(), await b.L('#closedCount').textContent()], ['2026-12-22', '7', '7'], 'and so does Email');
+  ok([...a.errors, ...b.errors], [], 'page errors');
+});
+
 const UNPROVEN = /Dates such as 10\/11\/2026 can be read two ways\. This file does not prove which, so the day was read first\./;
 job('dates such as 10/11/2026', BOTH, async ({ open }) => {
   const unproven = csv(HEAD, ticket('INC900000001', 'Assigned', '10/11/2026')), proven = csv(HEAD, ticket('INC900000001', 'Assigned', '10/11/2026'), ticket('INC900000002', 'Assigned', '25/11/2026'));
