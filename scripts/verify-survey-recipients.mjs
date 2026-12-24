@@ -170,6 +170,42 @@ job('nothing is cleared or misread by an earlier step', ['standalone'], {}, asyn
   same([await s.L('#directoryEncoding').inputValue(), await s.row(1)], ['auto', ['Unique proposal', 'José Example — jose@example.com']], 'the next file is read as it is, not as the last one');
 });
 
+job('who is in Bcc after a long review with second thoughts', ['standalone'], {}, async (s) => {
+  const { L, F, page } = s, first = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey Xray Yankee Zulu'.split(' ');
+  const people = ['Sample', 'Example', 'Fictional'].flatMap((last) => first.map((name) => [`${name} ${last}`, `${name}.${last}@example.com`.toLowerCase()])).slice(0, 70);
+  const asked = []; let answer = false;
+  page.removeAllListeners('dialog'); page.on('dialog', (d) => { asked.push(d.message()); return answer ? d.accept() : d.dismiss(); });
+  await F().evaluate(() => { window.copied = []; const write = Clipboard.prototype.writeText; Clipboard.prototype.writeText = function (text) { window.copied.push(text); return write.call(this, text); }; });
+  // Tickets 1 and 2 have the same Ticket ID; ticket 71 was resolved the day before.
+  await s.load('ticket', csv(HEAD, ...people.map(([name], i) => ticket(i === 1 ? 1 : i + 1, name)), ticket(71, 'Zulu Sample', '2026-11-09')));
+  await s.load('directory', csv(['Name', 'Email'], ...people));
+  await s.find();
+  const shown = [], row = (n) => L('#reviewRows tr').nth(n), recipients = () => L('#draftRecipients').innerText();
+  for (let n = 0; n < 3; n += 1) { if (n) await L('#next').click(); shown.push(...await L('#reviewRows strong:first-child').allInnerTexts()); }
+  same(shown, people.map((_, i) => `INC-EXAMPLE-${i === 1 ? 1 : i + 1}`), 'every ticket can be reviewed: 30, 30 and 10');
+  await L('#previous').click(); await L('#previous').click();
+  await row(2).locator('[data-action="exclude"]').click();
+  await s.confirmAll();
+  same([asked.length, await L('#preview').isVisible()], [1, false], 'Confirm all asks first, and Cancel confirms nobody');
+  answer = true; await s.confirmAll();
+  match(await recipients(), /^67 recipients in BCC from 67 confirmed tickets\. 2 tickets are still undecided/, 'neither the excluded ticket nor the repeated Ticket ID');
+  await row(3).locator('[data-search]').fill('zulu'); await row(3).locator('[data-choice]').selectOption({ label: 'Zulu Example \u2014 zulu.example@example.com' });
+  match(await recipients(), /^66 recipients/, 'another person needs a Confirm of their own');
+  await L('#openOutlook').click();
+  match(await L('#sendSummary').innerText(), /Resolved on\s*2026-11-10/, 'the question names the day');
+  await L('#sendConfirm').click();
+  await F().waitForFunction(() => /66 BCC addresses are copied/.test(document.getElementById('draftStatus').textContent));
+  const pasted = (await F().evaluate(() => window.copied.at(-1))).split('; ');
+  same([pasted.length, pasted.includes(people[2][1]), pasted.includes(people[0][1]), (await s.opened())[0].includes('bcc=')], [66, false, false, false], 'too many for a link: exactly these 66 are copied');
+  const cleared = async (what) => same([await L('#review').isVisible(), await L('#preview').isVisible()], [false, false], `${what} clears the matches and the recipients`);
+  await L('#scopeDay').fill('2026-11-09'); await L('#scopeDay').dispatchEvent('change'); await cleared('another day');
+  // 10/11/2026 can be read both ways, so the order is a person's choice.
+  await s.load('ticket', csv(HEAD, ['INC-EXAMPLE-1', 'Alfa Sample', 'Resolved', '10/11/2026', '10/11/2026', 'NCC_EUC']));
+  await L('#dateOrder').selectOption('dmy'); await s.find(); await s.confirmAll();
+  match(await recipients(), /^1 recipient/, 'one person confirmed for 10 November');
+  await L('#dateOrder').selectOption('mdy'); await cleared('another date order');
+});
+
 job('the search finds what the matcher would find, and says when there is more', ['standalone'], {}, async (s) => {
   const many = Array.from({ length: 36 }, (_, i) => [`Tan Example${String.fromCharCode(97 + (i % 26))}${i}`, `tan${i}@example.com`]);
   await s.load('ticket', EXPORT);
