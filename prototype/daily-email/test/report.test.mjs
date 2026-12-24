@@ -433,12 +433,23 @@ test('M5: clipboard plain text is built from the report, unescaped, with KPIs, t
  assert.match(app,/const plain=isPending\(\)\?renderPendingPlainText\(state\.pendingView,emailSettings\(\)\):renderPlainText\(state\.report,emailSettings\(\),filters\(\)\)/);
  assert.doesNotMatch(app,/html\.replace\(\/<\[\^>\]\*>\/g/);
 });
-test('M6: pull-request CI runs cannot cancel a production Pages deploy',()=>{
+test('M6: checking a pull request or the development branch cannot cancel a production Pages deploy',()=>{
  const workflow=readFileSync(new URL('../../../.github/workflows/deploy.yml',import.meta.url),'utf8');
  const concurrency=/\nconcurrency:\n((?:[ \t]+.*\n)+)/.exec(workflow)[1];
- const group=/^\s+group:\s*(.+)$/m.exec(concurrency)[1].trim();
- assert.equal(group,"pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}");
+ const expression=/^\s+group:.*?\$\{\{(.+)\}\}\s*$/m.exec(concurrency)[1]; // reads the same in JavaScript
+ const group=(event_name,ref)=>new Function('github','return '+expression)({event_name,ref});
+ const deploy=group('push','refs/heads/main');
+ assert.equal(group('workflow_dispatch','refs/heads/main'),deploy);
+ const others=[group('pull_request','refs/pull/7/merge'),group('pull_request','refs/pull/8/merge'),group('push','refs/heads/integration/unified-app')];
+ assert.equal(new Set([deploy,...others]).size,4,'a group of its own for each');
  assert.match(workflow,/\n  pull_request:\n/);
+});
+test('Only main is published, only by the deploy job, and never an older commit (2026-12-24)',()=>{
+ const workflow=readFileSync(new URL('../../../.github/workflows/deploy.yml',import.meta.url),'utf8');
+ const [before,deploy]=workflow.split(/\n  deploy:\n/);
+ assert.match(deploy,/^    if: .* && github\.ref == 'refs\/heads\/main'$/m);
+ assert.match(deploy,/^      pages: write$/m);assert.doesNotMatch(before,/(pages|id-token|contents): write/);
+ assert.ok(deploy.indexOf('test "$newest" = "$GITHUB_SHA"')>0&&deploy.indexOf('test "$newest" = "$GITHUB_SHA"')<deploy.indexOf('actions/deploy-pages'),'the newest commit is checked first');
 });
 test('Publishing waits for the browser checks (2026-12-23)',()=>{
  const workflow=readFileSync(new URL('../../../.github/workflows/deploy.yml',import.meta.url),'utf8');
