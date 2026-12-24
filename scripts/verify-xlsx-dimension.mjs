@@ -59,6 +59,7 @@ async function observe(bytes) {
   await email.locator('#modal').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await email.locator('#modalClose').isVisible()) await email.locator('#modalClose').click();
   await email.locator('#fileInput').setInputFiles(file);
+  await email.locator('#sourceMeta').filter({ hasText: 'worksheet:' }).waitFor(); // not “Reading …”
   await email.locator('#result').waitFor({ state: 'visible' });
   await email.locator('#dateInput').fill(REPORT_DATE);
   await email.locator('#dateInput').dispatchEvent('change');
