@@ -230,21 +230,28 @@ job('Add engineer with the keyboard and the mouse', BOTH, async ({ page, L, load
   const chosen = await list('EUC').inputValue();
   await page.keyboard.press('Enter');
   ok([(await teams()).EUC, await page.evaluate(() => document.activeElement.id)], [[chosen], await list('EUC').getAttribute('id')], 'Enter adds the one that is shown, and the list keeps the focus');
-  // In the opened list Enter only chooses; the next one adds.
+  // Choosing in the opened list adds at once, with Enter as with the mouse: nobody has to confirm it, so nobody can forget to.
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.activeElement.matches(':open'));
   await page.keyboard.press('ArrowDown');
+  ok((await teams()).EUC, [chosen], 'looking through the opened list adds nobody either');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.activeElement.value);
-  const second = await list('EUC').inputValue();
-  ok((await teams()).EUC, [chosen], 'Enter in the opened list adds nobody');
-  await page.keyboard.press('Enter');
-  ok((await teams()).EUC, [chosen, second].sort(), 'and the next Enter does');
+  await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).teams.EUC.length === 2, CONFIG);
+  ok(await list('EUC').inputValue(), '', 'the list is ready for the next name');
   await list('System').selectOption('Sam Example');
-  await L('.app-content').getByRole('button', { name: 'Add to System' }).click();
-  ok([(await teams()).System, await list('System').inputValue()], [['Sam Example'], ''], 'the button does the same');
-  await L('.app-content').getByRole('button', { name: 'Add to Network' }).click();
-  ok((await teams()).Network, [], 'nothing chosen: nobody is added');
+  ok([(await teams()).System, await list('System').inputValue()], [['Sam Example'], ''], 'with the mouse the same');
+  // A name reached with the arrow keys is added when the person goes on, by any road.
+  const [first, ...others] = await list('Network').evaluate((e) => [...e.options].map((o) => o.value).filter(Boolean));
+  await list('Network').focus(); await page.keyboard.press('ArrowDown');
+  await list('Network').evaluate((e) => e.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+  ok([(await teams()).Network, await list('Network').inputValue()], [[], first], 'another window in front is not going on');
+  await page.keyboard.press('Tab');
+  ok((await teams()).Network, [first], 'Tab adds the one that is shown');
+  await list('Network').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Home'); await page.keyboard.press('Tab');
+  ok((await teams()).Network, [first], 'back at “Select an engineer…”: nobody is added');
+  await list('Network').focus(); await page.keyboard.press('ArrowDown');
+  await L('.app-content').getByRole('button', { name: 'Save Engineer Selection & Continue' }).click();
+  ok([(await teams()).Network, await L('.app-content h2').first().innerText()], [[first, others[0]].sort(), 'Status and Category Rules'], 'and so does Continue');
 }, { storage: saved({ EUC: [], System: [], Network: [] }) });
 
 job('every file can be chosen with the keyboard', BOTH, async ({ page, L, load, menu }) => {
