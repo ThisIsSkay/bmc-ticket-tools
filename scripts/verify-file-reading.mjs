@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { withDimension } from './fixtures/dimension-a1.mjs';
+import { workbook } from './fixtures/make-xlsx.mjs';
 import { inParallel, openSite } from './lib/site.mjs';
 
 const XLSX = createRequire(import.meta.url)('xlsx');
@@ -120,6 +121,21 @@ job('the sheet in use', BOTH, async ({ open, target }) => {
   await L('.excel-pending-table').waitFor();
   noMatch(await notices(), /sheet/, 'one sheet with tickets needs no words');
   if (target === 'app') await page.locator('.tool-tabs').waitFor();
+  ok(errors, [], 'page errors');
+});
+
+// Release review of 2026-12-24, finding 5. The Survey says the same: verify-survey-recipients.mjs.
+job('the sheet in use, in Email', BOTH, async ({ open }) => {
+  const { L, email, warning, errors } = await open('email');
+  await email(workbook({ 'Old tickets': [HEAD, ...tickets(9)], Tickets: [HEAD, ...tickets(2)] }, { hidden: ['Old tickets'] }));
+  await L('#result').waitFor();
+  match(await warning(), /This report uses the sheet “Old tickets” \(9 rows\), which is hidden in the file\. “Tickets” \(2 rows\) also has ticket columns\. To use another sheet, save it as a file of its own and load that\./, 'a hidden sheet, and another one with tickets');
+  await email(workbook({ Tickets: [HEAD, ...tickets(2)] }, { hidden: ['Tickets'] }));
+  match(await warning(), /This report uses the sheet “Tickets” \(2 rows\), which is hidden in the file\.(?! “| To use)/, 'the only sheet is hidden');
+  await email(workbook({ Tickets: [HEAD, ...tickets(2)], Teams: [['Team', 'Status'], ['EUC', 'Active'], ['System', 'Active'], ['Network', 'Active']] }));
+  noMatch(await warning(), /sheet/, 'one sheet with tickets needs no words');
+  await email(csv(HEAD, ticket('INC900000001')));
+  noMatch(await warning(), /sheet/, 'nor does a CSV file');
   ok(errors, [], 'page errors');
 });
 
