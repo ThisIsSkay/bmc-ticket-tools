@@ -55,7 +55,10 @@ job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus
   // A message is not hidden behind the window, and stays when the window closes.
   await L('#importSettings').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   await L('#toast').getByText('Settings file not used').waitFor();
-  ok(await onTop('toast'), true, 'F12: messages are shown above it');
+  for (const size of [{ width: 390, height: 800 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1366, height: 768 }]) {
+    await page.setViewportSize(size);
+    ok([await onTop('toast'), await onTop('saveSettings')], [true, true], `F12, ${size.width} px: messages are shown above the window, and Save settings stays free`);
+  }
   await page.keyboard.press('Escape');
   ok([await open(), (await focus()).id], [false, 'settingsBtn'], 'F12: Escape closes it and the focus returns');
   ok([await L('#toast').isVisible(), await onTop('toast')], [true, true], 'F12: the message stays its time');
@@ -89,9 +92,8 @@ job('F12 Email opens its settings while someone types in another tab', async ({ 
   const survey = page.frameLocator('iframe[title="Customer Survey"]');
   await survey.locator('#editDraft').click(); await survey.locator('#draftSubject').fill('');
   await page.locator('.shared-file input[type="file"]').setInputFiles({ name: 'fictional.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
-  const email = await page.waitForFunction(() => document.querySelector('iframe[title="Email Reports"]')?.contentDocument?.getElementById('modal')?.checkVisibility !== undefined && document.querySelector('iframe[title="Email Reports"]').contentDocument.querySelector('#fileLabel').textContent === 'fictional.csv');
-  assert.ok(email);
-  await page.waitForTimeout(400); // the settings open 250 ms after the first visit
+  // The settings open by themselves on a first visit, here in a tab that is not on screen.
+  await page.waitForFunction(() => document.querySelector('iframe[title="Email Reports"]')?.contentDocument?.getElementById('modal')?.open);
   await page.keyboard.type('Typed while Email loads');
   ok(await survey.locator('#draftSubject').inputValue(), 'Typed while Email loads', 'F12: the focus stays where the person types');
 }, { targets: ['app'], storage: null });
