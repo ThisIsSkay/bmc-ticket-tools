@@ -8,10 +8,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Only the deploy job may publish; the jobs that install packages can only read.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   # Every branch and pull request has a group of its own, so checking one
@@ -22,6 +21,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read # Configure GitHub Pages asks where the site is
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -31,7 +33,6 @@ jobs:
       # Real ticket data must never be in this public repository. The same check runs before a push.
       - run: node scripts/check-privacy.mjs
       - name: Configure GitHub Pages
-        if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
       - run: npm ci
       - run: npm test
@@ -89,6 +90,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: [build, browser]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       # "Re-run jobs" on an older run would publish that older version over a newer one.
       - name: Stop unless this is the newest commit of main
