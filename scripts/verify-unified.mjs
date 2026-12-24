@@ -467,7 +467,7 @@ try {
       window.__opened = [];
       window.open = function (url) { window.__opened.push(String(url)); return null; };
       const digest = crypto.subtle.digest.bind(crypto.subtle);
-      crypto.subtle.digest = function (algorithm, data) { const p = digest(algorithm, data); const text = new TextDecoder('latin1').decode(new Uint8Array(data.buffer || data, data.byteOffset || 0, Math.min(data.byteLength, 4096))); return text.includes('slowsig') ? p.then((v) => new Promise((done) => setTimeout(() => done(v), 1500))) : p; };
+      crypto.subtle.digest = function (algorithm, data) { const p = digest(algorithm, data); const text = new TextDecoder('latin1').decode(new Uint8Array(data.buffer || data, data.byteOffset || 0, Math.min(data.byteLength, 4096))); if (!text.includes('slowsig')) return p; window.top.__slowSigs = (window.top.__slowSigs || 0) + 1; return p.then((v) => new Promise((done) => setTimeout(() => { window.top.__slowSigs -= 1; done(v); }, 1500))); };
       // CX-17: the fictional demo download can be made slow.
       const realFetch = window.fetch;
       window.fetch = function (url, ...rest) { const p = realFetch.call(this, url, ...rest); return window.__slowDemo && String(url).includes('fictional-tickets.csv') ? p.then((r) => new Promise((done) => setTimeout(() => done(r), 1500))) : p; };
@@ -628,17 +628,22 @@ try {
     assert.equal(downloads, 0, 'CX-14: no draft file was downloaded');
     assert.deepEqual(await surveyFrame.evaluate(() => [window.__opened, window.__mailto]), [[], []], 'CX-14: no Gmail tab or Outlook message opened');
 
-    // CX-20: an older CSV that fails while a newer one loads never takes back the encoding retry.
-    await sv.locator('#ticketFile').setInputFiles({ name: 'older-1252.csv', mimeType: 'text/csv', buffer: Buffer.from('Ticket ID,Customer Name,Status,Resolved Date,Assigned Group\nINC-O-1,Alex Example,Resolved,2026-12-01 10:00,NCC_EUC slowsig caf\xe9\n', 'latin1') });
-    await cp.waitForTimeout(2000); // the older file is between its fingerprint and its error
-    await sv.locator('#ticketFile').setInputFiles({ name: 'newer-utf8.csv', mimeType: 'text/csv', buffer: Buffer.from('Ticket ID,Customer Name,Status,Resolved Date,Assigned Group\nINC-N-1,Jamie Example,Resolved,2026-12-01 10:00,NCC_EUC\n') });
-    await cp.waitForTimeout(2500); // let any older work finish
-    assert.match(await sv.locator('#ticketInfo').innerText(), /^newer-utf8\.csv · 1 rows/, 'CX-20: the older error does not come back');
-    await sv.locator('#ticketSettings').evaluate((d) => { d.open = true; });
-    await sv.locator('#ticketEncoding').selectOption('windows-1252');
-    await cp.waitForTimeout(300);
-    assert.match(await sv.locator('#ticketInfo').innerText(), /^newer-utf8\.csv · 1 rows/, 'CX-20: the encoding retry uses the newer file');
-    await sv.locator('#ticketEncoding').selectOption('auto');
+    // CX-20: a file chosen while an older one is still being read stays, whether that one can be read or not, and the
+    // encoding retry uses the newer file.
+    const survey = (row, encoding) => ({ mimeType: 'text/csv', buffer: Buffer.from(`Ticket ID,Customer Name,Status,Resolved Date,Assigned Group\n${row}\n`, encoding) });
+    for (const [name, older] of [['older-valid.csv', survey('INC-O-1,Alex Example,Resolved,2026-12-01 10:00,NCC_EUC slowsig')], ['older-1252.csv', survey('INC-O-1,Alex Example,Resolved,2026-12-01 10:00,NCC_EUC slowsig caf\xe9', 'latin1')]]) {
+      await sv.locator('#ticketFile').setInputFiles({ name, ...older });
+      await cp.waitForFunction(() => window.__slowSigs === 1); // the older file is in the middle of its fingerprint
+      await sv.locator('#ticketFile').setInputFiles({ name: 'newer-utf8.csv', ...survey('INC-N-1,Jamie Example,Resolved,2026-12-01 10:00,NCC_EUC') });
+      await cp.waitForFunction(() => window.__slowSigs === 0);
+      await cp.waitForTimeout(500); // whatever the older file still does
+      assert.match(await sv.locator('#ticketInfo').innerText(), /^newer-utf8\.csv · 1 rows/, `CX-20: ${name} does not come back`);
+      await sv.locator('#ticketSettings').evaluate((d) => { d.open = true; });
+      await sv.locator('#ticketEncoding').selectOption('windows-1252');
+      await cp.waitForTimeout(300);
+      assert.match(await sv.locator('#ticketInfo').innerText(), /^newer-utf8\.csv · 1 rows/, `CX-20: the encoding retry uses the newer file, not ${name}`);
+      await sv.locator('#ticketEncoding').selectOption('auto');
+    }
     assert.deepEqual(cerr, []);
     await cctx.close();
 
