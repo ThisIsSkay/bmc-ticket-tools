@@ -5,17 +5,23 @@ import type { ParsedWorkbook } from '../types'
 export function UploadScreen({
   parsed,
   selectedSheet,
+  reading,
   error,
   onFile,
   onSheet,
+  next,
   onContinue,
   onSample,
 }: {
   parsed: ParsedWorkbook | null
   selectedSheet: string
+  /** The file being read now, or ''. */
+  reading: string
   error: string
   onFile: (file: File) => void
   onSheet: (sheet: string) => void
+  /** The name of the screen that onContinue opens. */
+  next: string
   onContinue: () => void
   onSample: () => void
 }) {
@@ -77,6 +83,7 @@ export function UploadScreen({
             }}
           />
         </label>
+        <div role="status" className="mt-3 break-words text-center text-sm font-semibold empty:mt-0">{reading && `Reading ${reading}…`}</div>
 
         <div className="my-4 flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-gray-500">
           <div className="h-px flex-1 bg-gray-200" />or<div className="h-px flex-1 bg-gray-200" />
@@ -96,7 +103,7 @@ export function UploadScreen({
           <select id="worksheet" className="field" value={selectedSheet} onChange={(e) => onSheet(e.target.value)}>
             {parsed.sheetNames.map((sheet) => <option key={sheet} value={sheet}>{sheet}</option>)}
           </select>
-          <button className="btn-primary mt-4" onClick={onContinue}>Continue to Column Mapping</button>
+          <button className="btn-primary mt-4" onClick={onContinue}>Continue to {next}</button>
         </div>
       )}
 

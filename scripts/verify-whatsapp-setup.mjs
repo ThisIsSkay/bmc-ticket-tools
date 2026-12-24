@@ -336,7 +336,7 @@ job('no report while a required column is missing', async ({ L, page, load, nav,
     await L('button').getByText(OPEN_REPORT).click();
     match(await heading(), /Column Mapping/, `without ${from}: the Rules button leads to Column Mapping`);
     match(await notices(), label, `without ${from}: the screen says which column is missing`);
-    match(await L('.review-pill').innerText(), /\d+ items? to review/, `without ${from}: the top line does not say that all is clear`);
+    match(await L('.review-pill').innerText(), /^Required column missing/, `without ${from}: the top line says so instead of "clear"`);
     ok(await shown(), 0, `without ${from}: no report was on the page, not even for a moment`);
   }
   await L('.app-content .panel').filter({ hasText: 'Created / Submit date' }).locator('select').selectOption('Date 1');
@@ -361,7 +361,7 @@ job('no report while an engineer is in two teams', async ({ L, page, load, nav, 
   await aliases('Sam Example\nAlex Example');
   await L('.app-content h2').getByText('Engineer Selection').waitFor();
   match(await notices(), NAMED, 'the report gives way to the screen that names the engineer');
-  match(await L('.review-pill').innerText(), /to review/, 'and the top line does not say that all is clear');
+  match(await L('.review-pill').innerText(), /^Engineer in two teams/, 'and the top line says so instead of "clear"');
   ok([await nav('Dashboard').isDisabled(), await nav('Ticket Data').isDisabled()], [true, true], 'the menu is off');
   await nav('Rules').click();
   await L('button').getByText(OPEN_REPORT).click();

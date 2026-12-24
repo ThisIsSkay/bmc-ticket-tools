@@ -16,6 +16,7 @@ import { hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig
 import { formatDateKey, formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
 import type { AppConfig, ColumnKey, ColumnMapping, FeedbackValues, Filters, ParsedWorkbook, RawRow } from './types'
 import type { AppTheme } from './lib/storage'
+import { teamCount } from './lib/configImport'
 import type { ImportedSettings } from './lib/configImport'
 
 type Screen = 'upload' | 'columns' | 'teams' | 'rules' | 'dashboard' | 'details' | 'config'
@@ -46,6 +47,10 @@ const navGroups: Array<{ label: string; items: NavItem[] }> = [
     ],
   },
 ]
+
+const screenName = (id: Screen) => navGroups.flatMap((group) => group.items).find((item) => item.id === id)?.label ?? ''
+
+const NOBODY_SELECTED = 'Every ticket figure is 0, because no engineer is selected.'
 
 // Optional props let the unified app own the theme for every section.
 // The standalone page renders <App /> with no props and behaves exactly as before.
@@ -196,6 +201,9 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     })
   }, [fileName, rows.length, failure, importCount, blockedBy, fileSig, reading, onFileStatus])
 
+  /** Where Continue on Upload Data leads. Its label names the same screen. */
+  const afterUpload = (): Screen => blockedBy ?? (hasSavedWorkflowSetup() ? 'dashboard' : 'columns')
+
   /** A sheet picked in the list is loaded at once. The screen stays, because the person may want to try another. */
   const selectWorksheet = (sheet: string) => {
     if (!parsed) return
@@ -279,6 +287,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     const { created, closed } = unreadableDates(tickets)
     return [
       failure,
+      teamCount(config.teams) ? '' : NOBODY_SELECTED,
       sheetNote,
       hasActivityOn(tickets, today) ? '' : `${fileName} has no ticket submitted or resolved today (${formatDateKey(today)}). The report always covers today, so check that this is today's export.`,
       unproven ? `Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.` : '',
@@ -293,7 +302,8 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const teamNeedsAttention = hasData && (teamMappingErrors.length > 0 || validation.unclassifiedAssignees.length > 0)
   const rulesNeedAttention = hasData && (validation.unknownStatusCount > 0 || validation.unknownCategoryCount > 0)
   const warningCount = validation.duplicateTicketIds.length + validation.blankAssigneeCount + validation.invalidDateCount + validation.unknownStatusCount + validation.unknownCategoryCount + validation.unclassifiedAssignees.length + validation.unknownPrefixes.length + notices.length
-  const engineersInScope = config.teams.EUC.length + config.teams.System.length + config.teams.Network.length
+  // Green only when there was a report to check.
+  const missing = !hasData ? 'No file loaded' : blockedBy === 'columns' ? 'Required column missing' : blockedBy ? 'Engineer in two teams' : ''
   const outOfScopeTickets = tickets.filter((ticket) => ticket.team === 'Review / Unassigned').length
 
   const importDotClass = (id: Screen) => {
@@ -339,7 +349,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
         <div className="sidebar-status-card">
           <div className="sidebar-status-title">Import status</div>
           <div className="sidebar-status-row"><span>Rows processed</span><strong>{tickets.length.toLocaleString()}</strong></div>
-          <div className="sidebar-status-row"><span>Engineers in scope</span><strong>{engineersInScope.toLocaleString()}</strong></div>
+          <div className="sidebar-status-row"><span>Engineers in scope</span><strong>{teamCount(config.teams).toLocaleString()}</strong></div>
           <div className="sidebar-status-row"><span>Out of scope</span><strong>{outOfScopeTickets.toLocaleString()}</strong></div>
           <div className="sidebar-status-note">Ticket data is processed locally in your browser.</div>
         </div>
@@ -364,9 +374,9 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
               {theme === 'dark' ? <Sun size={16} strokeWidth={2.3} /> : <Moon size={16} strokeWidth={2.3} />}
               {theme === 'dark' ? 'Light' : 'Dark'}
             </button>}
-            <button className={warningCount ? 'review-pill' : 'review-pill review-pill-ok'} type="button" onClick={() => setValidationOpen((open) => !open)} aria-expanded={validationOpen}>
+            <button className={missing || warningCount ? 'review-pill' : 'review-pill review-pill-ok'} type="button" onClick={() => setValidationOpen((open) => !open)} aria-expanded={validationOpen}>
               <span className="review-pill-dot" aria-hidden="true" />
-              {warningCount ? `${warningCount} items to review` : 'Validation clear'}
+              {missing || (warningCount ? `${warningCount} items to review` : 'Validation clear')}
               <ChevronDown size={15} strokeWidth={2.4} className={validationOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
             </button>
             <button className="btn-secondary" disabled={!hasData || Boolean(blockedBy)} onClick={() => setScreen('dashboard')}>Dashboard</button>
@@ -387,9 +397,9 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
 
         <main className="app-content">
           <div className="mb-4 space-y-2 empty:mb-0" role="status">
-            {noticesHere.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
+            {noticesHere.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}{text === NOBODY_SELECTED && <> <button type="button" className="font-semibold underline" onClick={() => setScreen('teams')}>Choose them in Engineer Selection</button></>}</span></div>)}
           </div>
-          {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} error={reading ? '' : failure} onFile={(file) => void openFile(file)} onSheet={selectWorksheet} onContinue={() => setScreen(hasSavedWorkflowSetup() ? 'dashboard' : 'columns')} onSample={() => void loadSample(false)} />}
+          {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} reading={reading} error={reading ? '' : failure} onFile={(file) => void openFile(file)} onSheet={selectWorksheet} next={screenName(afterUpload())} onContinue={() => setScreen(afterUpload())} onSample={() => void loadSample(false)} />}
           {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={pickColumn} onContinue={saveMappingAndContinue} />}
           {screen === 'teams' && <TeamMappingScreen config={config} tickets={tickets} onConfig={setConfig} onContinue={() => setScreen('rules')} />}
           {screen === 'rules' && <RulesScreen config={config} onConfig={setConfig} onContinue={() => setScreen(hasData ? 'dashboard' : 'upload')} />}

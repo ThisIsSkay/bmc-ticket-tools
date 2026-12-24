@@ -135,6 +135,10 @@ breaks('W64', 'browser:whatsapp-interface', 'Every field has a name', 'src/scree
 breaks('W65', 'browser:whatsapp-interface', 'The end of an export is announced', DASHBOARD, '<div role="status" className="empty:absolute">', '<div className="empty:absolute">');
 breaks('W66', 'browser:whatsapp-interface', 'The control in use is not hidden under the fixed bars', WHATSAPP, '`${strip.current?.offsetHeight ?? 0}px`', "'0px'");
 breaks('W67', 'browser:whatsapp-interface', 'Small grey text can be read (4.5 to 1)', 'src/screens/RulesScreen.tsx', 'text-gray-600">One status per line', 'text-gray-500">One status per line');
+breaks('W68', 'browser:whatsapp-interface', 'Nothing is "clear" before a file is loaded', WHATSAPP, "const missing = !hasData ? 'No file loaded' : ", 'const missing = ');
+breaks('W69', 'browser:whatsapp-interface', 'A report without engineers says why every figure is 0', WHATSAPP, "      teamCount(config.teams) ? '' : NOBODY_SELECTED,\n");
+breaks('W70', 'browser:whatsapp-interface', 'Upload Data says that a file is being read', 'src/screens/UploadScreen.tsx', '{reading && `Reading ${reading}…`}');
+breaks('W71', 'browser:whatsapp-interface', 'Continue leads where it says', WHATSAPP, 'next={screenName(afterUpload())}', "next={screenName('columns')}");
 // ---- Email Reports ----
 breaks('E01', 'email', 'Created (Email) also counts cancelled tickets', CORE, 'const created=unique.filter(t=>t.created===reportDate);', 'const created=unique.filter(t=>t.created===reportDate&&!/^cancell?ed$/i.test(t.status));');
 breaks('E02', 'email', 'Closed (Email) = Closed or Resolved', CORE, `const completed = new Set(['closed','resolved']);`, `const completed = new Set(['closed']);`);

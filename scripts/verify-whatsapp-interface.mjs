@@ -164,7 +164,7 @@ job('the button at the top says what is there', BOTH, async ({ L, load, choose, 
 job('no engineer is selected', BOTH, async ({ L, load, menu, notices, heading, button }) => {
   await load(file('good.csv', csv(rows(4))));
   await menu('Dashboard');
-  match(await notices(), /Every ticket figure is 0, because no engineer is selected/, 'the report says why it is empty');
+  match(await notices(), /Every ticket figure is 0, because no engineer is selected\. Choose them in Engineer Selection/, 'the report says why it is empty');
   await L('.report-notice').getByRole('button', { name: 'Engineer Selection' }).click();
   match(await heading(), /Engineer Selection/, 'and leads to the screen where they are chosen');
   await button('Use BMC suggestions').click();
