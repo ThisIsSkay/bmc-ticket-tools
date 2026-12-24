@@ -1,5 +1,5 @@
 // Email Reports browser check (audit batch 2): the scope, dates and settings behind the customer
-// figures only change when someone changes them. B05, B08, B09, B20 and B24.
+// figures only change when someone changes them. B05, B08, B09, B20 and B24; F8 of the review of 2026-12-24.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-scope.mjs
 import assert from 'node:assert/strict';
@@ -179,7 +179,8 @@ job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => 
   await to(second, 'new@example.com');
   await L('#emailVariant').selectOption('C');
   ok([(await saved()).to, (await saved()).emailVariant], ['new@example.com', 'C'], 'B24: both changes are kept');
-  ok(await settings(() => L('#toInput').inputValue()), 'new@example.com', 'B24: the first window shows the new address');
+  ok(await L('#previewTo').innerText(), 'old@example.com', 'B24: the report in the first window keeps its own address (F1)');
+  ok(await settings(() => L('#toInput').inputValue()), 'new@example.com', 'B24: its Email settings show the one saved last');
   // Settings left open in one window while the other saves.
   await L('#settingsBtn').click();
   await to(second, 'newest@example.com');
@@ -192,6 +193,35 @@ job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => 
   await L('#reportContent').selectOption('pending');
   ok(await second.L('#reportContent').inputValue(), 'monthly', 'B24: in either window');
   assert.deepEqual(second.errors, []);
+});
+
+job('F8 browser storage is full', async ({ page, L, F, load, mode, saved }) => {
+  const full = (on) => F().evaluate((yes) => { const proto = Storage.prototype; proto.realSet ??= proto.setItem; proto.setItem = yes ? () => { throw new DOMException('Quota exceeded', 'QuotaExceededError'); } : proto.realSet; }, on);
+  const enter = async (word) => { await L('#settingsBtn').click(); await L('#toInput').fill(`${word}@example.com`); await L('#greetingInput').fill(`Dear ${word},`); await L('#saveSettings').click(); };
+  const email = () => F().evaluate(() => document.getElementById('emailFrame').srcdoc);
+  const shown = async () => [await L('#previewTo').innerText(), /Dear (\w+),/.exec(await email())[1]];
+  /** The message on screen for this action, without those of earlier ones. */
+  const message = async (action) => { await F().evaluate(() => document.getElementById('toast').replaceChildren()); await action(); return L('#toast').innerText(); };
+  await load(csv(EUC));
+  await enter('old'); await L('#modal').waitFor({ state: 'hidden' });
+  await full(true);
+  match(await message(() => enter('new')), /^Cannot save settings/, 'F8: the page says that nothing was saved');
+  ok([await L('#modal').isVisible(), await L('#toInput').inputValue()], [true, 'new@example.com'], 'F8: what was typed is still there');
+  await L('#modalClose').click();
+  ok(await shown(), ['old@example.com', 'old'], 'F8: the report keeps the saved settings');
+  const [download] = await Promise.all([page.waitForEvent('download'), L('#downloadHtml').click().then(() => L('#scopeOk').click())]);
+  ok(readFileSync(await download.path(), 'utf8'), await email(), 'F8: and the download equals the preview');
+  // Controls on the page work without storage, and say that the choice will not be remembered.
+  match(await message(() => mode('pending')), /^Cannot save settings/, 'F8: report content');
+  ok(await L('#pendingSummary').isVisible(), true, 'F8: the report follows the control');
+  match(await message(() => L('#saveReportSetup').click()), /^Cannot save settings/, 'F8: Save report setup');
+  ok(await L('#setupStatus').innerText() === 'Setup saved', false, 'F8: which does not claim to have saved it');
+  // With room again, the next change saves what could not be saved before.
+  await full(false);
+  await enter('newer'); await L('#modal').waitFor({ state: 'hidden' });
+  await L('#showEngineer').check();
+  const { to, reportContent } = await saved();
+  ok([to, reportContent], ['newer@example.com', 'pending'], 'F8: nothing is lost');
 });
 
 try { await inParallel(jobs, 4); } finally { await site.close(); }

@@ -42,3 +42,26 @@ test('B24: only what this window changed is written over the saved settings',()=
  const edited=structuredClone(base);edited.signatures[0].name='Two';
  assert.equal(mergeSettings(stored,base,edited).signatures[0].name,'Two','a change inside a list is a change');
 });
+test('F2: what a person saves is written, also when this window never saw another value',()=>{
+ const {mergeSettings}=persistence;
+ const scope=contract=>({groups:null,types:null,statuses:null,contracts:[contract],events:'exclude'});
+ const here={to:'a@example.com',reportSetup:scope('CN-EXAMPLE-A')},stored={to:'b@example.com',reportSetup:scope('CN-EXAMPLE-B')};
+ assert.deepEqual(mergeSettings(stored,here,here,['reportSetup']),{to:'b@example.com',reportSetup:scope('CN-EXAMPLE-A')},'the scope on screen is stored, the address of the other window stays');
+ assert.deepEqual(mergeSettings(stored,{to:'a@example.com'},{to:'a@example.com'},['reportSetup']),{to:'b@example.com'},'and a cleared one is removed');
+});
+test('F12: signatures changed in two windows are merged one by one',()=>{
+ const {mergeSettings}=persistence;
+ const sig=(id,text)=>({id,name:id,content:text,html:text});
+ const base=[sig('one','1'),sig('two','2')];
+ for(const [what,mine,stored,expected] of [
+  ['added here, edited there',[...base,sig('new','n')],[sig('one','1b'),sig('two','2')],[sig('one','1b'),sig('two','2'),sig('new','n')]],
+  ['added in both',[...base,sig('mine','m')],[...base,sig('theirs','t')],[...base,sig('theirs','t'),sig('mine','m')]],
+  ['edited here, removed there',[sig('one','1'),sig('two','2b')],[sig('one','1')],[sig('one','1'),sig('two','2b')]],
+  ['removed here, edited there',[sig('one','1')],[sig('one','1'),sig('two','2b')],[sig('one','1'),sig('two','2b')]],
+  ['removed here',[sig('one','1')],base,[sig('one','1')]],
+  ['removed there',[sig('one','1b'),sig('two','2')],[sig('one','1')],[sig('one','1b')]],
+  ['edited in both: the last person wins',[sig('one','mine'),sig('two','2')],[sig('one','theirs'),sig('two','2')],[sig('one','mine'),sig('two','2')]],
+ ])assert.deepEqual(mergeSettings({signatures:stored},{signatures:base},{signatures:mine}).signatures,expected,what);
+ // Settings stored without a list have the signatures this window started with.
+ assert.deepEqual(mergeSettings({to:'a@example.com'},{signatures:base},{signatures:[...base,sig('new','n')]}).signatures,[...base,sig('new','n')]);
+});
