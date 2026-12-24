@@ -275,6 +275,18 @@ export function hasActivityOn(tickets: Ticket[], day: string): boolean {
   return tickets.some((ticket) => dateMatchesLocalKey(ticket.createdDate, day) || dateMatchesLocalKey(ticket.closedDate, day))
 }
 
+/**
+ * Tickets that miss in New or Closed on every day because their date cannot be read, as Email Reports shows them (B19). Only
+ * the three teams are counted here, and cancelled tickets are never New.
+ */
+export function unreadableDates(input: Ticket[]): { created: number; closed: number } {
+  const tickets = uniqueForReporting(input).filter((ticket) => TEAMS.includes(ticket.team as Team))
+  return {
+    created: tickets.filter((ticket) => !ticket.createdDate && ticket.reportStatus !== 'Cancelled').length,
+    closed: tickets.filter((ticket) => !ticket.closedDate && ticket.reportStatus === 'Closed').length,
+  }
+}
+
 export function availableAssignees(tickets: Ticket[]): string[] {
   return [...new Set(tickets.map((t) => t.assignedTo).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 }

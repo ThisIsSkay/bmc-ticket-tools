@@ -9,7 +9,7 @@ import { DashboardScreen } from './screens/DashboardScreen'
 import { DetailScreen } from './screens/DetailScreen'
 import { ConfigScreen } from './screens/ConfigScreen'
 import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet, sheetNotice } from './lib/import'
-import { buildValidation, engineersWithoutTickets, hasActivityOn } from './lib/report'
+import { buildValidation, engineersWithoutTickets, hasActivityOn, unreadableDates } from './lib/report'
 import { dateReading, normalizeRows, validateTeamMapping } from './lib/normalize'
 import { columnLabels, defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
 import { hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, rememberColumn, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
@@ -268,11 +268,14 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     if (blockedBy === 'teams') return [`The report needs each engineer in one team. In more than one: ${teamMappingErrors.join(', ')}. Remove the name where it does not belong.`]
     const absent = engineersWithoutTickets(tickets, config.teams)
     const { unproven } = dateReading(rows, columnMapping)
+    const { created, closed } = unreadableDates(tickets)
     return [
       failed ? `Could not read ${failed.name}: ${failed.reason.replace(/[.\s]*$/, '.')} This report still uses ${failed.sheet ? `the sheet “${selectedSheet}”` : fileName}.` : '',
       sheetNote,
       hasActivityOn(tickets, today) ? '' : `${fileName} has no ticket submitted or resolved today (${formatDateKey(today)}). The report always covers today, so check that this is today's export.`,
       unproven ? `Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.` : '',
+      closed ? `${closed.toLocaleString()} completed ${closed === 1 ? 'ticket has no readable Resolved Date, so it is' : 'tickets have no readable Resolved Date, so they are'} not in any Closed figure.` : '',
+      created ? `${created.toLocaleString()} ${created === 1 ? 'ticket has no readable Submit Date, so it is' : 'tickets have no readable Submit Date, so they are'} not in any New figure.` : '',
       absent.length ? `No tickets in this file for: ${absent.slice(0, 10).join(', ')}${absent.length > 10 ? ` and ${absent.length - 10} more` : ''}. If a name changed in BMC, update it in Engineer Selection.` : '',
     ].filter(Boolean)
   }, [hasData, blockedBy, rows, columnMapping, tickets, config.teams, teamMappingErrors, failed, fileName, selectedSheet, sheetNote, today])

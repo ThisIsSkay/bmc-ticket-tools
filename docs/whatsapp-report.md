@@ -178,7 +178,7 @@ The report canvas is the only DOM section captured. Buttons, filters, browser co
 - The worksheet with the ticket columns is selected automatically, but can be changed on Upload Data; a sheet picked there is loaded at once. A notice above the report names the sheet in use when another one has ticket columns too, or when it is hidden in the file. A sheet that cannot be used leaves the report as it is, with the same notice as a file that cannot be read.
 - Missing required columns block processing.
 - Invalid dates are flagged.
-- A notice above the report says when the export has no ticket submitted or resolved today, when selected engineers have no ticket in the file, and when dates can be read two ways.
+- A notice above the report says when the export has no ticket submitted or resolved today, when selected engineers have no ticket in the file, when dates can be read two ways, and how many tickets of the three teams have no readable Submit Date or, if completed, no readable Resolved Date: these miss in New and Closed on every day.
 - The four export buttons are off while a new file is being read.
 - Filters clear with each new file, and the feedback numbers start at 0 each day.
 - Blank Assigned Engineer values remain unclassified.
