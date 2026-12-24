@@ -400,10 +400,9 @@ job('F8 browser storage is full', async ({ page, L, F, load, mode, saved, email 
   ok(await L('#pendingSummary').isVisible(), true, 'F8: the report follows the control');
   match(await message(() => L('#saveReportSetup').click()), /^Cannot save settings/, 'F8: Save report setup');
   ok(await L('#setupStatus').innerText() === 'Setup saved', false, 'F8: which does not claim to have saved it');
-  // With room again, the next change saves what could not be saved before.
+  // With room again, whatever is saved next also saves what could not be saved before.
   await full(false);
   await enter('newer'); await L('#modal').waitFor({ state: 'hidden' });
-  await L('#showEngineer').check();
   const { to, reportContent } = await saved();
   ok([to, reportContent], ['newer@example.com', 'pending'], 'F8: nothing is lost');
 });
