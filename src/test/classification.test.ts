@@ -46,6 +46,11 @@ describe('team classification', () => {
   })
 })
 
+it('suggestions work for a very large export', () => {
+  const ticket = { assignedTo: 'Alex Example', supportGroup: 'NCC_EUC', createdDate: new Date(2026, 9, 1) } as Ticket
+  expect(inferTeamMappingFromTickets(Array.from({ length: 200_000 }, () => ticket)).EUC).toEqual(['Alex Example'])
+})
+
 describe('category categorization', () => {
   it('recognizes BMC-style onboarding, schedule and incident values', () => {
     expect(categorizeTicket('Service Request', 'Service Request', 'Request: Onboarding - Onboard new joiner', defaultConfig.categories)).toBe('Onboarding')

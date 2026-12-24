@@ -235,6 +235,33 @@ job('B26 the date order of the file', BOTH, async ({ open }) => {
   ok(errors, [], 'page errors');
 }, { 'bmc-customer-survey:settings:v1': { dateOrder: 'mdy' } });
 
+job('dates on the screen, whatever the language of the browser', BOTH, async ({ target }) => {
+  // One ticket with real Excel dates, one with a date as text.
+  const at = (h, m) => serial(h, m, 0), sheet = XLSX.utils.aoa_to_sheet([HEAD, ticket('INC900000001', 'Resolved', at(9, 5), at(21, 15)), ticket('INC900000002', 'Assigned', '22/12/2026 9:05 PM')]);
+  for (const cell of Object.values(sheet)) if (cell?.t === 'n') cell.z = 'dd/mm/yyyy hh:mm';
+  const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, sheet, 'Tickets');
+  const file = { name: 'dates.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(XLSX.write(book, { type: 'array', bookType: 'xlsx' })) };
+  const seen = [];
+  for (const locale of ['en-US', 'de-DE', 'en-SG']) {
+    const profile = await site.profile({ storage: STORAGE, locale, viewport: { width: 1500, height: 1000 } });
+    const { L, errors } = await profile.open('whatsapp', target, { now: NOW });
+    const menu = (name) => L('.sidebar-nav').getByRole('button', { name }).click();
+    await L('.app-content input[accept*=".xlsx"]').setInputFiles(file);
+    await L('.excel-pending-table').waitFor();
+    const closed = await L('.diagnostic-card').nth(1).locator('tbody tr').first().locator('td').nth(5).textContent();
+    await menu('Ticket Data');
+    const cells = await L('.app-content tbody tr').evaluateAll((rows) => rows.map((r) => [...r.cells].map((c) => c.textContent).filter((t) => /2026/.test(t))));
+    await menu('Column Mapping');
+    const preview = await L('.app-content tbody tr').first().locator('td').evaluateAll((list) => list.map((c) => c.textContent).filter((t) => /2026/.test(t)));
+    seen.push({ closed, cells, preview });
+    ok(errors, [], 'page errors');
+    await profile.close();
+  }
+  const [day, late] = ['22 Dec 2026, 09:05:00', '22 Dec 2026, 21:15:00'];
+  ok(seen[0], { closed: late, cells: [[day, late, day, late], ['22 Dec 2026, 21:05:00', '22/12/2026 9:05 PM']], preview: [day, late] }, 'the app shows its own format');
+  ok([seen[1], seen[2]], [seen[0], seen[0]], 'in every language');
+});
+
 const only = process.argv[2];
 try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs); } finally { await site.close(); }
 console.log(`PASS file reading: ${checks} checks`);

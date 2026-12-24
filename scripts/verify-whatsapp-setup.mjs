@@ -415,6 +415,72 @@ job('B14 details of the last report', async ({ L, page, load, counts, setNow, re
   ok(await feedback(), ['0', '0', '0'], 'B14: numbers without a date are not taken for those of today');
 });
 
+job('the message about an export belongs to the report on screen', async ({ L, page, load, counts, setNow }) => {
+  const message = async () => (await L('.dashboard-message').count() ? L('.dashboard-message').innerText() : '');
+  const save = async () => { await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]); await L('.dashboard-message').getByText('PNG export completed.').waitFor(); };
+  await load(GOOD);
+  await counts();
+  await save();
+  await L('.filter-search input').fill('INC900000001');
+  ok(await message(), '', 'gone when a filter changes the report');
+  await save();
+  await L('.feedback-control input').first().fill('4');
+  ok(await message(), '', 'or a feedback number');
+  await save();
+  await setNow('2026-12-24T08:00:00+08:00');
+  await L('.report-image-header').getByText('24 Dec 2026').waitFor();
+  ok(await message(), '', 'or a new day');
+  await save();
+  await load(GOOD);
+  await counts();
+  ok(await message(), '', 'or another file');
+  // The report changes while the image is still being made.
+  await Promise.all([page.waitForEvent('download'), page.evaluate(() => {
+    [...document.querySelectorAll('.dashboard-actions button')].find((b) => /PNG/.test(b.textContent)).click();
+    const box = document.querySelector('.filter-search input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'INC900000002');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  })]);
+  await L('.dashboard-message').getByText(/completed/).waitFor();
+  match(await message(), /PNG export completed\. The report has changed since/, 'an image of the report before the change is called that');
+});
+
+job('a change that the browser cannot save', async ({ L, page, load, nav, box, notices, config, counts, heading }) => {
+  const NOT_SAVED = /could not save[^]*only until this page is closed/;
+  const other = GOOD.replace('Ticket ID', 'Ticket No');
+  await load(GOOD);
+  ok(await notices(), '', 'nothing to say at first');
+  // The storage is full to the last character, as pictures in the Email tab can fill it.
+  await page.evaluate(() => { let size = 4 << 20, text = ''; while (size >= 1) { try { localStorage.setItem('filler', text + 'x'.repeat(size)); text += 'x'.repeat(size); } catch { size >>= 1; } } });
+  await nav('Engineer Selection').click();
+  await L('summary').getByText('Advanced').click();
+  await box('EUC aliases').fill('Alex Example\nPat Example');
+  await box('EUC aliases').blur();
+  await L('.report-notice').waitFor();
+  match(await notices(), NOT_SAVED, 'the screen says so');
+  await counts();
+  match(await notices(), NOT_SAVED, 'and so does the report');
+  await load(other);
+  await L('.app-content .panel').filter({ hasText: 'Ticket ID' }).locator('select').selectOption('Ticket No');
+  await load(other);
+  match(await heading(), /Report Dashboard/, 'a column picked by hand counts for the next file, too, while the page is open');
+  await page.evaluate(() => localStorage.removeItem('filler'));
+  await nav('Column Mapping').click();
+  await L('button').getByText('Save Mapping').click();
+  await L('summary').getByText('Advanced').click();
+  await box('System aliases').fill('Sam Example\nChris Example');
+  await box('System aliases').blur();
+  await L('.report-notice').waitFor({ state: 'detached' });
+  ok((await config()).teams, { EUC: ['Alex Example', 'Pat Example'], System: ['Sam Example', 'Chris Example'], Network: [] }, 'when there is room again, the next change saves everything');
+});
+
+job('the starter files', async ({ L, nav }) => {
+  await nav('Configuration').click();
+  const links = L('.app-content a[download]');
+  const files = await links.evaluateAll((all) => Promise.all(all.map(async (a) => { const answer = await fetch(a.href); return [a.pathname.split('/').at(-1), answer.status]; })));
+  ok(files, [['default-team-mapping.json', 200], ['default-rules.json', 200], ['sample-bmc-export.xlsx', 200]], 'all three load');
+});
+
 job('B16 engineers without tickets, and an older export', async ({ load, counts, notices, setNow }) => {
   await load(csv([row('INC900000001', 'Assigned')]));
   await counts();
