@@ -80,6 +80,8 @@ job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus
   const behind = [];
   for (let i = 0; i < 45; i += 1) { await page.keyboard.press('Tab'); const { id, inside } = await focus(); if (id && !inside) behind.push(id); }
   ok(behind, [], 'F12: Tab does not reach the page behind it');
+  // The clock stands still from here: a message does not end while a slow computer changes the size of the window.
+  await page.clock.install({ time: new Date(NOW) }); await page.clock.pauseAt(new Date('2026-12-22T10:01:00+08:00'));
   // A message is not hidden behind the window, and stays when the window closes.
   await L('#importSettings').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   await L('#toast').getByText('Settings file not used').waitFor();
@@ -89,10 +91,13 @@ job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus
   }
   await page.keyboard.press('Escape');
   ok([await open(), (await focus()).id], [false, 'settingsBtn'], 'F12: Escape closes it and the focus returns');
+  // The browser reports the closing some milliseconds later; then the message moves from the window to the page.
+  await F().waitForFunction(() => !document.getElementById('modal').contains(document.getElementById('toast')));
   ok([await L('#toast').isVisible(), await onTop('toast')], [true, true], 'F12: the message stays its time');
-  // However it is closed, a signature that is being typed is saved at once and a box is not. The clock stands
-  // still, so the short delay before saving never ends by itself.
-  await page.clock.install({ time: new Date(NOW) }); await page.clock.pauseAt(new Date('2026-12-22T10:01:00+08:00'));
+  await page.clock.runFor(7_000); ok(await L('#toast').isVisible(), true, 'F12: 7 seconds later it is still there');
+  await page.clock.runFor(2_000); ok(await L('#toast').isVisible(), false, 'F12: and it ends after 8');
+  // However it is closed, a signature that is being typed is saved at once and a box is not: while the clock
+  // stands still, the short delay before saving never ends by itself.
   for (const [way, close] of [['Escape', () => page.keyboard.press('Escape')], ['the × button', () => L('#modalClose').click()], ['a click outside', async () => { const card = await L('.modal-card').boundingBox(); await page.mouse.click(card.x - 12, card.y + 60); }]]) {
     await L('#settingsBtn').click();
     await L('#toInput').fill('typed@example.com'); await L('#profileEditor').fill(`Closed with ${way}`);
