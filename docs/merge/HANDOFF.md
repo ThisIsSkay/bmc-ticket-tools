@@ -79,6 +79,9 @@ sequences with two Email windows lost no signature and changed no recipients wit
 Opening the list with the arrow keys and letters, so that nothing has to wait, was tried and dropped: the browser
 then uses only the first letter of a typed name, which would mark the wrong engineer.
 
+**Release review, round 4** (the same reviewer, the corrections of round 3, on commit aa177d6): GO for the whole
+release. One low remark, a known limit now: a screen reader does not read the new hint out.
+
 **The audit's small points that nobody had verified (2026-12-23), now all checked:**
 
 | Tool | Confirmed and corrected | Confirmed, left as it is | Not a defect |
@@ -87,6 +90,19 @@ then uses only the first letter of a typed name, which would mark the wrong engi
 | Survey | Bcc copied with commas; unknown placeholders went out as typed; contacts stayed in memory after Clear; messages cut at 5,000 characters; the page now says when a contact stands only on another sheet | Some name forms (Bte and Binte, Mohd) find no suggestion: 2 of 391 real requesters | |
 | WhatsApp | A comma split a name in the Advanced box; "export completed" stayed | | Contract 000123 keeps its zeros |
 | All | Small grey text; upload buttons that the keyboard could not reach | | |
+
+**Checked, batches 6 to 9:**
+
+- `npm run check`: 270 WhatsApp and script tests, 189 Email tests, 74 Survey tests, 5 groups of recorded outputs
+  and 22 browser checks. The same on GitHub with Chromium 153, and all 22 browser checks as on a slow computer.
+  In the last slow run verify-whatsapp-setup failed once, while the reviewer kept every processor core busy (an image
+  took more than 10 seconds); alone it passed, and the failed part passed four more times.
+- `npm run prove`: all 196 deliberate errors are noticed (in several runs; the parts changed last on the final code).
+- Real exports (counts only, this machine only): seven files. WhatsApp and Email figures equal the published
+  version on all 2,216 dates; the Survey finds the same tickets, days and names.
+- Recorded outputs that change on purpose: BASELINE.md, field by field. No image changed.
+- Random sequences with two windows: Email 1,200 steps, Survey 168 steps, no wrong customer and nothing lost.
+- **Not checked:** real Outlook, Gmail and Edge, a real phone, a screen reader, printing on paper.
 
 ## Bug fix batches 2 to 5 — 2026-12-23 (Claude), live before the owner's review
 
