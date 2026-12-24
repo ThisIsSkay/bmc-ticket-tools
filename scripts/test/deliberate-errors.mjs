@@ -128,7 +128,9 @@ breaks('W56', 'browser:unified', 'No ticket rows in storage', WHATSAPP, "    set
 breaks('W58', 'browser:whatsapp-interface', 'The bar names the file that failed and the one still in use', WHATSAPP, 'detail: failure || ', "detail: (failed?.reason ?? '') || ");
 breaks('W59', 'browser:whatsapp-interface', 'A new file starts at the top, where its notices are', WHATSAPP, 'window.scrollTo(0, 0) }, [screen, parsed])', 'window.scrollTo(0, 0) }, [screen])');
 breaks('W60', 'browser:whatsapp-interface', 'The reason of a failed upload is in view on a small phone', 'src/screens/UploadScreen.tsx', "reason.current?.scrollIntoView({ block: 'nearest' })");
-breaks('W61', 'browser:whatsapp-interface', 'Choosing in "Add engineer" adds nobody', 'src/screens/TeamMappingScreen.tsx', 'onChange={(e) => setName(e.target.value)} onKeyDown', 'onChange={(e) => { setName(e.target.value); onAdd(e.target.value) }} onKeyDown');
+breaks('W61', 'browser:whatsapp-interface', 'Looking through "Add engineer" with the arrow keys adds nobody', 'src/screens/TeamMappingScreen.tsx', '(looking.current ? setWaiting : add)(e.target.value)', 'add(e.target.value)');
+breaks('W73', 'browser:whatsapp-interface', 'An engineer who is chosen is in the team, without another press', 'src/screens/TeamMappingScreen.tsx', '(looking.current ? setWaiting : add)(e.target.value)', 'setWaiting(e.target.value)');
+breaks('W74', 'browser:whatsapp-interface', 'A name reached with the arrow keys is added when the person goes on', 'src/screens/TeamMappingScreen.tsx', 'if (document.activeElement !== e.currentTarget) add(shown)', 'setWaiting("")');
 breaks('W62', 'browser:whatsapp-interface', 'Suggestions and Clear ask before they remove engineers', 'src/screens/TeamMappingScreen.tsx', 'if (lost && !window.confirm(', 'if (false && lost && !window.confirm(');
 breaks('W63', 'browser:whatsapp-interface', 'A file can be chosen with the keyboard', 'src/screens/UploadScreen.tsx', 'className="sr-only"', 'className="hidden"');
 breaks('W64', 'browser:whatsapp-interface', 'Every field has a name', 'src/screens/ColumnMappingScreen.tsx', ' htmlFor={`column-${key}`}');

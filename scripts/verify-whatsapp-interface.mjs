@@ -241,17 +241,19 @@ job('Add engineer with the keyboard and the mouse', BOTH, async ({ page, L, load
   await list('System').selectOption('Sam Example');
   ok([(await teams()).System, await list('System').inputValue()], [['Sam Example'], ''], 'with the mouse the same');
   // A name reached with the arrow keys is added when the person goes on, by any road.
-  const [first, ...others] = await list('Network').evaluate((e) => [...e.options].map((o) => o.value).filter(Boolean));
+  const [first] = await list('Network').evaluate((e) => [...e.options].map((o) => o.value).filter(Boolean));
   await list('Network').focus(); await page.keyboard.press('ArrowDown');
   await list('Network').evaluate((e) => e.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
   ok([(await teams()).Network, await list('Network').inputValue()], [[], first], 'another window in front is not going on');
+  await page.keyboard.press('Home'); await page.keyboard.press('Tab');
+  ok((await teams()).Network, [], 'back at “Select an engineer…”: nobody is added');
+  await list('Network').focus(); await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Tab');
   ok((await teams()).Network, [first], 'Tab adds the one that is shown');
-  await list('Network').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Home'); await page.keyboard.press('Tab');
-  ok((await teams()).Network, [first], 'back at “Select an engineer…”: nobody is added');
+  await L('.app-content').getByLabel(`Remove ${first}`).click();
   await list('Network').focus(); await page.keyboard.press('ArrowDown');
   await L('.app-content').getByRole('button', { name: 'Save Engineer Selection & Continue' }).click();
-  ok([(await teams()).Network, await L('.app-content h2').first().innerText()], [[first, others[0]].sort(), 'Status and Category Rules'], 'and so does Continue');
+  ok([(await teams()).Network, await L('.app-content h2').first().innerText()], [[first], 'Status and Category Rules'], 'and so does Continue');
 }, { storage: saved({ EUC: [], System: [], Network: [] }) });
 
 job('every file can be chosen with the keyboard', BOTH, async ({ page, L, load, menu }) => {

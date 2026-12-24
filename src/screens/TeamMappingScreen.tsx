@@ -17,24 +17,31 @@ function downloadText(text: string, fileName: string, type: string) {
   URL.revokeObjectURL(url)
 }
 
-/** Choosing a name adds nobody yet: with the arrow keys every name on the way is chosen for a moment. */
+/** Choosing a name adds the engineer. With the arrow keys on the closed list every name on the way is chosen for a
+ *  moment, so a name reached like that waits for Enter or for the person to go on (F13). */
 function AddEngineer({ team, suggested, all, onAdd }: { team: Team; suggested: string[]; all: string[]; onAdd: (name: string) => void }) {
-  const [name, setName] = useState('')
-  const list = useRef<HTMLSelectElement>(null)
+  const [waiting, setWaiting] = useState('')
+  const looking = useRef(false) // true after a key that changes the closed list; while the list is open the page gets no keys
   // A name leaves the list when it is in a team by now, or when the search box hides it.
-  const chosen = suggested.includes(name) || all.includes(name) ? name : ''
-  const add = () => { if (chosen) { onAdd(chosen); setName('') } else list.current?.focus() }
+  const shown = suggested.includes(waiting) || all.includes(waiting) ? waiting : ''
+  const add = (name: string) => { setWaiting(''); if (name) onAdd(name) }
   return (
     <div>
       <label className="label" htmlFor={`add-${team}`}>Add engineer</label>
-      <div className="flex gap-2">
-        <select ref={list} id={`add-${team}`} aria-label={`Add engineer to ${team}`} className="field" value={chosen} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && chosen) { e.preventDefault(); add() } }}>
-          <option value="">Select an engineer…</option>
-          {suggested.length > 0 && <optgroup label={`Suggested for ${team}`}>{suggested.map((option) => <option key={option} value={option}>{option}</option>)}</optgroup>}
-          {all.length > 0 && <optgroup label="Other imported engineers">{all.map((option) => <option key={option} value={option}>{option}</option>)}</optgroup>}
-        </select>
-        <button type="button" className="btn-secondary shrink-0" aria-label={`Add to ${team}`} onClick={add}>Add</button>
-      </div>
+      <select
+        id={`add-${team}`} aria-label={`Add engineer to ${team}`} className="field" value={shown}
+        onPointerDown={() => { looking.current = false }}
+        onKeyDown={(e) => {
+          looking.current = !e.altKey && !['Enter', ' ', 'F4'].includes(e.key) // these open the list
+          if (e.key === 'Enter' && shown) { e.preventDefault(); add(shown) }
+        }}
+        onChange={(e) => (looking.current ? setWaiting : add)(e.target.value)}
+        onBlur={(e) => { if (document.activeElement !== e.currentTarget) add(shown) }} // not when another window comes in front
+      >
+        <option value="">Select an engineer…</option>
+        {suggested.length > 0 && <optgroup label={`Suggested for ${team}`}>{suggested.map((option) => <option key={option} value={option}>{option}</option>)}</optgroup>}
+        {all.length > 0 && <optgroup label="Other imported engineers">{all.map((option) => <option key={option} value={option}>{option}</option>)}</optgroup>}
+      </select>
     </div>
   )
 }

@@ -24,7 +24,7 @@ The BMC system is shared with teams this report does not cover (for example appl
 - An engineer can be selected for EUC, System, or Network.
 - Matching is case-insensitive and trims surrounding spaces.
 - One engineer/alias cannot belong to multiple teams.
-- **Add engineer** lists the names in the uploaded file. Choosing a name adds nobody yet: press **Add**, or Enter in the list.
+- **Add engineer** lists the names in the uploaded file. Choosing a name adds the engineer. With the arrow keys on the closed list, the name on show is added with Enter or when you go on.
 - **Use BMC suggestions** is an explicit, optional action: it proposes engineers based on their dominant EUC/System/Network **Assigned Group** during the latest 90 days present in the workbook. Nothing is selected automatically on import. It and **Clear** ask first when they would remove names from the team they are in now, and say how many.
 - Every engineer you do not select stays **Review / Unassigned / out of scope** and is excluded from all three team totals. This is how other BMC teams are kept out of the report without naming them in code.
 - A blank Assigned Engineer is never auto-assigned from its Assigned Group; it stays out of scope.
@@ -101,7 +101,7 @@ The **Ticket ID prefix** is authoritative — it is the most reliable indicator 
 | Ticket ID prefix | Ticket type | Category |
 | --- | --- | --- |
 | `INC…` | Incident | **Incident**, always |
-| `SRV…` | Service Request | **Onboarding** / **Offboarding** / **Schedule** from the structured type and description keywords, otherwise **Other** |
+| `SRV…` | Service Request | **Onboarding** / **Offboarding** / **Schedule** from keywords in the description, otherwise **Other**. The type counts only for Schedule (below) |
 | `FSC…` | Forward Schedule | **Schedule**, always |
 | `EVT…` | Event | **Other** (monitoring noise, not reportable engineer workload) |
 | anything else | Unknown | **Other**, and the prefix is reported in validation rather than guessed at |
