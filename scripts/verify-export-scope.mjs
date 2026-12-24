@@ -37,10 +37,9 @@ const server = createServer((q, r) => {
 }).listen(0, '127.0.0.1');
 await new Promise((ok) => server.once('listening', ok));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await playwright.chromium.launch({ args: ['--no-sandbox'] });
 let checks = 0;
 
-async function run(target) {
+async function run(browser, target) {
   const ctx = await browser.newContext({ acceptDownloads: true, timezoneId: 'Asia/Singapore', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route((u) => !u.href.startsWith(origin) && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), (route) => route.abort());
   const page = await ctx.newPage();
@@ -146,11 +145,13 @@ async function run(target) {
   await ctx.close();
 }
 
+// Side by side, each in a browser of its own: pages of one browser share its clipboard.
 try {
-  await run('standalone');
-  await run('app');
+  await Promise.all(['standalone', 'app'].map(async (target) => {
+    const browser = await playwright.chromium.launch({ args: ['--no-sandbox'] });
+    try { await run(browser, target); } finally { await browser.close(); }
+  }));
 } finally {
-  await browser.close();
   server.close();
 }
 console.log(`PASS: ${checks} export-scope checks (standalone /legacy/daily-email/ and the app's #/email)`);

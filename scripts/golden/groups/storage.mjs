@@ -33,7 +33,7 @@ export async function generate({ emailRoot }) {
 
   // ---- WhatsApp report: src/lib/storage.ts --------------------------------
   const { createServer } = await import(pathToFileURL(resolve(repoRoot, 'node_modules/vite/dist/node/index.js')).href);
-  const server = await createServer({ root: repoRoot, configFile: resolve(repoRoot, 'vite.config.ts'), logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } });
+  const server = await createServer({ root: repoRoot, configFile: resolve(repoRoot, 'vite.config.ts'), logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true } }); // no browser, so nothing to prepare for one
   try {
     const storage = await server.ssrLoadModule('/src/lib/storage.ts');
     const v2 = {

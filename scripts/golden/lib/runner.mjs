@@ -32,7 +32,8 @@ export function options(argv) {
   return { args, selected, root: resolve(args.out || goldenRoot), emailRoot: needsEmail ? resolveEmailRoot(args) : null };
 }
 
-/** Generates one group in a separate Node process (see child.mjs) and returns its files. */
+/** Generates one group in a separate Node process (see child.mjs) and returns its files.
+ *  environment: why this machine cannot give a verdict for the group, or ''. */
 export async function generateGroup(name, ctx) {
   const tmp = mkdtempSync(join(tmpdir(), `golden-${name}-`));
   try {
@@ -43,7 +44,7 @@ export async function generateGroup(name, ctx) {
     const files = new Map(index.map((key) => [key, BINARY.test(key) ? readFileSync(join(tmp, key)) : readFileSync(join(tmp, key), 'utf8')]));
     for (const key of files.keys()) if (!key.startsWith(GROUPS[name].prefix)) throw new Error(`${name} produced ${key} outside ${GROUPS[name].prefix}`);
     const mod = await GROUPS[name].load();
-    return { files, compare: mod.compare };
+    return { files, compare: mod.compare, environment: mod.environmentProblem?.(files) || '' };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

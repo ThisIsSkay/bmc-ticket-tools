@@ -70,7 +70,7 @@ export function visualFixtures() {
 
 export async function generate() {
   const { createServer } = await import(pathToFileURL(resolve(repoRoot, 'node_modules/vite/dist/node/index.js')).href);
-  const server = await createServer({ root: repoRoot, configFile: resolve(repoRoot, 'vite.config.ts'), logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } });
+  const server = await createServer({ root: repoRoot, configFile: resolve(repoRoot, 'vite.config.ts'), logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true } }); // no browser, so nothing to prepare for one
   const files = new Map();
   try {
     const load = (p) => server.ssrLoadModule(p);

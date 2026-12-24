@@ -3,6 +3,7 @@
 //   npm run build:gh-pages && npm run stage:pages && npm run verify
 // Needs Playwright (NODE_PATH=<dir containing playwright> if it is not in node_modules).
 //   VERIFY_JOBS=3            how many checks run at the same time
+//   --slow                   as on a slow office laptop (npm run verify:slow, scripts/lib/slow-computer.cjs)
 //   SKIP_IMAGE_GOLDENS=1     exported images are checked but not compared with the recorded ones,
 //                            which need one exact browser and font set (docs/merge/BASELINE.md)
 import { spawn } from 'node:child_process';
@@ -29,11 +30,12 @@ const serve = async (page) => {
   return { server, url: `http://127.0.0.1:${server.address().port}/` };
 };
 const [email, survey] = await Promise.all([serve('daily-email'), serve('customer-survey')]);
+const slow = process.argv.includes('--slow') ? ['--require', resolve(root, 'scripts/lib/slow-computer.cjs')] : [];
 
 const run = (script) => new Promise((done) => {
   const started = Date.now();
   let output = '';
-  const child = spawn(process.execPath, [resolve(root, 'scripts', script)], { cwd: root, env: { ...process.env, BMC_PREVIEW_URL: email.url, SURVEY_URL: survey.url } });
+  const child = spawn(process.execPath, [...slow, resolve(root, 'scripts', script)], { cwd: root, env: { ...process.env, BMC_PREVIEW_URL: email.url, SURVEY_URL: survey.url } });
   const timer = setTimeout(() => { output += `\nStopped after ${LIMIT_MS / 1000} s.`; child.kill('SIGKILL'); }, LIMIT_MS);
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { output += chunk; });
   child.on('close', (code) => {
@@ -45,6 +47,9 @@ const run = (script) => new Promise((done) => {
 
 // Every scripts/verify-*.mjs is included, so a new check cannot be forgotten.
 const queue = readdirSync(resolve(root, 'scripts')).filter((name) => /^verify-.*\.mjs$/.test(name) && name !== 'verify-all.mjs').sort();
+// The longest first, so that no worker starts one of them when the others have finished.
+const LONG = ['export-scope', 'unified', 'phone', 'email-scope', 'delivery', 'survey', 'file-reading'].map((name) => `verify-${name}.mjs`);
+queue.sort((a, b) => (LONG.indexOf(a) + 1 || 99) - (LONG.indexOf(b) + 1 || 99));
 const total = queue.length;
 const results = [];
 const worker = async () => { while (queue.length) results.push(await run(queue.shift())); };

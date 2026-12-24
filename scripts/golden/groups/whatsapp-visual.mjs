@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { RECORDED_CHROMIUM, launchRecorded } from '../../lib/recorded-browser.mjs';
 import { repoRoot, stableJson } from '../lib/util.mjs';
 
 import { SITE_BASE as BASE } from '../../site-base.mjs'; // the site's path on GitHub Pages
@@ -63,7 +64,7 @@ export async function generate({ fixtures }) {
   const outDir = await build();
   const server = await serve(outDir);
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ args: ['--no-sandbox', '--font-render-hinting=none'] });
+  const browser = await launchRecorded(chromium, { args: ['--no-sandbox', '--font-render-hinting=none'] });
   const files = new Map();
   const meta = { chromium: browser.version(), cases: {} };
   try {
@@ -110,6 +111,12 @@ export async function generate({ fixtures }) {
   }
   files.set('whatsapp/visual/meta.json', stableJson(meta));
   return files;
+}
+
+/** Why this machine cannot give a verdict: another browser may draw the same report differently. */
+export function environmentProblem(files) {
+  const used = JSON.parse(files.get('whatsapp/visual/meta.json')).chromium;
+  return used === RECORDED_CHROMIUM ? '' : `The images were recorded with Chromium ${RECORDED_CHROMIUM}; this machine has ${used}. Install that version or set CHROMIUM_PATH to it (docs/merge/BASELINE.md).`;
 }
 
 /** PNG: exact pixels including transparency (alpha). JPEG: same dimensions and at most 0.1% of pixels off by more than 16 levels in R, G or B. */
