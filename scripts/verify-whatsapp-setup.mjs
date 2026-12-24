@@ -213,6 +213,26 @@ job('B11 imported settings', async ({ L, load, nav, asked, config, counts, page 
   ok((await config()).teams.EUC, ['Pat Example'], 'B11: OK replaces them');
 });
 
+job('an imported file counts completely or not at all', async ({ L, load, nav, asked, config, counts }) => {
+  const choose = (name, body) => () => L('.app-content input[type="file"]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)) });
+  await load(csv([row('INC900000001', 'Completed', '2026-12-23'), row('INC900000002', 'Completed', '2026-12-23', 'Sam Example')]));
+  ok((await counts())[2], 1, 'the word completed was added to Closed');
+  await nav('Configuration').click();
+  await asked(choose('pending.json', { statuses: { Pending: ['pending', 'awaiting vendor'] } }));
+  ok((await counts())[2], 1, 'a file with only the Pending list leaves the Closed list alone');
+  const before = await config();
+  ok([before.statuses.Pending, before.statuses.Closed], [['pending', 'awaiting vendor'], ['closed', 'resolved', 'completed']], 'and changes only its own');
+  await nav('Configuration').click();
+  match(await asked(choose('damaged.json', { config: { teams: { EUC: ['Pat Example'], System: 'Sam Example', Network: [] }, statuses: STATUSES } })), /“System”.*nothing was changed/i, 'a damaged team refuses the file');
+  await nav('Engineer Selection').click();
+  match(await asked(choose('teams.csv', 'team,alias\nEUC,Alex Example\nSystems,Sam Example\n')), /“Systems”.*nothing was changed/i, 'an unknown team refuses the engineer list');
+  ok(await config(), before, 'nothing was changed');
+  // As Excel saves it: semicolons, a third column and the older Windows letters.
+  await asked(choose('from-excel.csv', Buffer.from('Team;Alias;Notes\r\nEUC;Alex Example;lead\r\nNetwork;Jos\xe9 Example;\r\n', 'latin1')));
+  await L('.app-content').getByText('José Example').first().waitFor();
+  ok((await config()).teams, { EUC: ['Alex Example'], System: [], Network: ['José Example'] }, 'an engineer list saved by Excel is read by its headings');
+}, saved({ statuses: { ...STATUSES, Closed: ['closed', 'resolved', 'completed'] } }));
+
 job('B12 no Resolved Date column', async ({ load, heading, nav, L, page, target }) => {
   await load(csv(GOOD.trim().split('\n').slice(1).map((l) => l.split(',').filter((_, i) => i !== 6)), HEAD.filter((h) => h !== 'Resolved Date')));
   match(await heading(), /Column Mapping/, 'B12: stops at Column Mapping');

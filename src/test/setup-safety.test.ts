@@ -170,11 +170,35 @@ describe('B11 imported files are checked first', async () => {
     for (const text of ['{}', '[]', '"text"', 'null', '{"version":1,"settings":{"to":"team@example.com"}}', '{"config":"x"}', '{"EUC":"Alex Example"}', 'not json'])
       expect(() => readConfiguration(text, current, TODAY), text).toThrow(/nothing was changed/i)
   })
-  it('drops unknown columns and values of the wrong kind', async () => {
+  it('lists that are not in the file stay as they are', async () => {
     const { readConfiguration } = await load()
-    const result = readConfiguration(JSON.stringify({ columnMapping: { ticketId: 'Ticket ID', other: 'x', status: 5 }, feedback: { EUC: '3', System: 2 } }), current, TODAY)
-    expect(result.columnMapping).toEqual({ ...defaultColumnMapping, ticketId: 'Ticket ID' })
-    expect(result.feedback).toEqual({ EUC: 0, System: 2, Network: 0 })
+    const own = withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['closed', 'resolved', 'completed'] }, categories: { ...defaultConfig.categories, Onboarding: ['new hire'] } })
+    const after = (file: unknown) => readConfiguration(JSON.stringify(file), own, TODAY)
+    expect(after({ statuses: { Pending: ['pending', 'awaiting vendor'] } }).config).toEqual({ ...own, statuses: { ...own.statuses, Pending: ['pending', 'awaiting vendor'] } })
+    expect(after({ categories: { Schedule: ['patching'] } }).config).toEqual({ ...own, categories: { ...own.categories, Schedule: ['patching'] } })
+    expect(after({ config: { teams: { Network: ['Pat Example'] } } })).toMatchObject({ config: { ...own, teams: { ...own.teams, Network: ['Pat Example'] } }, imported: ['engineers (1)'] })
+    expect(after({ exportedAt: new Date(2026, 11, 23, 10).toISOString(), feedback: { System: 2 } }).feedback).toEqual({ System: 2 })
+  })
+  it('one wrong part refuses the whole file, and the message names it', async () => {
+    const { readConfiguration } = await load()
+    const wrong: [string, unknown][] = [
+      ['Closed', { statuses: { ...defaultConfig.statuses, Closed: 'closed, resolved, completed' } }],
+      ['Closed', { statuses: { Closed: ['closed', 5] } }],
+      ['Close', { statuses: { Pending: ['pending'], Close: ['done'] } }],
+      ['Onboarding', { config: { ...current, categories: { Onboarding: 'new hire' } } }],
+      ['System', { version: 1, config: { ...current, teams: { EUC: ['Pat Example'], System: 'Sam Example', Network: [] } } }],
+      ['System', { teams: { EUC: ['Pat Example'], System: [{ name: 'Sam Example' }], Network: [] } }],
+      ['Systems', { EUC: ['Pat Example'], Systems: ['Sam Example'], Network: [] }],
+      ['teams', { config: { ...current, teams: null } }],
+      ['Categories', { statuses: defaultConfig.statuses, Categories: defaultConfig.categories }],
+      ['status', { columnMapping: { ticketId: 'Ticket ID', status: 5 } }],
+      ['other', { columnMapping: { ticketId: 'Ticket ID', other: 'x' } }],
+      ['closedDate', { columnMapping: { ticketId: 'Ticket ID' }, columnChoices: { closedDate: ['x'] } }],
+      ['offered', { columnMapping: { ticketId: 'Ticket ID' }, columnChoices: { closedDate: 'x', offered: 'y' } }],
+      ['EUC', { exportedAt: new Date(2026, 11, 23, 10).toISOString(), feedback: { EUC: '3', System: 2 } }],
+    ]
+    for (const [name, file] of wrong) expect(() => readConfiguration(JSON.stringify(file), current, TODAY), JSON.stringify(file)).toThrow(new RegExp(`“${name}”.*nothing was changed`))
+    expect(() => readConfiguration('{"statuses":{},"categories":{}}', current, TODAY)).toThrow(/no WhatsApp Report settings/)
   })
   it('does not bring back feedback numbers from another day', async () => {
     const { readConfiguration } = await load()
@@ -188,6 +212,27 @@ describe('B11 imported files are checked first', async () => {
     expect(readTeams('{"EUC":["Alex Example"]}', 'teams.json')).toEqual({ EUC: ['Alex Example'], System: [], Network: [] })
     for (const [text, name] of [['Ticket ID,Status\nINC900000001,Assigned\n', 'export.csv'], ['', 'empty.csv'], ['{"a":1}', 'x.json'], ['[1]', 'x.json'], ['{"EUC":"Alex"}', 'x.json']])
       expect(() => readTeams(text, name), name + text).toThrow(/nothing was changed/i)
+  })
+  it('an engineer list is read by its headings, as any other CSV', async () => {
+    const { readTeams } = await load()
+    const names = { EUC: ['Alex Example'], System: ['Example, Sam'], Network: ['Chris "CJ" Example'] }
+    for (const text of [
+      'team,alias,notes\r\nEUC,Alex Example,lead\r\nSystem,"Example, Sam",\r\nNetwork,"Chris ""CJ"" Example",night\r\n',
+      'Alias;Team\nAlex Example;EUC\n"Example, Sam";system\n;\n"Chris ""CJ"" Example";NETWORK\n',
+    ]) expect(readTeams(text, 'teams.csv')).toEqual(names)
+  })
+  it('an engineer list with an unknown team or a damaged line is refused as a whole', async () => {
+    const { readTeams } = await load()
+    for (const [name, line] of [['Systems', 'Systems,Sam Example'], ['Sam Example', ',Sam Example']]) expect(() => readTeams(`team,alias\nEUC,Alex Example\n${line}\n`, 'teams.csv')).toThrow(new RegExp(`“${name}”.*nothing was changed`))
+    expect(() => readTeams('team,alias\nEUC,"Alex Example\nSystem,Sam Example\n', 'teams.csv')).toThrow(/quotation mark.*nothing was changed/)
+    expect(() => readTeams('{"EUC":["Alex Example"],"Systems":["Sam Example"]}', 'teams.json')).toThrow(/“Systems”.*nothing was changed/)
+  })
+  it('a team that is not in the engineer list keeps its engineers', async () => {
+    const { readTeams } = await load()
+    const now = { EUC: ['Alex Example'], System: ['Sam Example'], Network: [] }
+    expect(readTeams('{"EUC":["Pat Example"]}', 'teams.json', now)).toEqual({ EUC: ['Pat Example'], System: ['Sam Example'], Network: [] })
+    // A CSV cannot show an empty team, so it replaces the whole selection, as the question on screen says.
+    expect(readTeams('team,alias\nEUC,Pat Example\n', 'teams.csv', now)).toEqual({ EUC: ['Pat Example'], System: [], Network: [] })
   })
   it('Cancelled counts the same before and after a reload, wherever it is listed', () => {
     const moved = withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['closed', 'resolved', 'cancelled'], Cancelled: [] } })
