@@ -16,6 +16,8 @@ const HEAD = ['Ticket ID', 'Assigned Engineer', 'Status', 'Incident Type', 'Desc
 const csv = (rows, head = HEAD) => [head, ...rows].map((r) => r.join(',')).join('\n') + '\n';
 const row = (id, status, closed = '', who = 'Alex Example') => [id, who, status, 'Incident', 'Fictional ticket', '2026-12-23', closed, 'EXAMPLE_EUC'];
 const GOOD = csv([row('INC900000001', 'Assigned'), row('INC900000002', 'Pending'), row('INC900000003', 'Resolved', '2026-12-23'), row('INC900000004', 'Pending', '', 'Sam Example')]);
+/** The same tickets with one heading renamed. */
+const renamed = (from, to) => GOOD.replace(from, to);
 
 const site = await openSite();
 let checks = 0;
@@ -25,7 +27,8 @@ const match = (text, pattern, message) => { assert.match(text, pattern, message)
 const tools = ({ page, L }) => {
   let uploads = 0;
   const nav = (name) => L('.sidebar-nav').getByRole('button', { name });
-  const upload = async (body, name = `fictional-${uploads += 1}.csv`) => { if (!await L('.app-content input[type="file"]').count()) await nav('Upload Data').click(); await L('.app-content input[type="file"]').first().setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(body) }); return name; };
+  // Two other screens have a file box of their own, for settings and engineers.
+  const upload = async (body, name = `fictional-${uploads += 1}.csv`) => { const input = L('.app-content input[accept*=".xlsx"]'); if (!await input.count()) await nav('Upload Data').click(); await input.setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(body) }); return name; };
   return {
     nav,
     upload,
@@ -39,6 +42,14 @@ const tools = ({ page, L }) => {
     /** The message of the next browser question or alert; ok answers it. */
     asked: async (action, answer = true) => { const wait = page.waitForEvent('dialog'); const acting = action(); const dialog = await wait; const text = dialog.message(); await (answer ? dialog.accept() : dialog.dismiss()); await acting; return text; },
     box: (label) => L('.app-content').getByLabel(label, { exact: true }),
+    /** From now on, counts the reports and ticket lists that are put on the page, also those taken away again at once. */
+    watchReports: async () => {
+      await page.evaluate(() => {
+        window.reportsShown = 0;
+        new MutationObserver((changes) => { for (const node of changes.flatMap((change) => [...change.addedNodes])) if (/Report Dashboard|Detailed Ticket Data/.test(node.textContent)) window.reportsShown += 1; }).observe(document.body, { childList: true, subtree: true });
+      });
+      return () => page.evaluate(() => window.reportsShown);
+    },
   };
 };
 const jobs = [];
@@ -155,6 +166,72 @@ job('B12 no Resolved Date column', async ({ load, heading, nav, L, page, target 
   if (target === 'app') ok(await page.locator('.tool-tabs').isVisible(), true, 'B12: app');
 });
 
+// No road leads to a report made with a missing column or an engineer in two teams (review of 2026-12-24).
+const OPEN_REPORT = 'Save Rules & Open Dashboard';
+job('no report while a required column is missing', async ({ L, page, load, nav, heading, notices, watchReports }) => {
+  for (const [from, to, label] of [['Resolved Date', 'Date 3', /Closed \/ Resolved date/], ['Ticket ID', 'Ticket No', /Ticket ID/], ['Status', 'State', /Status/], ['Submit Date', 'Date 1', /Created \/ Submit date/]]) {
+    await load(renamed(from, to));
+    const shown = await watchReports();
+    ok([await nav('Dashboard').isDisabled(), await nav('Ticket Data').isDisabled(), await L('.status-actions button').getByText('Dashboard', { exact: true }).isDisabled()], [true, true, true], `without ${from}: the menu and the top button are off`);
+    await nav('Rules').click();
+    await L('button').getByText(OPEN_REPORT).click();
+    match(await heading(), /Column Mapping/, `without ${from}: the Rules button leads to Column Mapping`);
+    match(await notices(), label, `without ${from}: the screen says which column is missing`);
+    match(await L('.review-pill').innerText(), /\d+ items? to review/, `without ${from}: the top line does not say that all is clear`);
+    ok(await shown(), 0, `without ${from}: no report was on the page, not even for a moment`);
+  }
+  await L('.app-content .panel').filter({ hasText: 'Created / Submit date' }).locator('select').selectOption('Date 1');
+  match(await heading(), /Column Mapping/, 'choosing the last column does not leave the screen');
+  ok(await notices(), '', 'but there is nothing left to say');
+  await nav('Dashboard').click();
+  await page.locator('#report-canvas').waitFor();
+});
+
+job('no report while an engineer is in two teams', async ({ L, page, load, nav, heading, notices, asked, box, counts, watchReports, profile, target }) => {
+  const NAMED = /one team[^]*Alex Example/;
+  await load(GOOD);
+  await counts();
+  const shown = await watchReports();
+  // Another window puts the engineer in a second team while the report is open here.
+  const tab = await profile.open('whatsapp', target, { now: NOW });
+  const second = { ...tab, ...tools(tab) };
+  await second.load(GOOD);
+  await second.nav('Engineer Selection').click();
+  await second.L('summary').getByText('Advanced').click();
+  const aliases = async (text) => { await second.box('System aliases').fill(text); await second.box('System aliases').blur(); };
+  await aliases('Sam Example\nAlex Example');
+  await L('.app-content h2').getByText('Engineer Selection').waitFor();
+  match(await notices(), NAMED, 'the report gives way to the screen that names the engineer');
+  match(await L('.review-pill').innerText(), /to review/, 'and the top line does not say that all is clear');
+  ok([await nav('Dashboard').isDisabled(), await nav('Ticket Data').isDisabled()], [true, true], 'the menu is off');
+  await nav('Rules').click();
+  await L('button').getByText(OPEN_REPORT).click();
+  match(await heading(), /Engineer Selection/, 'the Rules button leads there too');
+  await aliases('Sam Example');
+  await L('.report-notice').waitFor({ state: 'detached' });
+  ok(await nav('Dashboard').isDisabled(), false, 'corrected in the other window: the report can be opened again');
+  // An imported settings file.
+  await nav('Configuration').click();
+  const file = { name: 'settings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ EUC: ['Alex Example'], System: ['alex example'], Network: [] })) };
+  await asked(() => L('.app-content input[type="file"]').setInputFiles(file));
+  await nav('Rules').click();
+  await L('button').getByText(OPEN_REPORT).click();
+  match([await heading(), await notices()].join(), /Engineer Selection[^]*one team/, 'after an import as well');
+  await load(GOOD);
+  match([await heading(), await notices()].join(), /Engineer Selection[^]*one team/, 'and for the next file');
+  ok(await shown(), 0, 'in all this time no report was on the page, not even for a moment');
+  if (target === 'app') {
+    await page.locator('.shared-file input[type="file"]').setInputFiles({ name: 'shared.csv', mimeType: 'text/csv', buffer: Buffer.from(GOOD) });
+    await page.waitForFunction(() => document.querySelector('.tool-tab-badge')?.textContent === '!');
+    match(await page.locator('.tool-tab-badge').first().getAttribute('title'), /Engineer Selection/, 'the tab says so too');
+  }
+  // The link that opens the sample report directly.
+  const sample = await profile.open('whatsapp', target, { now: NOW, query: '?demo=1' });
+  await sample.L('.status-source .status-value').getByText('sample-bmc-export.xlsx').waitFor();
+  match(await sample.L('.app-content h2').first().textContent(), /Engineer Selection/, 'and for the sample');
+  assert.deepEqual([...second.errors, ...sample.errors], []);
+});
+
 job('B14 details of the last report', async ({ L, page, load, counts, setNow, reload, nav }) => {
   const generated = async () => /Generated (\d\d:\d\d)/.exec(await L('.report-image-header').innerText())[1];
   const feedback = () => L('.feedback-control input').evaluateAll((all) => all.map((i) => i.value));
@@ -229,5 +306,6 @@ for (const target of ['standalone', 'app']) jobs.push([`B24 two Survey windows (
   await profile.close();
 }]);
 
-try { await inParallel(jobs, 5); } finally { await site.close(); }
+const only = process.argv[2];
+try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs, 5); } finally { await site.close(); }
 console.log(`PASS: ${checks} WhatsApp settings and import checks (original page and in the app), and Survey settings in two windows`);
