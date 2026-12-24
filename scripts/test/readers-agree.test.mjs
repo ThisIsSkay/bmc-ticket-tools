@@ -96,6 +96,7 @@ describe('the same file in all three tools', () => {
     ['real dates', READ, x(TABLE)],
     ['three empty sheets first and a wrong size', READ, x({ '1-Export': [], '2-Export': [], '3-Export': [], '4-All Tickets': TABLE }, { dimension: 'A1' })],
     ['a hidden sheet with more tickets', READ, x({ Old: [...TABLE, real('INC000000000008', '2026-11-01 09:00')], Tickets: TABLE }, { hidden: ['Old'] })],
+    ['a longer sheet with something else', READ, x({ List: [['Name', 'Status'], ...Array.from({ length: 30 }, (_, i) => [`Item ${i}`, 'Example'])], Tickets: TABLE })],
     ['two sheets of the same size', READ, x({ December: TABLE, November: [HEAD, ...TICKETS.map((row) => real(`${row[8]}9`, '2026-11-22 10:00'))] })],
     ['texts inside the cells', READ, x(TABLE, { shared: false })],
     ['a name before every element, as .NET programs write', READ, x(TABLE, { prefix: 'x' })],
@@ -160,6 +161,8 @@ describe('the same file in all three tools', () => {
       const file = !cells && often(0.7) ? ['export.csv', csv(main, pick([',', ';', '\t']))] : ['export.xlsx', workbook(often(0.5) ? { Tickets: main } : { Export: other, Tickets: main }, { shared: often(0.7), dimension: often(0.3) ? 'A1:E3' : '' })];
       const result = await readAll(...file), found = differences(result);
       if (states(result) === READ) all.read += 1;
+      // What WhatsApp reads without a notice, the others read too; they may not start to ask or refuse.
+      else if (result.whatsapp.state === 'read' && !result.whatsapp.notice) found.push(states(result));
       if (found.length) wrong.push(`file ${n} (${file[0]}): ${found[0]}`);
     }
     expect(wrong).toEqual([]);
