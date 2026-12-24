@@ -85,7 +85,7 @@ for (const [device, vp, theme] of [['iphone', { width: 390, height: 844 }, 'ligh
   await page.addInitScript(([entries]) => { if (window === window.top && !sessionStorage.getItem('seeded')) { localStorage.clear(); for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [{
     'bmc-report:config:v2': JSON.stringify({ teams: fx.teams, statuses: null, categories: null }),
     'bmc-report:column-mapping:v2': JSON.stringify(fx.mapping),
-    'bmc-report:feedback:v1': JSON.stringify({ EUC: 2, System: 0, Network: 1 }),
+    'bmc-report:feedback:v1': JSON.stringify({ EUC: 2, System: 0, Network: 1, date: '2026-11-10' }),
     'bmc-report:theme:v1': theme,
   }]);
   const shot = (name) => (OUT ? page.screenshot({ path: `${OUT}/phone-${device}-${name}.png` }) : null);

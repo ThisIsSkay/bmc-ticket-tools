@@ -95,9 +95,9 @@ export function normalizeStatus(status: unknown, mappings: AppConfig['statuses']
   if (!needle) return 'Other'
   if (Object.hasOwn(FIXED_STATUS, needle)) return FIXED_STATUS[needle]
   const order: ReportStatus[] = [
+    'Closed', // first: a word somebody added to Closed counts, also when it stands in another box
     'New',
     'Pending',
-    'Closed',
     'Work in Progress',
     'Waiting User Reply',
     'On Hold',
@@ -163,6 +163,16 @@ export function categorizeTicket(
     if (matchesAny(description, rules[category])) return category
   }
   return 'Other'
+}
+
+/** For the Rules screen: words that do not count in their own box, because another box or a fixed word comes first. */
+export function wordsWithoutEffect({ statuses, categories }: Pick<AppConfig, 'statuses' | 'categories'>): string[] {
+  const overruled = (box: string, words: string[], counted: (word: string) => string): string[] =>
+    words.filter((word) => word.trim() && counted(word) !== box).map((word) => `“${word}” in ${box} counts as ${counted(word)}.`)
+  return [
+    ...Object.entries(statuses).flatMap(([box, words]) => (box === 'Other' ? [] : overruled(box, words, (word) => normalizeStatus(word, statuses)))),
+    ...(['Onboarding', 'Offboarding', 'Schedule'] as const).flatMap((box) => overruled(box, categories[box], (word) => categorizeTicket('Service Request', '', word, categories))),
+  ]
 }
 
 // Builds a local-midnight date, rejecting out-of-range components. The

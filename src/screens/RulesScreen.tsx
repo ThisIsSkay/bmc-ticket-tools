@@ -1,6 +1,7 @@
-import { RotateCcw } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, RotateCcw } from 'lucide-react'
 import { ListField } from '../components/ListField'
 import { defaultConfig } from '../config/defaults'
+import { wordsWithoutEffect } from '../lib/normalize'
 import type { AppConfig, ReportStatus, TicketCategory } from '../types'
 
 const statusOrder: Exclude<ReportStatus, 'Other'>[] = ['New', 'Pending', 'Closed', 'Work in Progress', 'Waiting User Reply', 'On Hold', 'Cancelled']
@@ -10,6 +11,7 @@ export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfi
   const reset = () => {
     if (window.confirm('Reset all status and category rules to the defaults? Your engineers stay as they are.')) onConfig({ ...config, statuses: defaultConfig.statuses, categories: defaultConfig.categories })
   }
+  const warnings = wordsWithoutEffect(config)
   return (
     <div className="space-y-6">
       <div><h2 className="text-2xl font-bold">Status and Category Rules</h2><p className="mt-1 text-sm text-gray-600">A status must match in full; capitals and extra spaces do not matter. A category keyword matches whole words in the description, so “schedule” is not found in “schedules”.</p></div>
@@ -29,6 +31,12 @@ export function RulesScreen({ config, onConfig, onContinue }: { config: AppConfi
         </div>
         <div className="mt-2 text-xs text-gray-500">The Ticket ID decides first: <strong>INC</strong> is always Incident, <strong>FSC</strong> is always Schedule, and <strong>EVT</strong> or an unknown prefix is Other. Only service requests (<strong>SRV</strong>) use these keywords: Onboarding first, then Offboarding, then Schedule, otherwise Other. A service request whose type is Forward Schedule or Preventive Maintenance is Schedule. The Incident box is not used.</div>
       </section>
+
+      {warnings.length > 0 ? (
+        <div className="rule-warning flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {warnings.join(' ')} Remove a word where it has no effect.</div>
+      ) : (
+        <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-800"><CheckCircle2 className="h-4 w-4" /> Every word counts in its own box.</div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" onClick={onContinue}>Save Rules &amp; Open Dashboard</button>

@@ -145,12 +145,12 @@ export function saveConfirmedMapping(mapping: ColumnMapping, headers: string[]):
   return saveColumnMapping(mapping)
 }
 
-/** Feedback numbers belong to one day and start at 0 on the next (B14). Older versions saved no date. */
+/** Feedback numbers belong to one day and start at 0 on the next (B14). Numbers without a date, from older versions, are not today's. */
 export function loadFeedback(today: string = localDateKey()): FeedbackValues {
   const raw = readUnknown(KEYS.feedback) as (Partial<FeedbackValues> & { date?: string }) | null
   if (!raw) return { ...defaultFeedback }
   const { date, ...values } = raw
-  return date && date !== today ? { ...defaultFeedback } : { ...defaultFeedback, ...values }
+  return date === today ? { ...defaultFeedback, ...values } : { ...defaultFeedback }
 }
 
 export function saveFeedback(feedback: FeedbackValues, today: string = localDateKey()): boolean {

@@ -86,12 +86,11 @@ export function readConfiguration(text: string, current: AppConfig, today: strin
 
   const feedback = group(file.feedback, 'feedback', TEAMS, isNumber, 'a number')
   if (holds(feedback)) {
-    const made = isText(file.exportedAt) ? new Date(file.exportedAt) : null
-    if (made && !Number.isNaN(made.getTime()) && localDateKey(made) !== today) result.note = 'The feedback numbers in this backup belong to another day and were left out.'
-    else {
+    const made = localDateKey(new Date(String(file.exportedAt)))
+    if (made === today) {
       result.feedback = feedback
       result.imported.push('feedback numbers')
-    }
+    } else result.note = `The feedback numbers in this file ${made.includes('NaN') ? 'have no date' : 'belong to another day'} and were left out.`
   }
   if (!result.imported.length) refuse(result.note ? `${result.note} The file holds nothing else` : none)
   return result
