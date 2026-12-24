@@ -36,7 +36,7 @@ export function parseDay(value, order = null) {
   if (value instanceof Date) return Number.isNaN(+value) ? null : day(value.getFullYear(), value.getMonth() + 1, value.getDate());
   const text = String(value ?? '').trim();
   if (!text) return null;
-  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(text);
+  let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)/.exec(text);
   if (m) {
     const written = day(+m[1], +m[2], +m[3]);
     return written && ZONE.test(text) ? parseDay(new Date(text.replace(' ', 'T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))) : written;

@@ -8,16 +8,18 @@ export function decodeCsv(buffer,requested='auto'){
  if(text.includes('\0')||text.includes('\uFFFD'))throw Error('Unrecognised text encoding. Export as UTF-8 CSV or UTF-16 with a BOM.');
  return text;
 }
+/** The same rules as in the other two tools: a first line sep=; names the separator, and a quotation mark is special only at the start of a value (24" monitor is text). */
 export function csvRows(text){
+ const named=/^sep=([,;\t])\r?\n/i.exec(text);if(named)text=text.slice(named[0].length);
  const first=text.split(/\r?\n/).find(line=>line.trim())||'';
  const counts={',':0,';':0,'\t':0};let quote=false;
  for(let i=0;i<first.length;i++){const c=first[i];if(c==='"'){if(quote&&first[i+1]==='"')i++;else quote=!quote;}else if(!quote&&c in counts)counts[c]++;}
  // No comma, semicolon or tab on the first line: a one-column file (e.g. a list of emails, 2026-12-15).
- let delimiter=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
- if(!counts[delimiter])delimiter=null;
+ let delimiter=named?.[1]||Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+ if(!named&&!counts[delimiter])delimiter=null;
  const rows=[];let row=[],field='',quoted=false,closed=false;
  for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}else field+=c;continue;}
- if(c==='"'){if(field||closed)throw Error('Malformed CSV quotes.');quoted=true;}
+ if(c==='"'&&!field&&!closed)quoted=true;
  else if(c===delimiter){row.push(field);field='';closed=false;}
  else if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field='';closed=false;}
  else {if(closed)throw Error('Unexpected text after a closing CSV quote.');field+=c;}}
