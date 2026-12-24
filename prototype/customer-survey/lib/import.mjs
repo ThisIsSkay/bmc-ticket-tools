@@ -38,6 +38,8 @@ export function readWorkbook(XLSX,buffer){
  return {sheets:rows(false),raw};
 }
 const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
+/** Headings are compared as in the other two tools: capitals, spaces, line breaks and marks such as _ * : do not matter. */
+const headingKey=value=>exact(value).replace(/\s*[^a-z\d+ ]+\s*/g,' ').trim();
 /**
  * Where the tickets are: {sheet, header} with the 1-based heading row, or null when no sheet has a known
  * heading. The same rule in all three tools (B18): the sheet with the most ticket headings, then the most rows.
@@ -45,14 +47,14 @@ const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
 export function findTickets(sheets){
  const text=value=>String(value??'').trim();
  return Object.entries(sheets).map(([sheet,rows])=>{
-  const filled=rows.filter(row=>row.some(text)),names=(filled[0]||[]).map(value=>text(value).toLowerCase().replace(/\s+/g,' '));
+  const filled=rows.filter(row=>row.some(text)),names=(filled[0]||[]).map(headingKey);
   return {sheet,header:rows.indexOf(filled[0])+1,known:TICKET_HEADINGS.filter(name=>names.includes(name)).length,count:filled.length};
  }).filter(found=>found.known).sort((a,b)=>b.known-a.known||b.count-a.count).map(({sheet,header})=>({sheet,header}))[0]||null;
 }
 const cell=value=>String(value??'').trim();
 /** Every heading of the file that belongs to a field, the best name first (fields: {key: [names]}), or ''. */
 export function chooseColumns(headers,fields){
- return Object.fromEntries(Object.entries(fields).map(([key,names])=>[key,names.map(name=>headers.find(h=>exact(h)===exact(name))).find(Boolean)||'']));
+ return Object.fromEntries(Object.entries(fields).map(([key,names])=>[key,names.map(name=>headers.find(h=>headingKey(h)===headingKey(name))).find(Boolean)||'']));
 }
 /**
  * A contact list whose first row is already a person gets headings, so that nobody is taken for one: Email where

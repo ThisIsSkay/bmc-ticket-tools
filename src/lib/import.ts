@@ -47,7 +47,7 @@ export function recommendWorksheet(parsed: ParsedWorkbook): string {
     const sheet = parsed.workbook.Sheets[name]
     if (!sheet?.['!ref']) continue
     const rows = filledRows(sheet)
-    const names = (rows[0] ?? []).map(normalizeText)
+    const names = (rows[0] ?? []).map(headingKey)
     const known = TICKET_HEADINGS.filter((heading) => names.includes(heading)).length
     if (known > best.known || (known === best.known && rows.length > best.rows)) best = { name, known, rows: rows.length }
   }
