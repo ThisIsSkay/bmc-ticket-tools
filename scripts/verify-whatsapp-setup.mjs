@@ -42,6 +42,16 @@ const tools = ({ page, L }) => {
     /** The message of the next browser question or alert; ok answers it. */
     asked: async (action, answer = true) => { const wait = page.waitForEvent('dialog'); const acting = action(); const dialog = await wait; const text = dialog.message(); await (answer ? dialog.accept() : dialog.dismiss()); await acting; return text; },
     box: (label) => L('.app-content').getByLabel(label, { exact: true }),
+    /** Every file chosen from now on is read only after the returned function is called. */
+    slowReads: async () => {
+      await page.evaluate(() => {
+        const read = Blob.prototype.arrayBuffer, waiting = [];
+        let slow = true;
+        Blob.prototype.arrayBuffer = function () { return slow ? new Promise((go) => waiting.push(go)).then(() => read.call(this)) : read.call(this); };
+        window.releaseReads = () => { slow = false; for (const go of waiting.splice(0)) go(); };
+      });
+      return () => page.evaluate(() => window.releaseReads());
+    },
     /** From now on, counts the reports and ticket lists that are put on the page, also those taken away again at once. */
     watchReports: async () => {
       await page.evaluate(() => {
@@ -170,6 +180,55 @@ job('B04 typing in the rules and alias boxes', async ({ L, load, box, config, na
   await box('EUC aliases').blur();
   ok((await config()).teams.EUC, ['Alex Example', 'New Person'], 'B04: aliases');
   ok((await counts()).slice(0, 3), [0, 2, 1], 'B04: the team keeps its tickets');
+});
+
+job('text typed in a box is kept and saved, whatever happens to the box', async ({ L, page, load, upload, slowReads, box, config, nav, reload, profile, target }) => {
+  const type = async (label, text) => { await box(label).focus(); await box(label).press('Control+End'); await box(label).pressSequentially(text); };
+  // What a browser does when another window or program comes to the front: the box gets blur and focusout, and keeps the cursor.
+  // (A page in a headless browser never loses the focus. Compared with a visible Chromium on 2026-12-24.)
+  const away = () => page.evaluate(() => { for (const bubbles of [false, true]) document.activeElement.dispatchEvent(new FocusEvent(bubbles ? 'focusout' : 'blur', { bubbles })); });
+  await load(GOOD);
+  await nav('Rules').click();
+  await type('Closed', '\ncompleted\n');
+  await away();
+  ok(await box('Closed').inputValue(), 'closed\nresolved\ncompleted\n', 'back from another window, the box holds what was typed');
+  ok((await config()).statuses.Closed, ['closed', 'resolved', 'completed'], 'which is saved already');
+  await box('Closed').pressSequentially('fulfilled');
+  await box('Closed').blur();
+  ok((await config()).statuses.Closed, ['closed', 'resolved', 'completed', 'fulfilled'], 'and typing goes on in the new line');
+  // A file that was still being read opens the report while the cursor is in a box.
+  const release = await slowReads();
+  const slow = await upload(GOOD);
+  await nav('Rules').click();
+  await type('Pending', '\nparked');
+  await release();
+  await L('.status-source .status-value').getByText(slow, { exact: true }).waitFor();
+  ok((await config()).statuses.Pending, ['pending', 'waiting for user', 'parked'], 'a box that disappears is saved');
+  await nav('Rules').click();
+  await type('On Hold', '\nwaiting for parts');
+  await reload();
+  ok((await config()).statuses['On Hold'], ['on hold', 'waiting for parts'], 'also when the page is loaded again');
+  // Names with a comma.
+  await load(csv([['INC900000001', '"Example, Jamie"', 'Assigned', 'Incident', 'Fictional ticket', '2026-12-23', '', 'EXAMPLE_EUC']]));
+  await nav('Engineer Selection').click();
+  await L('summary').getByText('Advanced').click();
+  await type('EUC aliases', '\nExample, Jamie');
+  await box('EUC aliases').blur();
+  ok((await config()).teams.EUC, ['Alex Example', 'Example, Jamie'], 'a comma does not split a name');
+  // The same box in two windows.
+  const tab = await profile.open('whatsapp', target, { now: NOW });
+  const second = { ...tab, ...tools(tab) };
+  await nav('Rules').click();
+  await second.nav('Rules').click();
+  await type('Waiting User Reply', 'awaiting vendor');
+  await second.box('Waiting User Reply').fill('awaiting user');
+  await second.box('Waiting User Reply').blur();
+  await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).statuses['Waiting User Reply'].length === 1, CONFIG);
+  ok(await box('Waiting User Reply').inputValue(), 'awaiting vendor', 'another window does not change the text under the cursor');
+  await box('Waiting User Reply').blur();
+  ok((await config()).statuses['Waiting User Reply'], ['awaiting user', 'awaiting vendor'], 'both words are kept');
+  ok(await box('Waiting User Reply').inputValue(), 'awaiting user\nawaiting vendor', 'and shown');
+  assert.deepEqual(second.errors, []);
 });
 
 job('B10 a file that cannot be read', async ({ L, load, upload, counts, notices, nav, page, target }) => {

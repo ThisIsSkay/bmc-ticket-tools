@@ -1,6 +1,7 @@
 // Audit batch 3 (2026-12-23): settings and imports that changed WhatsApp figures without a warning.
 // Fictional data only.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mergeEntries, parseEntries } from '../components/ListField'
 import { defaultColumnMapping, defaultConfig, requiredColumnKeys } from '../config/defaults'
 import { autoDetectColumns } from '../lib/import'
 import { normalizeRows } from '../lib/normalize'
@@ -116,6 +117,21 @@ describe('B13 one Closed rule for both figures', () => {
   it('the ticket list shows the same tickets as the figure', () => {
     const tickets = normalizeRows(rows, columns, withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['completed'] } }))
     expect(report.closedOnReportDateTickets(tickets, TODAY).map((t) => t.id)).toEqual(['INC900000001', 'INC900000002'])
+  })
+})
+
+describe('text typed in the rules and alias boxes', () => {
+  it('an alias is a whole line, commas included; a rule also ends at a comma', () => {
+    expect(parseEntries('Example, Alex\n  Example, Jamie \n\nExample, Jamie')).toEqual(['Example, Alex', 'Example, Jamie'])
+    expect(parseEntries('closed, completed\nhold, parked', ['hold, parked'], true)).toEqual(['closed', 'completed', 'hold, parked'])
+  })
+  it('when the list was changed elsewhere, only what was added and taken out here counts', () => {
+    const before = ['closed', 'resolved', 'done'], elsewhere = ['closed', 'resolved', 'done', 'completed']
+    expect(mergeEntries(['closed', 'resolved', 'fulfilled'], before, elsewhere)).toEqual(['closed', 'resolved', 'completed', 'fulfilled'])
+    expect(mergeEntries([...before, 'completed'], before, elsewhere)).toEqual(elsewhere)
+    expect(mergeEntries(before, before, elsewhere)).toEqual(elsewhere)
+    // Nothing changed elsewhere: the list is exactly what was typed, in that order.
+    expect(mergeEntries(['resolved', 'closed'], before, [...before])).toEqual(['resolved', 'closed'])
   })
 })
 
