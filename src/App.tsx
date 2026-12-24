@@ -11,7 +11,7 @@ import { ConfigScreen } from './screens/ConfigScreen'
 import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet } from './lib/import'
 import { buildValidation, engineersWithoutTickets, hasActivityOn } from './lib/report'
 import { dateReading, normalizeRows, validateTeamMapping } from './lib/normalize'
-import { defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
+import { columnLabels, defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
 import { columnsPickedByHand, hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
 import { formatDateKey, formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
 import type { AppConfig, ColumnMapping, FeedbackValues, Filters, ParsedWorkbook, RawRow } from './types'
@@ -97,6 +97,12 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const tickets = useMemo(() => normalizeRows(rows, columnMapping, config), [rows, columnMapping, config])
   const validation = useMemo(() => buildValidation(tickets), [tickets])
   const teamMappingErrors = useMemo(() => validateTeamMapping(config.teams), [config.teams])
+  const hasData = rows.length > 0
+  const mapped = requiredColumnKeys.every((key) => Boolean(columnMapping[key]))
+  // While a required column is missing or an engineer is in two teams there is no report, whatever asks for it: a
+  // button, another window or an imported file. Decided while drawing, so that a wrong one never shows for a moment.
+  const blockedBy: Screen | null = !hasData ? null : !mapped ? 'columns' : teamMappingErrors.length > 0 ? 'teams' : null
+  if (blockedBy && (screen === 'dashboard' || screen === 'details')) setScreen(blockedBy)
 
   useEffect(() => { saveConfig(config) }, [config])
   // Phones: the sidebar is a swipeable row of tabs; keep the current one in view.
@@ -122,11 +128,6 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     return () => window.clearInterval(timer)
   }, [])
 
-  const savedSetupWorksFor = (mapping: ColumnMapping) =>
-    hasSavedWorkflowSetup()
-    && requiredColumnKeys.every((key) => Boolean(mapping[key]))
-    && validateTeamMapping(config.teams).length === 0
-
   const importWorksheet = (next: ParsedWorkbook, sheet: string, preferSavedSetup: boolean) => {
     const imported = readWorksheet(next, sheet)
     if (imported.rows.length === 0) throw new Error('The selected worksheet contains no data rows.')
@@ -141,7 +142,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     setNow(new Date())
     setError('')
     setFailed(null)
-    setScreen(preferSavedSetup && savedSetupWorksFor(detected) ? 'dashboard' : 'columns')
+    setScreen(preferSavedSetup && hasSavedWorkflowSetup() ? 'dashboard' : 'columns')
     setImportCount((n) => n + 1)
   }
 
@@ -175,16 +176,15 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   }, [sharedFile?.id])
   useEffect(() => {
     if (!onFileStatus || (!fileName && !error)) return
-    // CX-9: a file is only "loaded" for the report once the required columns are mapped.
-    const mapped = requiredColumnKeys.every((key) => Boolean(columnMapping[key]))
+    // CX-9: a file is only "loaded" for the report once the report can be made.
     onFileStatus({
       name: fileName,
       sig: fileSig,
       rows: rows.length,
-      ok: rows.length > 0 && !error && mapped,
-      detail: error || (mapped ? `${fileName} · ${rows.length.toLocaleString()} rows` : `${fileName} · choose the required columns in Column Mapping`),
+      ok: rows.length > 0 && !error && !blockedBy,
+      detail: error || `${fileName} · ${!blockedBy ? `${rows.length.toLocaleString()} rows` : blockedBy === 'columns' ? 'choose the required columns in Column Mapping' : 'put each engineer in one team in Engineer Selection'}`,
     })
-  }, [fileName, rows.length, error, importCount, columnMapping, fileSig, onFileStatus])
+  }, [fileName, rows.length, error, importCount, blockedBy, fileSig, onFileStatus])
 
   const selectWorksheet = (sheet = selectedSheet) => {
     if (!parsed || !sheet) return
@@ -248,11 +248,11 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     if (settings.feedback) setFeedback(settings.feedback)
   }
 
-  const hasData = rows.length > 0
-  const mapped = requiredColumnKeys.every((key) => Boolean(columnMapping[key]))
-  // Shown above the report wherever it can be read or exported.
+  // Shown above the report wherever it can be read or exported. Without a report they say why, on the screen shown instead.
   const notices = useMemo(() => {
-    if (!hasData || !mapped) return []
+    if (!hasData) return []
+    if (blockedBy === 'columns') return [`The report needs a column for: ${requiredColumnKeys.filter((key) => !columnMapping[key]).map((key) => columnLabels[key]).join(', ')}. Choose it below.`]
+    if (blockedBy === 'teams') return [`The report needs each engineer in one team. In more than one: ${teamMappingErrors.join(', ')}. Remove the name where it does not belong.`]
     const absent = engineersWithoutTickets(tickets, config.teams)
     const { unproven } = dateReading(rows, columnMapping)
     return [
@@ -261,7 +261,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       unproven ? `Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.` : '',
       absent.length ? `No tickets in this file for: ${absent.slice(0, 10).join(', ')}${absent.length > 10 ? ` and ${absent.length - 10} more` : ''}. If a name changed in BMC, update it in Engineer Selection.` : '',
     ].filter(Boolean)
-  }, [hasData, mapped, rows, columnMapping, tickets, config.teams, failed, fileName, today])
+  }, [hasData, blockedBy, rows, columnMapping, tickets, config.teams, teamMappingErrors, failed, fileName, today])
   const allColumnsMapped = hasData && Object.values(columnMapping).every((value) => Boolean(value))
   const teamNeedsAttention = hasData && (teamMappingErrors.length > 0 || validation.unclassifiedAssignees.length > 0)
   const rulesNeedAttention = hasData && (validation.unknownStatusCount > 0 || validation.unknownCategoryCount > 0)
@@ -294,7 +294,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
               <div className="nav-group-label">{group.label}</div>
               <div className="nav-list">
                 {group.items.map(({ id, label, icon: Icon, needsData }) => {
-                  const disabled = Boolean((needsData && !hasData) || ((id === 'dashboard' || id === 'details') && (teamMappingErrors.length > 0 || !mapped)))
+                  const disabled = Boolean((needsData && !hasData) || ((id === 'dashboard' || id === 'details') && blockedBy))
                   const itemClass = ['nav-item', screen === id ? 'nav-item-active' : '', disabled ? 'nav-item-disabled' : ''].filter(Boolean).join(' ')
                   return (
                     <button key={id} disabled={disabled} onClick={() => setScreen(id)} className={itemClass}>
@@ -342,7 +342,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
               {warningCount ? `${warningCount} items to review` : 'Validation clear'}
               <ChevronDown size={15} strokeWidth={2.4} className={validationOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
             </button>
-            <button className="btn-secondary" disabled={!hasData || !mapped || teamMappingErrors.length > 0} onClick={() => setScreen('dashboard')}>Dashboard</button>
+            <button className="btn-secondary" disabled={!hasData || Boolean(blockedBy)} onClick={() => setScreen('dashboard')}>Dashboard</button>
           </div>
           {validationOpen && (
             <div className="validation-panel">
@@ -359,7 +359,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
         </div>
 
         <main className="app-content">
-          {(screen === 'dashboard' || screen === 'details') && notices.length > 0 && (
+          {(screen === 'dashboard' || screen === 'details' || screen === blockedBy) && notices.length > 0 && (
             <div className="mb-4 space-y-2" role="status">
               {notices.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
             </div>
