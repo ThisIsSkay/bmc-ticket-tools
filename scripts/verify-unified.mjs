@@ -644,6 +644,14 @@ try {
       assert.match(await sv.locator('#ticketInfo').innerText(), /^newer-utf8\.csv · 1 rows/, `CX-20: the encoding retry uses the newer file, not ${name}`);
       await sv.locator('#ticketEncoding').selectOption('auto');
     }
+    // The same in Email, which reads a file twice: for its rows, then for its fingerprint.
+    const daily = (row) => ({ mimeType: 'text/csv', buffer: Buffer.from(`Ticket ID,Submit Date,Status,Resolved Date,Description\n${row}\n`) });
+    await em.locator('#fileInput').setInputFiles({ name: 'older-email.csv', ...daily('INC900000001,2026-12-01,Pending,,slowsig') });
+    await cp.waitForFunction(() => window.__slowSigs === 1);
+    await em.locator('#fileInput').setInputFiles({ name: 'newer-email.csv', ...daily('INC900000002,2026-12-01,Pending,,Fictional') });
+    await cp.waitForFunction(() => window.__slowSigs === 0);
+    await cp.waitForTimeout(500);
+    assert.match(await em.locator('#importInfo').innerText(), /^Source: newer-email\.csv · 1 rows/, 'Email keeps the newer file');
     assert.deepEqual(cerr, []);
     await cctx.close();
 

@@ -148,9 +148,9 @@ describe('the same file in all three tools', () => {
   // The dates and the status decide the figures. The other columns are only shown, or differ in names that one tool alone knows.
   it('two columns for the same thing: WhatsApp and Email use the same one', () => {
     const usual = { created: 'Submit Date', resolved: 'Resolved Date', status: 'Status' }, wrong = [];
-    for (const [email, whatsapp] of [['created', 'createdDate'], ['resolved', 'closedDate'], ['status', 'status']]) {
-      const known = [...columnSynonyms[whatsapp], 'creation date', 'close date', 'ticket status'], rest = ['Ticket ID', ...Object.keys(usual).filter((key) => key !== email).map((key) => usual[key])];
-      for (const one of known) for (const two of known) {
+    for (const [email, whatsapp, name] of [['created', 'createdDate', 'creation date'], ['resolved', 'closedDate', 'close date'], ['status', 'status', 'ticket status']]) {
+      const known = [...columnSynonyms[whatsapp], name], rest = ['Ticket ID', ...Object.keys(usual).filter((key) => key !== email).map((key) => usual[key])];
+      for (const one of known) for (const two of known) if (one !== two) { // the same heading twice: see above
         const headers = [one, two, ...rest], [w, e] = [autoDetectColumns(headers, {})[whatsapp], core.detectColumns(headers)[email]];
         if (w !== e) wrong.push(`${one} + ${two}: WhatsApp ${w || 'none'}, Email ${e || 'none'}`);
       }

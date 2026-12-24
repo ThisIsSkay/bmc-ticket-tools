@@ -1,10 +1,11 @@
 /** Pure ticket processing. No network requests, no browser dependencies. */
+// Dates and status: the same names in the same order as columnSynonyms in src/config/defaults.ts, so that both tools use the same column.
 const columnNames = {
   id: ['ticket id', 'display id', 'incident id', 'request id'],
-  created: ['submit date', 'submitted date', 'created date', 'creation date'],
-  resolved: ['resolved date', 'closed date', 'closure date'],
+  created: ['submit date', 'submitted date', 'created date', 'create date', 'creation date', 'created'],
+  resolved: ['resolved date', 'closed date', 'close date', 'closure date'],
   modified: ['last modified date', 'modified date', 'updated date'],
-  status: ['status', 'ticket status'],
+  status: ['status', 'status value', 'ticket status'],
   assigned: ['assigned engineer', 'assigned to', 'assignee'],
   group: ['assigned group', 'support group', 'assignment group'],
   description: ['description', 'summary', 'title'],

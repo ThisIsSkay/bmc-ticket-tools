@@ -67,13 +67,14 @@ export const columnLabels: Record<keyof ColumnMapping, string> = {
   contract: 'Contract',
 }
 
+// Dates and status: the same names in the same order as columnNames in prototype/daily-email/lib/report-core.mjs.
 export const columnSynonyms: Record<keyof ColumnMapping, string[]> = {
   ticketId: ['ticket id', 'display id', 'incident id', 'request id', 'id'],
   assignedTo: ['assigned engineer', 'assigned to', 'assignee', 'assignedto', 'engineer'],
   status: ['status', 'status value', 'ticket status'],
   ticketType: ['incident type', 'ticket type', 'type', 'category', 'request type'],
   summary: ['summary', 'description', 'detailed description', 'title'],
-  createdDate: ['submit date', 'submitted date', 'created date', 'create date', 'created'],
+  createdDate: ['submit date', 'submitted date', 'created date', 'create date', 'creation date', 'created'],
   closedDate: ['resolved date', 'closed date', 'close date', 'closure date'],
   supportGroup: ['assigned group', 'support group', 'assignment group'],
   contract: ['contract number', 'contract id+', 'contract id', 'contract', 'contract description', 'contract name'],
