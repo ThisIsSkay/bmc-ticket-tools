@@ -1,6 +1,6 @@
 // Email Reports browser check (audit batch 2): the scope, dates and settings behind the customer
 // figures only change when someone changes them. B05, B08, B09, B20 and B24; F3, F4, F7 to F9,
-// F13, F20 and F21 of the review of 2026-12-24, and F7 of its architecture part.
+// F13, F18, F20 to F22 of the review of 2026-12-24, and F7 of its architecture part.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-scope.mjs
 import assert from 'node:assert/strict';
@@ -267,6 +267,25 @@ job('F7 a backup leaves the saved scope alone', async ({ L, load, mode, contract
   const backup = await settings(exported);
   ok(backup.settings.reportSetup.contracts, ['CN-EXAMPLE-B'], 'F7: the file has the scope on screen');
   ok([(await saved()).reportSetup.contracts, await L('#setupStatus').innerText()], [['CN-EXAMPLE-A'], 'Unsaved scope changes'], 'F7: the saved scope stays');
+});
+
+job('F18 a file that cannot be used', async ({ L, load }) => {
+  const choose = async (name, body) => { await L('#fileInput').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(body) }); await L('#fileWarning').getByText(name).waitFor(); return L('#fileWarning').innerText(); };
+  match(await choose('headings.csv', `${HEAD}\n`), /^Could not read headings\.csv: It has column headings but no tickets\.$/, 'F18: headings only, with nothing loaded before');
+  ok(await L('#result').isVisible(), false, 'F18: there is no report');
+  await load(csv(EUC, NET));
+  const twice = (name) => csv(EUC).split('\n').map((line, i) => (line ? `${line},${i ? 'other' : name}` : line)).join('\n');
+  for (const [name, body, reason] of [
+    ['no-tickets.csv', `${HEAD}\n`, 'It has column headings but no tickets.'],
+    ['no-status.csv', csv(EUC).replace('Status', 'State'), 'There is no column for Status.'],
+    ...['Contract Number', 'Assigned Group', 'Last Modified Date', 'Status'].map((heading, i) => [`twice-${i}.csv`, twice(heading), `The heading ${heading} appears more than once.`]),
+  ]) {
+    const said = await choose(name, body);
+    ok([said.includes(`Could not read ${name}: ${reason}`), said.endsWith('The report below still uses fictional-1.csv.')], [true, true], `F18 ${name}: the reason, and which file the report uses (${said})`);
+    ok([await L('#fileLabel').innerText(), await L('#uniqueCount').innerText(), await L('#copyHtml').isEnabled()], ['fictional-1.csv', '2', true], `F18 ${name}: the report stays and can be exported`);
+  }
+  await load(csv(EUC));
+  ok([await L('#uniqueCount').innerText(), await L('#fileWarning').isVisible()], ['1', false], 'F18: the next good file replaces it');
 });
 
 job('F20 Clear saved scope', async ({ L, load, mode, day, total, saved, reload, settings, exported, imported }) => {

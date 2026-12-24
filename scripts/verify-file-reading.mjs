@@ -182,7 +182,8 @@ job('B19 B25 B31 Email notices', BOTH, async ({ open }) => {
   match(await warning(), /quotation mark in this CSV never closes/, 'B25: a damaged file is refused');
   await email(csv([...HEAD, 'Status'], [...ticket('INC900000001'), 'Closed']));
   match(await warning(), /The heading Status appears more than once\. Keep one column with that name/, 'B31: which Status is right is not guessed');
-  ok(await L('#result').isVisible(), false, 'B31: and there is no report');
+  match(await warning(), /The report below still uses fictional-\d+\.csv\./, 'B31: the report of the file before stays, and says so (F18, 2026-12-24)');
+  ok([await L('#result').isVisible(), await L('#uniqueCount').innerText()], [true, '12'], 'B31: with its own figures');
   await email(xlsx({ Tickets: [HEAD, ticket('INC900000001', 'Assigned', '2026-12-22', '', '', 'First line_x000D_\nSecond line')] }));
   const preview = await F().evaluate(() => document.getElementById('emailFrame').srcdoc);
   match(preview, /First line\s+Second line/, 'B31: the text is there');
