@@ -43,6 +43,9 @@ visible at the top of every report (daily, outstanding, monthly) in every theme:
 5. Review totals and ticket details. Under **04 / Email preview & export**, choose
    theme A–D and use Open in Outlook + paste report, copy, HTML or EML.
 
+The email shows at most seven ticket types in a row: with more, the six largest have a column and the
+others are added up as **Other types**. The page and the Excel details show every type.
+
 Outstanding includes all current non-terminal statuses in the uploaded snapshot,
 not just the literal Pending status. Closed, Resolved, Cancelled and Canceled
 are excluded by the existing reporting rules. The selected daily date does not
@@ -133,6 +136,8 @@ Both screens should share the normalized import data and configuration. The curr
 **Classic Outlook script removed (2026-12-17):** the **Download Classic Outlook draft (.ps1)** button is gone. Company PCs blocked the downloaded script, so it did not work where the tool is used. Use **Open in Outlook + paste report** above, or **Copy formatted email** into a new Outlook message. For outstanding and monthly reports, attach the file from **Download Excel details** yourself.
 
 **New Outlook:** `.eml` may open but draft editability varies; use Copy formatted email when necessary. **Gmail:** use Copy formatted email into the signed-in compose window. Neither client receives automatic sign-in or sends from this static browser app. Client login credentials are neither requested nor stored.
+
+**Long links:** a web or mail address in the greeting, an introduction, the sender details or a signature is never changed, so it can be copied and opened. New Outlook and Gmail break it at the edge of the email. Classic Outlook may ignore that, so there a link longer than about 90 characters can still widen the message.
 
 ## Privacy
 

@@ -9,7 +9,8 @@ import {validHeaderLogo} from './header-logo.mjs';
  * text-bearing p/h1/h2/td/th, 1px solid borders, bgcolor + background-color.
  */
 import {signatureEmailHtml,plainToSignatureHtml,signatureImageSize} from './signature-html.mjs';
-import {pendingCaption,pendingDisclaimer,pendingColumns,pendingTicketValues,futureDatedWarning,groupRuns,groupHeading,PENDING_INTRO,normalizeDailySections,buildPendingView} from './pending-report.mjs';
+import {pendingCaption,pendingDisclaimer,pendingColumns,pendingTicketValues,pendingTicketLine,oneLine,futureDatedWarning,groupRuns,groupHeading,PENDING_INTRO,normalizeDailySections,buildPendingView} from './pending-report.mjs';
+import {limitColumns} from './ageing.mjs';
 
 const F='font-family:Arial,Helvetica,sans-serif;';
 const DOCTYPE='<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
@@ -20,7 +21,6 @@ export const normalizeVariant=value=>EMAIL_VARIANTS.includes(value)?value:'A';
 /** Missing values (blank, null, undefined, NaN) render as an em dash. */
 const text=v=>{if(typeof v==='number'&&!Number.isFinite(v))return '—';const s=String(v??'').trim();return s||'—';};
 const esc=v=>text(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const multiline=v=>esc(v).replace(/\r?\n/g,'<br />');
 /*
  * Arial advance widths (1/1000 em) for U+0020..U+007E, used only to decide
  * where a long unbroken value needs a break opportunity. Other characters are
@@ -29,12 +29,21 @@ const multiline=v=>esc(v).replace(/\r?\n/g,'<br />');
 const ARIAL_WIDTHS=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,
  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,
  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
-function charEm(ch){
+/** The same for Arial Bold, used in table headings. */
+const ARIAL_BOLD_WIDTHS=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,
+ 722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,
+ 556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+function charEm(ch,widths=ARIAL_WIDTHS){
  const code=ch.codePointAt(0);
- if(code>=0x20&&code<=0x7E)return ARIAL_WIDTHS[code-0x20]/1000;
+ if(code>=0x20&&code<=0x7E)return widths[code-0x20]/1000;
  return code>0xFFFF?1.4:code>=0x2E80?1.1:0.95;
 }
 const ENTITY_CHAR={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
+/** Escaped text as characters; an entity such as &amp; counts as one. */
+const unitsOf=escaped=>String(escaped).match(/&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);|[\s\S]/giu)||[];
+const unitEm=(unit,em=charEm)=>em(unit.length>1&&unit[0]==='&'?ENTITY_CHAR[unit]||'W':unit);
+/** Width of the longest word in escaped text, in units of the font size. */
+const longestWord=(escaped,em)=>Math.max(0,...String(escaped).split(/\s+|&#8203;/).map(word=>unitsOf(word).reduce((n,unit)=>n+unitEm(unit,em),0)));
 /**
  * Break opportunities for long unbroken values. Classic Outlook (Word)
  * ignores word-break, so zero-width spaces are inserted instead:
@@ -46,19 +55,26 @@ const ENTITY_CHAR={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
  * Values that already fit (ticket IDs, ordinary words) are left untouched.
  * Works on already-escaped text and never splits an entity such as &amp;.
  */
-export function softBreak(escaped,maxPx=Infinity,fontPx=12){
+export function softBreak(escaped,maxPx=Infinity,fontPx=12,em=charEm){
  return String(escaped).split(/(\s+)/).map(run=>{
   if(/^\s*$/.test(run))return run;
-  const units=run.match(/&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);|[\s\S]/giu)||[],maxChars=units.length>24?20:Infinity;
+  const units=unitsOf(run),maxChars=units.length>24?20:Infinity;
   let out='',chars=0,width=0;
   for(const unit of units){
-   const w=charEm(unit.length>1&&unit[0]==='&'?ENTITY_CHAR[unit]||'W':unit)*fontPx;
+   const w=unitEm(unit,em)*fontPx;
    if(chars&&(chars>=maxChars||width+w>maxPx)){out+='&#8203;';chars=0;width=0;}
    out+=unit;chars++;width+=w;
   }
   return out;
  }).join('');
 }
+/**
+ * F15: text that a person typed, already escaped. A link, mail address or path must stay correct when it is copied, so
+ * it gets no hidden characters: newer mail programs may break it anywhere. Classic Outlook (Word) ignores that and
+ * decides by itself, as before. Any other word that is too long for a line is broken like a ticket value.
+ */
+const fitLine=(escaped,px)=>escaped.split(/(\s+)/).map(run=>longestWord(run)*px<=640?run:/[\/\\@]|^www\./i.test(run)?`<span style="word-break:break-all;">${run}</span>`:softBreak(run,640,px)).join('');
+const typedText=(value,style)=>fitLine(esc(value),fontPx(style)).replace(/\r?\n/g,'<br />');
 const WRAP='word-wrap:break-word;';
 /** Left + right padding of a CSS padding shorthand, in px. */
 const sidePadding=pad=>{const v=pad.split(/\s+/).map(parseFloat);return v.length===1?2*v[0]:v.length<4?2*v[1]:v[1]+v[3];};
@@ -101,7 +117,7 @@ export function disclaimerText(reportDate,filters={},laterActivity=false){
 function selectedSignatureHtml(settings){
  const profile=settings.signatures?.find(s=>s.id&&s.id===settings.signatureId);
  if(!profile)return '';
- const html=signatureEmailHtml(profile.html??plainToSignatureHtml(profile.content||''));
+ const html=signatureEmailHtml(profile.html??plainToSignatureHtml(profile.content||'')).split(/(<[^>]*>)/).map((part,i)=>i%2?part:fitLine(part,14)).join('');
  return /<img\b/i.test(html)||html.replace(/<[^>]*>|&nbsp;/g,'').trim()?html:'';
 }
 const count=v=>Number(v)||0;
@@ -201,14 +217,31 @@ const TICKET_HEADS=['Ticket ID','Type','Summary','Assignee','Assigned group','Cu
  * copyable, and SRV/FSC/EVT IDs are a pixel or two wider than their cell. Only the 24-character rule
  * in softBreak() still applies to it, so an over-long value cannot widen the email.
  * groupStarts: optional Map(row index -> heading); a full-width heading row goes before that row. */
-function ticketTable(t,tickets,heads=TICKET_HEADS,widths=TICKET_WIDTHS,empty='No tickets were created on this date.',lineBreaks=false,groupStarts=null){
+function ticketTable(t,tickets,heads=TICKET_HEADS,widths=TICKET_WIDTHS,empty='No tickets were created on this date.',lineBreaks=false,groupStarts=null,headText=esc){
  const cols=heads.length,idColumn=heads.indexOf('Ticket ID');
  const breaks=(value,c)=>c===idColumn?softBreak(esc(value)):cellText(value,widths[c],padFor(t.row.tixPad,c,cols),t.row.tix);
- const head=heads.map((name,c)=>cell('th',{align:'left',width:widths[c],bg:t.head.bg,border:t.head.border,pad:padFor(t.head.tixPad,c,cols),text:t.head.tix,textAlign:'left'},esc(name))).join('');
+ const head=heads.map((name,c)=>cell('th',{align:'left',width:widths[c],bg:t.head.bg,border:t.head.border,pad:padFor(t.head.tixPad,c,cols),text:t.head.tix,textAlign:'left'},headText(name,c))).join('');
  const body=tickets.map((values,i)=>(groupStarts?.has(i)?`<tr>${cell('td',{colspan:cols,valign:'top',bg:t.total.bg,border:t.total.border,pad:padFor(t.row.tixPad,0,cols,true),text:t.total.text},esc(groupStarts.get(i)))}</tr>`:'')+`<tr>${values.map((value,c)=>cell('td',{valign:'top',bg:i%2?t.row.stripe:'',border:t.row.border(i,false),pad:padFor(t.row.tixPad,c,cols),text:t.row.tix,wrap:true},(lineBreaks?String(value).split('\n').map(line=>breaks(line,c)).join('<br />'):breaks(value,c)))).join('')}</tr>`);
  // Empty state: one full-width row styled as a normal data row.
  if(!tickets.length)body.push(`<tr>${cell('td',{colspan:cols,valign:'top',border:t.row.border(0,false),pad:padFor(t.row.tixPad,0,cols,true),text:t.row.tix},empty)}</tr>`);
  return dataTable(t,head,body);
+}
+
+/**
+ * F16: a table of counts with one column for each type or priority. Long names can need more than the email has; then
+ * the widest headings get break points until the table fits. A table that fits is not changed.
+ */
+function matrixTable(t,label,m,total){
+ const heads=[label,...m.columns,'Total'],cols=heads.length,even=Math.floor(736/cols),style=t.head.tix,px=fontPx(style);
+ const rows=[...m.rows.map(r=>[r.name,...r.counts,r.counts.reduce((a,b)=>a+b,0)]),['TOTAL',...m.columns.map((_,i)=>m.rows.reduce((n,r)=>n+r.counts[i],0)),total]];
+ const spacing=parseFloat(/letter-spacing:([\d.]+)px/.exec(style)?.[1]||0)/px,em=ch=>charEm(/uppercase/.test(style)?ch.toUpperCase():ch,ARIAL_BOLD_WIDTHS)+spacing;
+ const pad=c=>sidePadding(padFor(t.head.tixPad,c,cols)),need=heads.map((name,c)=>longestWord(esc(name),em)*px+pad(c));
+ need[0]=Math.max(need[0],...m.rows.map(r=>longestWord(cellText(r.name,even,padFor(t.row.tixPad,0,cols),t.row.tix))*fontPx(t.row.tix)+pad(0)));
+ const room=736-(t.head.border.startsWith('border:')?cols:1);let widest=Math.max(...need);const all=widest;
+ while(need.reduce((n,w)=>n+Math.min(w,widest),0)>room)widest--;
+ if(widest===all)return ticketTable(t,rows,heads,[...Array(cols-1).fill(even),736-even*(cols-1)]);
+ const widths=need.map(w=>Math.floor(Math.min(w,widest)));widths[cols-1]+=736-widths.reduce((a,b)=>a+b,0);
+ return ticketTable(t,rows,heads,widths,'',false,null,(name,c)=>softBreak(esc(name),widest-pad(c),px,em));
 }
 
 const inner=html=>`<tr><td style="padding:0 32px;"><table role="presentation" width="736" cellpadding="0" cellspacing="0" border="0" style="width:736px;border-collapse:collapse;"><tbody><tr>${html}</tr></tbody></table></td></tr>`;
@@ -251,8 +284,8 @@ const logoRow=settings=>{const img=logoImg(settings);return img?`<tr><td style="
 function signatureRow(t,data){
  const s=t.signature;
  if(data.signatureHtml)return `<tr><td style="padding:${s.pad};${F}${s.size}color:${s.ink};">${data.signatureHtml}</td></tr>`;
- const sender=data.sender,contact=[sender.company,sender.phone].filter(Boolean).map(esc).join(' · ');
- const lines=[sender.name&&{html:esc(sender.name),style:`${s.size}font-weight:bold;color:${s.accent};`},sender.title&&{html:esc(sender.title),style:`${s.small}color:${s.muted};`},contact&&{html:contact,style:`${s.small}color:${s.muted};`}].filter(Boolean);
+ const sender=data.sender,contact=[sender.company,sender.phone].filter(Boolean).map(value=>typedText(value,s.small)).join(' · ');
+ const lines=[sender.name&&{html:typedText(sender.name,s.size),style:`${s.size}font-weight:bold;color:${s.accent};`},sender.title&&{html:typedText(sender.title,s.small),style:`${s.small}color:${s.muted};`},contact&&{html:contact,style:`${s.small}color:${s.muted};`}].filter(Boolean);
  return `<tr><td style="padding:${s.pad};${F}"><p style="margin:0;${F}${s.size}color:${s.ink};">Best regards,</p>${lines.map((line,i)=>`<p style="margin:${i?'0':s.gap+' 0 0 0'};${F}${line.style}">${line.html}</p>`).join('')}</td></tr>`;
 }
 /** Outlook-safe warning box (RD-02); same in every theme so it reads as a warning. */
@@ -263,7 +296,7 @@ export function renderThemedEmail(report,settings={},filters={},variant='A'){
  const v=normalizeVariant(variant),t=THEMES[v],d=dataFor(report,settings,filters),date=esc(d.reportDate),title=`BMC Daily Ticket Report — ${date}`;
  const body=[
   v==='C'?placeLogo(topBar(date),settings):logoRow(settings),
-  `<tr><td style="${t.greeting.td}"><p style="margin:0 0 ${t.greeting.gap} 0;${F}${t.greeting.p}">${multiline(d.greeting)}</p><p style="margin:0;${F}${t.greeting.p}">${multiline(d.introLine)}</p></td></tr>`,
+  `<tr><td style="${t.greeting.td}"><p style="margin:0 0 ${t.greeting.gap} 0;${F}${t.greeting.p}">${typedText(d.greeting,t.greeting.p)}</p><p style="margin:0;${F}${t.greeting.p}">${typedText(d.introLine,t.greeting.p)}</p></td></tr>`,
   HEADERS[v](title,softBreak(esc(d.caption),640,13)),
   KPIS[v](d.kpis),
   section(t,'Summary by assigned group'),summaryTable(t,d.byGroup,'Assigned group'),
@@ -295,7 +328,7 @@ export function renderPlainText(report,settings={},filters={}){
  const d=dataFor(report,settings,filters);
  const summary=(title,rows)=>{
   const totals=rows.reduce((sum,r)=>[sum[0]+count(r.created),sum[1]+count(r.closed),sum[2]+count(r.outstanding)],[0,0,0]);
-  const line=(name,created,closed,outstanding)=>`- ${text(name)}: Created ${text(created)} | Closed ${text(closed)} | Outstanding ${text(outstanding)}`;
+  const line=(name,created,closed,outstanding)=>`- ${text(oneLine(name))}: Created ${text(created)} | Closed ${text(closed)} | Outstanding ${text(outstanding)}`;
   return [title,...(rows.length?rows.map(r=>line(r.name,r.created,r.closed,r.outstanding)):['No tickets matched the selected scope.']),line('TOTAL',...totals)];
  };
  return [
@@ -305,11 +338,11 @@ export function renderPlainText(report,settings={},filters={}){
   ...summary('Summary by assigned group',d.byGroup),'',
   ...summary('Summary by ticket type',d.byType),'',
   ...(d.sections.created?[`Tickets created on ${d.reportDate} (${d.createdTickets.length})`,
-  ...(d.createdTickets.length?d.createdTickets.map((values,i)=>`${i+1}. ${values.map(text).join(' | ')}`):['No tickets were created on this date.']),'']:[]),
+  ...(d.createdTickets.length?d.createdTickets.map((values,i)=>`${i+1}. ${values.map(value=>text(oneLine(value))).join(' | ')}`):['No tickets were created on this date.']),'']:[]),
   ...(d.sections.closed?[`Tickets closed/resolved on ${d.reportDate} (${d.closedTickets.length})`,
-  ...(d.closedTickets.length?d.closedTickets.map((values,i)=>`${i+1}. ${values.map(text).join(' | ')}`):['No tickets were closed or resolved on this date.']),'']:[]),
+  ...(d.closedTickets.length?d.closedTickets.map((values,i)=>`${i+1}. ${values.map(value=>text(oneLine(value))).join(' | ')}`):['No tickets were closed or resolved on this date.']),'']:[]),
   ...(d.sections.pending?[`Outstanding tickets (${d.pendingTickets.length})`,pendingColumns(true).map(c=>c.label).join(' | '),
-  ...(d.pendingTickets.length?d.pendingTickets.map((ticket,i)=>`${i+1}. ${pendingTicketValues(ticket,true).map(value=>value.replace(/\r?\n/g,' · ')).join(' | ')}`):['There are no outstanding tickets for this selection.']),'']:[]),
+  ...(d.pendingTickets.length?d.pendingTickets.map((ticket,i)=>`${i+1}. ${pendingTicketLine(ticket,true)}`):['There are no outstanding tickets for this selection.']),'']:[]),
   ...plainSignature(settings,d.sender),'',
   d.disclaimer,
  ].join('\n');
@@ -332,13 +365,13 @@ export function renderPendingEmail(view,settings={},variant='A'){
  const d={sender:normalizeSender(settings.emailSender),signatureHtml:selectedSignatureHtml(settings)};
  const body=[
   v==='C'?placeLogo(topBar(view.asAt?'Age reference: '+esc(view.asAt):'Current outstanding tickets',view.monthly?'Monthly Pending Tickets':'Outstanding Tickets',''),settings):logoRow(settings),
-  `<tr><td style="${t.greeting.td}"><p style="margin:0 0 ${t.greeting.gap} 0;${F}${t.greeting.p}">${multiline(String(settings.greeting||'').trim()||'Hi Team,')}</p><p style="margin:0;${F}${t.greeting.p}">${String(settings.pendingIntro||PENDING_INTRO).split(/\r?\n/).map(line=>softBreak(esc(line),640,14)).join('<br />')}</p></td></tr>`,
+  `<tr><td style="${t.greeting.td}"><p style="margin:0 0 ${t.greeting.gap} 0;${F}${t.greeting.p}">${typedText(String(settings.greeting||'').trim()||'Hi Team,',t.greeting.p)}</p><p style="margin:0;${F}${t.greeting.p}">${typedText(settings.pendingIntro,t.greeting.p)}</p></td></tr>`,
   HEADERS[v](title,softBreak(esc(pendingCaption(view)),640,13)),
   ...(futureDatedWarning(view)?[warningRow(softBreak(esc(futureDatedWarning(view)),708,13))]:[]),
   KPIS[v]([['Outstanding',view.total],['Incidents',view.incidents],['Service requests &amp; other',view.other]]),
   section(t,'Outstanding by assigned group'),pendingSummaryTable(t,view.byGroup,'Assigned group'),
   section(t,'Outstanding by status'),pendingSummaryTable(t,view.byStatus,'Status'),
-  ...[ ['Assigned group by ticket type',view.groupType],['Ticket type by priority',view.typePriority] ].filter(([,m])=>m).flatMap(([label,m])=>[section(t,label),ticketTable(t,[...m.rows.map(r=>[r.name,...r.counts,r.counts.reduce((a,b)=>a+b,0)]),['TOTAL',...m.columns.map((_,i)=>m.rows.reduce((n,r)=>n+r.counts[i],0)),view.total]],[label,...m.columns,'Total'],[...Array(m.columns.length+1).fill(Math.floor(736/(m.columns.length+2))),736-Math.floor(736/(m.columns.length+2))*(m.columns.length+1)])]),
+  ...[ ['Assigned group by ticket type',view.groupType,'Other types'],['Ticket type by priority',view.typePriority,'Other priorities'] ].filter(([,m])=>m).flatMap(([label,m,other])=>[section(t,label),matrixTable(t,label,limitColumns(m,other),view.total)]),
   ...(view.asAt?[section(t,'Age since submitted (days), as at '+esc(view.asAt)),pendingSummaryTable(t,view.byAge,'Age band')]:[]),
   ...(settings.summaryOnly===true?[]:[section(t,`Outstanding tickets (${view.total})`),ticketTable(t,view.tickets.map(ticket=>pendingTicketValues(ticket,settings.showEngineer===true)),columns.map(c=>c.label),columns.map(c=>c.width),'There are no outstanding tickets for this selection.',true,view.groupBy?new Map(groupRuns(view.tickets).map(run=>[run.start,groupHeading(run)])):null)]),
   signatureRow(t,d),disclaimerRow(t,esc(pendingDisclaimer(view))),v==='C'?bar(4):'',
@@ -348,17 +381,17 @@ export function renderPendingEmail(view,settings={},variant='A'){
 
 export function renderPendingPlainText(view,settings={}){
  settings={...settings,pendingIntro:String(settings.pendingIntro||PENDING_INTRO).replaceAll('{date}',view.asAt||'current snapshot')};
- const summary=(title,rows)=>[title,...rows.map(row=>`- ${row.name}: ${row.count}`),`TOTAL: ${view.total}`];
+ const summary=(title,rows)=>[title,...rows.map(row=>`- ${oneLine(row.name)}: ${row.count}`),`TOTAL: ${view.total}`];
  const columns=pendingColumns(settings.showEngineer===true),starts=view.groupBy?new Map(groupRuns(view.tickets).map(run=>[run.start,run])):null;
  return [String(settings.greeting||'').trim()||'Hi Team,',settings.pendingIntro||PENDING_INTRO,'',
   view.monthly?'BMC Monthly Pending Tickets':'BMC Outstanding Tickets',view.asAt?'Age since submitted (days), as at '+view.asAt:'Current snapshot',pendingCaption(view),'',
  ...(futureDatedWarning(view)?[futureDatedWarning(view),'']:[]),
  ...(view.byAge||[]).map(r=>`${r.name}: ${r.count}`),
- ...[['Group by type',view.groupType],['Type by priority',view.typePriority]].filter(([,m])=>m).flatMap(([title,m])=>[title,['',...m.columns,'Total'].join(' | '),...m.rows.map(r=>[r.name,...r.counts,r.counts.reduce((a,b)=>a+b,0)].join(' | '))]),
+ ...[['Group by type',view.groupType,'Other types'],['Type by priority',view.typePriority,'Other priorities']].filter(([,m])=>m).map(([title,m,other])=>[title,limitColumns(m,other)]).flatMap(([title,m])=>[title,['',...m.columns,'Total'].map(oneLine).join(' | '),...m.rows.map(r=>[oneLine(r.name),...r.counts,r.counts.reduce((a,b)=>a+b,0)].join(' | '))]),
   `Outstanding: ${view.total}`,`Incidents: ${view.incidents}`,`Service requests & other: ${view.other}`,'',
   ...summary('Outstanding by assigned group',view.byGroup),'',...summary('Outstanding by status',view.byStatus),'',
   ...(settings.summaryOnly===true?['Full ticket details are in the Excel workbook.']:[`Outstanding tickets (${view.total})`,columns.map(c=>c.label).join(' | '),
-  ...(view.total?view.tickets.flatMap((ticket,i)=>{const run=starts?.get(i);return [...(run?[(i?'\n':'')+groupHeading(run)]:[]),`${i+1}. ${pendingTicketValues(ticket,settings.showEngineer===true).map(value=>value.replace(/\r?\n/g,' · ')).join(' | ')}`];}):['There are no outstanding tickets for this selection.'])]),'',
+  ...(view.total?view.tickets.flatMap((ticket,i)=>{const run=starts?.get(i);return [...(run?[(i?'\n':'')+oneLine(groupHeading(run))]:[]),`${i+1}. ${pendingTicketLine(ticket,settings.showEngineer===true)}`];}):['There are no outstanding tickets for this selection.'])]),'',
   ...plainSignature(settings,normalizeSender(settings.emailSender)),'',pendingDisclaimer(view),
  ].join('\n');
 }

@@ -76,3 +76,10 @@ export function pendingTicketValues(ticket,showEngineer=false){
  return pendingColumns(showEngineer).map(column=>column.key==='status'
   ? `${label(ticket.status)}${ticket.priority?'\nPriority: '+ticket.priority:''}` : label(ticket[column.key]));
 }
+/** F22d: a line break inside a value would look like another line of a plain-text list. */
+export const oneLine=value=>String(value??'').replace(/\s*[\r\n\u2028\u2029]+\s*/g,' ');
+/** One outstanding ticket as one line of plain text. */
+export function pendingTicketLine(ticket,showEngineer=false){
+ const clean=Object.fromEntries(Object.entries(ticket).map(([key,value])=>[key,typeof value==='string'?oneLine(value):value]));
+ return pendingTicketValues(clean,showEngineer).map(value=>value.replace('\n',' · ')).join(' | ');
+}
