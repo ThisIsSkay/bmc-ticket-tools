@@ -185,8 +185,9 @@ export function updateReportWarnings(banner, baseWarnings = [], unknownStatuses 
     const labels = unknownStatuses.map(({status,count}) => status + ' (' + count + ')');
     notices.push('Unrecognized BMC status values (currently counted as Outstanding): ' + labels.join(', '));
   }
+  const text = notices.join(' · ');
   banner.hidden = notices.length === 0;
-  banner.textContent = notices.join(' · ');
+  if(banner.textContent !== text) banner.textContent = text; // a screen reader reads it out again whenever it is set
   return notices;
 }
 /** One row as an object. When a heading appears twice, the first column is read, as in the WhatsApp Report. */

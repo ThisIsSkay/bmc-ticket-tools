@@ -274,7 +274,7 @@ job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => 
   await L('#settingsBtn').click();
   await L('#bccInput').fill('not an address');
   await L('#saveSettings').click();
-  match(await L('#settingsStatus').textContent(), /Check email address format/, 'a damaged Bcc address is refused');
+  match(await L('#settingsStatus').textContent(), /^Not an email address: Bcc /, 'a damaged Bcc address is refused');
   await L('#modalClose').click();
   // A scope saved in one window survives any change made in the other.
   const other = tools(second);

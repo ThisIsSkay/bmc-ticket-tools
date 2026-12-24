@@ -89,8 +89,11 @@ let formStart={};
 function fillForm(){
  const sender=normalizeSender(box.emailSender),values=[...Object.entries(FORM).map(([id,key])=>[id,box[key]||MONTHLY[key]||'']),...Object.entries(SENDER).map(([id,key])=>[id,sender[key]])];
  for(const [id,value] of values)if(!(id in formStart)||$(id).value===formStart[id]){$(id).value=value;formStart[id]=$(id).value;}
- text('settingsStatus',$('otherWindowNotice').hidden?'Signatures and the header logo are saved at once. Everything else is saved with Save settings.':'Another window saved these settings. Press Save settings to use them here.');
+ settingsNote();
 }
+function settingsNote(){text('settingsStatus',$('otherWindowNotice').hidden?'Signatures and the header logo are saved at once. Everything else is saved with Save settings.':'Another window saved these settings. Press Save settings to use them here.');}
+/** The address boxes that hold something else, as [box, name, what is wrong]. */
+const wrongBoxes=()=>[['toInput','To'],['ccInput','Cc'],['bccInput','Bcc']].map(([id,name])=>[id,name,wrongAddresses($(id).value)]).filter(([,,wrong])=>wrong.length);
 function saveLocalSettings(){const candidate={...box,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};if(!saveBox(candidate,Object.fromEntries(SHARED.map(key=>[key,candidate[key]]))))return;signaturePersistence.cancel();updateSignatureSelector();refreshReport();$('modal').close();toast('Settings saved to this browser.');}
 let editingProfileId='';
 function profileOptions(keepEditor=false){
@@ -406,7 +409,9 @@ function init(){
  window.addEventListener('storage',event=>{if(event.key===CONFIG_KEY)otherWindowSaved();});
  window.addEventListener('pagehide',()=>signaturePersistence.flush());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();else{otherWindowSaved();followToday();}}); // a sleeping tab may have missed both
- $('saveSettings').addEventListener('click',()=>{if(['toInput','ccInput','bccInput'].some(k=>wrongAddresses($(k).value).length)){text('settingsStatus','Check email address format, then save.');return;}if(profileShown()!==profileStart)syncProfile();saveLocalSettings();});
+ const notAddress='Not an email address: ';
+ for(const id of ['toInput','ccInput','bccInput'])$(id).addEventListener('input',()=>{if($('settingsStatus').textContent.startsWith(notAddress)&&!wrongBoxes().length)settingsNote();});
+ $('saveSettings').addEventListener('click',()=>{const wrong=wrongBoxes();if(wrong.length){text('settingsStatus',notAddress+wrong.map(([,name,list])=>`${name} "${list.join('", "')}"`).join(', ')+'. Correct it, then save.');$(wrong[0][0]).focus();return;}if(profileShown()!==profileStart)syncProfile();saveLocalSettings();});
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
  $('profileName').addEventListener('change',syncProfile);
  $('profileEditor').addEventListener('input',syncProfile);

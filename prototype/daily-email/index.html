@@ -5,9 +5,9 @@
   <header class="topbar"><div class="brand"><span class="brand-mark">B</span><div><div class="brand-name">Daily Pivot &amp; Email Report</div><div class="brand-meta">Local reporting workspace · prototype 0.1</div></div></div><div class="top-actions"><span class="privacy"><span class="dot"></span>Data stays in this browser</span><button id="settingsBtn" class="btn small">Email settings</button></div></header>
   <main>
     <section class="panel upload-panel">
-      <div class="section-header"><div><h2>01 / Source data</h2><p>Use the BMC export. Uploads are processed locally and are not stored.</p></div><div class="inline-actions"><button id="demoBtn" class="btn">Load fictional sample</button><label class="btn primary" for="fileInput">Upload Excel / CSV <input id="fileInput" type="file" accept=".xlsx,.csv" hidden></label></div></div>
+      <div class="section-header"><div><h2>01 / Source data</h2><p>Use the BMC export. Uploads are processed locally and are not stored.</p></div><div class="inline-actions"><button id="demoBtn" class="btn">Load fictional sample</button><label class="btn primary" for="fileInput">Upload Excel / CSV <input id="fileInput" class="file-box" type="file" accept=".xlsx,.csv"></label></div></div>
       <div class="source-row"><span id="fileLabel">No file selected</span><span id="sourceMeta" class="muted">Supported: .xlsx and .csv · worksheet detection enabled</span></div>
-      <div id="fileWarning" class="notice" hidden></div>
+      <div id="fileWarning" class="notice" role="alert" hidden></div>
     </section>
 
     <section class="panel control-panel">
@@ -102,16 +102,16 @@
       <button id="sigItalic" class="btn small" type="button" title="Italic"><i>I</i></button>
       <button id="sigUnderline" class="btn small" type="button" title="Underline"><u>U</u></button>
       <button id="sigLink" class="btn small" type="button" title="Insert hyperlink">Link</button>
-      <label for="signatureImage" class="btn small sig-image-btn">+ Insert PNG/JPEG<input id="signatureImage" type="file" accept="image/png,image/jpeg" multiple hidden></label>
+      <label for="signatureImage" class="btn small sig-image-btn">+ Insert PNG/JPEG<input id="signatureImage" class="file-box" type="file" accept="image/png,image/jpeg" multiple></label>
     </div>
     <div id="profileEditor" class="signature-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Signature content"></div>
     <p class="signature-hint">Images stay in your browser settings and are embedded in downloaded .eml emails. Verify the result in your email client.</p>
    </div>
    <button id="removeSignature" class="btn small danger">Delete selected profile</button>
    <div class="divider"></div>
-   <div class="section-header"><div><h3>Settings backup</h3><p>Use a JSON file to move your recipient and signature presets to another PC.</p></div><div class="inline-actions"><button id="exportSettings" class="btn small">Export settings</button><label for="importSettings" class="btn small">Import settings<input id="importSettings" type="file" accept=".json" hidden></label></div></div>
+   <div class="section-header"><div><h3>Settings backup</h3><p>Use a JSON file to move your recipient and signature presets to another PC.</p></div><div class="inline-actions"><button id="exportSettings" class="btn small">Export settings</button><label for="importSettings" class="btn small">Import settings<input id="importSettings" class="file-box" type="file" accept=".json"></label></div></div>
   </div>
-  <div class="modal-footer"><span id="settingsStatus" class="muted">Signatures and the header logo are saved at once. Everything else is saved with Save settings.</span><button id="saveSettings" class="btn primary">Save settings</button></div>
+  <div class="modal-footer"><span id="settingsStatus" class="muted" role="alert">Signatures and the header logo are saved at once. Everything else is saved with Save settings.</span><button id="saveSettings" class="btn primary">Save settings</button></div>
  </div>
 </dialog>
 <dialog id="scopeDialog" class="scope-dialog" aria-labelledby="scopeTitle" aria-describedby="scopeText">

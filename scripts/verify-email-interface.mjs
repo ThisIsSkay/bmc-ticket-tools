@@ -102,6 +102,9 @@ job('F12 Email opens its settings while someone types in another tab', async ({ 
 }, { targets: ['app'], storage: null });
 
 job('F14 files are chosen with the keyboard', async ({ page, L, F, focus }) => {
+  // One listener for the whole check: Playwright takes over file windows only while somebody listens, and
+  // switching that on again for every file is slower than a key press.
+  page.on('filechooser', () => {});
   const picture = { name: 'logo.png', mimeType: 'image/png', buffer: png(120, 40) };
   /** Tab from the control before it, Enter, and the file goes in. */
   const choose = async (before, id, file) => {
@@ -124,14 +127,15 @@ job('F14 files are chosen with the keyboard', async ({ page, L, F, focus }) => {
   // With the mouse the buttons work as before.
   for (const label of ['Upload Excel / CSV', '+ Insert PNG/JPEG', 'Import settings']) {
     const window = !label.startsWith('Upload'); if (await L('#modal').isVisible() !== window) await (window ? L('#settingsBtn') : L('#modalClose')).click();
-    await Promise.all([page.waitForEvent('filechooser'), L('label').filter({ hasText: label }).click()]);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), L('label').filter({ hasText: label }).click()]);
+    await chooser.setFiles([]); // cancelled
     checks += 1;
   }
 });
 
 job('F14 messages that a screen reader reads out', async ({ L, F, load }) => {
   ok(await F().evaluate(() => ['fileWarning', 'settingsStatus'].map((id) => document.getElementById(id).getAttribute('role'))), ['alert', 'alert'], 'F14: the file warning and the note beside Save settings');
-  await load(CSV.replace(',Priority', ''));
+  await load();
   await F().evaluate(() => { window.checkRepeats = 0; new MutationObserver((list) => { window.checkRepeats += list.length; }).observe(document.getElementById('fileWarning'), { childList: true, characterData: true, subtree: true }); });
   match(await L('#fileWarning').innerText() || 'none', /^none$/, 'F14: this file needs no warning');
   await L('#fileInput').setInputFiles({ name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV.split('\n')[0]) });
