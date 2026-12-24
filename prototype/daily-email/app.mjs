@@ -182,7 +182,7 @@ function updateLogoPanel(message='',error=false){
 const NOT_REPLACED='Not saved: browser storage is full or unavailable. Previous logo and saved settings were kept.';
 function commitSettings(candidate,options){try{writeSettings(candidate,options);return true;}catch{updateLogoPanel(NOT_REPLACED,true);toast(NOT_SAVED);return false;}}
 function saveLogo(logo){const done=saveBox({...box,...logo},logo);if(!done)updateLogoPanel(NOT_REPLACED,true);return done;}
-function showModal(){otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();if(!$('modal').open)$('modal').showModal();placeToast();}
+function showModal(){signaturePersistence.flush();otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();if(!$('modal').open)$('modal').showModal();placeToast();}
 // B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
 function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
 function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);
