@@ -29,6 +29,8 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | Survey | Names only. A reordered name matches by itself only when the surname moved as a whole; if the surname is not known, three or more words need a check | 2026-12-23 | survey checks, verify-delivery |
 | Survey | A name without its middle part (First Last for First Middle Last) needs a check | 2026-12-24 * | recipients checks |
 | Survey | One unsent draft, customers in BCC only, at most 500. The tool never sends | 2026-11-26 | draft checks, verify-delivery |
+| Email, Survey | Recipients and texts of a window change only through actions in that window. A note offers what another window saved | 2026-12-24 * | verify-email-windows, verify-survey-recipients |
+| WhatsApp | Engineers, rules and feedback numbers are one setup for the team: another window's change is used here at once | 2026-12-23 * | verify-whatsapp-setup |
 
 \* Recommended by Claude and built in; the owner has not confirmed it yet.
 
@@ -39,6 +41,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | The same rule is written three times and drifts apart | Reading files, dates, duplicates (B06, B15, B17 to B19, B25, B26, B31, and 11 more on 2026-12-24) | scripts/test/readers-agree.test.mjs gives 70 odd and 300 random files to the three readers of the pages |
 | Something from the previous file, day or window stays | B08, B10, B14, B24, B35 | verify-whatsapp-setup, verify-email-scope, verify-interface |
 | A correction brings a worse fault | B24 (two windows) let one window's customer into the other window's report; it was live for a day | Review by somebody else before publishing; verify-email-windows |
+| A fault is corrected in one tool and stays in another | The same two-window fault stood in the Survey after Email was corrected; the release reviewer found it (2026-12-24) | Both have a check with two windows for two customers now. Before a fault is called corrected, reproduce it in the other two tools and write down the result |
 | Success is shown without looking at the result | B01 (Outlook opened, nothing copied), B12 (Closed 0, "clear"), B28 ("…" for ever) | Browser checks read the clipboard, the downloads and the tab badges |
 | A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested. Of 212 deliberate errors, 104 were noticed, 98 were real gaps and 10 harmless (2026-12-24) | Failing test first; `npm run prove` |
 | A test compares wording instead of behaviour | The deploy workflow and a settings window: a harmless change failed, a harmful one could pass | Tests run the rule. Text is compared only where the text is the rule |

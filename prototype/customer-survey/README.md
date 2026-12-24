@@ -19,7 +19,8 @@ To start from a blank file, choose **Download CSV template** (headers
    semicolon and tab separators. Maximum 20 MiB and 100,000 rows per file. Select Windows-1252 explicitly for older Windows Excel CSVs that are not UTF-8; decoding errors explain this choice, and the next file starts with Auto again. Empty columns are ignored. The worksheet with the most ticket columns is selected automatically, and original logical row numbers are retained.
 2. Select worksheet and header row. Map BMC Customer Name to Name, not Submitter
    or assigned engineer. Verify that it identifies the actual requester in your
-   export. Map directory Name and Email.
+   export. Map directory Name and Email. The page names the sheet it uses when that sheet is hidden
+   in the file or when another one has tickets too.
 3. Survey tickets: status **Resolved** only (Closed, Cancelled and open tickets
    are left out) with a Resolved date on the chosen day, which starts on the
    latest Resolved date in the export. Under **EUC assigned groups**, tick the groups you want.
@@ -29,7 +30,7 @@ To start from a blank file, choose **Download CSV template** (headers
    ignores older All groups and non-EUC selections. XLSX date cells are read from their stored
    value, so the display format does not matter; for CSV dates such as 03/04/2026
    the page asks whether they are day-first or month-first unless any date column of the file shows it, which counts more than the remembered choice.
-   Changing the day, groups or date order clears matches and decisions.
+   Changing the day, groups or date order clears matches and decisions. Find matches does too, and asks first.
 4. Find matches. A **Unique proposal** (the name matches exactly one directory person;
    a surname may be at the other end when the directory shows which words it is, or when
    the name has only two words)
@@ -50,7 +51,8 @@ To start from a blank file, choose **Download CSV template** (headers
    contact file, whatever its column or sheet (customers go in BCC only); leave To empty if your mailbox is in it.
    Any other placeholder, such as `{name}`, stops the draft, because nothing would fill it in. Use the **Survey draft** button in the top corner at any
    time, even before loading files; its badge says Ready or Link needed, and the
-   text is saved in this browser as you type. Step 5 shows a summary with an Edit
+   text is saved in this browser as you type. With two Survey windows, each keeps its own draft: when the
+   other one saved a different text, a note offers it (**Use the other draft**). Step 5 shows a summary with an Edit
    survey draft button; if something is missing when you download, the draft
    window opens at that field. Download the .eml (New Outlook / Outlook on the web: open
    it and it appears as a draft; the Classic Outlook .ps1 helper was removed on
