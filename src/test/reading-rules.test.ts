@@ -218,6 +218,13 @@ describe('a text file that is only named .xls', () => {
       expect([localDateKey(first.createdDate!), first.contract]).toEqual(['2026-11-10', '000123'])
     }
   })
+  it('follows the CSV rules too, so a damaged one is refused', async () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ticket(`INC9000000${i + 10}`, 'Assigned', '2026-12-01', '', '', i === 2 ? '"Urgent printer issue' : i === 9 ? 'Replace 24" monitor' : 'Fictional'))
+    const text = [HEAD, ...rows].map((r) => r.join('\t')).join('\r\n'), utf16 = new Uint8Array(new Uint16Array([...`\uFEFF${text}`].map((c) => c.charCodeAt(0))).buffer)
+    for (const [content, name] of [[text, 'export.xls'], [utf16, 'export.xls'], [text, 'export.xlsx']] as const) await expect(parseWorkbookFile(new File([content], name))).rejects.toThrow(/text follows a closing quotation mark/)
+    const good = await parseWorkbookFile(new File([utf16.map((byte) => (byte === 0x22 ? 0x27 : byte))], 'export.xls'))
+    expect(readWorksheet(good, recommendWorksheet(good)).rows).toHaveLength(12)
+  })
 })
 
 describe('B25 quotation marks in a CSV', () => {
