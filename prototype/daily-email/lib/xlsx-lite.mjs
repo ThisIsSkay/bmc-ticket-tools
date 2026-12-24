@@ -4,6 +4,14 @@
 import {detectColumns,keyify,rowObject} from './report-core.mjs';
 const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
 const filled=row=>row.some(v=>String(v??'').trim());
+/** Names the sheet in use when another one holds tickets as well or when it is hidden: nobody would notice a wrong one. As sheetNotice in src/lib/import.ts. */
+function sheetNote(sheets,used,hidden,known){
+  // Two known headings: a list of statuses or engineers beside the tickets has one of them.
+  const others=sheets.filter(s=>s!==used&&known(s)>1&&s.rows.length),shown=s=>`“${s.name}” (${s.rows.length.toLocaleString()} ${s.rows.length===1?'row':'rows'})`;
+  if(!hidden&&!others.length)return '';
+  const also=others.slice(0,3).map(shown).join(', ')+(others.length>3?` and ${others.length-3} more`:'');
+  return `This report uses the sheet ${shown(used)}${hidden?', which is hidden in the file':''}.${others.length?` ${also} also ${others.length===1?'has':'have'} ticket columns. To use another sheet, save it as a file of its own and load that.`:''}`;
+}
 export async function parseXlsx(buffer,XLSX=globalThis.XLSX){
   if(!XLSX)throw new Error('Excel reader unavailable. Reload the page or save as CSV UTF-8.');
   const bytes=new Uint8Array(buffer);let book=null;
@@ -23,5 +31,5 @@ export async function parseXlsx(buffer,XLSX=globalThis.XLSX){
     const {created,resolved,modified}=detectColumns(selected.headers);
     for(const row of selected.rows)for(const name of new Set([created,resolved,modified]))if(typeof row[name]==='number')row[name]+=1462;
   }
-  return {...selected,worksheets:sheets.map(s=>({name:s.name,count:s.rows.length}))};
+  return {...selected,sheetNote:sheetNote(sheets,selected,book.Workbook?.Sheets?.[sheets.indexOf(selected)]?.Hidden,known),worksheets:sheets.map(s=>({name:s.name,count:s.rows.length}))};
 }

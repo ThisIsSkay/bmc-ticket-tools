@@ -17,7 +17,7 @@ uploads. The header logo panel supports square PNGs as well as wide logos and is
 visible at the top of every report (daily, outstanding, monthly) in every theme: in theme C's logo slot, otherwise in a row above the greeting.
 
 ## Current functions
-- Import a BMC `.xlsx`/`.csv` export with automatic worksheet and column identification.
+- Import a BMC `.xlsx`/`.csv` export with automatic worksheet and column identification. A notice names the sheet in use when it is hidden in the file or when another one has ticket columns too.
 - Apply report date, assigned-group and one or more contract filters; exclude EVT monitoring by default.
 - Pivot-style summaries by assigned group and ticket type; lists of tickets **created** and **closed/resolved** on the report date, plus current outstanding tickets.
 - Avoid double-counting duplicate Ticket IDs. A ticket created and closed on the same date appears in both activity lists.

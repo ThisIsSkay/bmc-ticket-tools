@@ -193,9 +193,9 @@ function saveLogo(logo){const done=saveBox({...box,...logo},logo);if(!done)updat
 function showModal(){signaturePersistence.flush();otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();if(!$('modal').open)$('modal').showModal();placeToast();}
 // B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
 function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
-function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);
+function importRows(headers,rows,filename,meta,sheetNote=''){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);
  const missingOptional=['assigned','group','description','kind','contract'].filter(k=>!state.mapping[k]);
- const warnings=[];
+ const warnings=sheetNote?[sheetNote]:[];
  if(missingOptional.length)warnings.push('Optional column(s) not found: '+missingOptional.join(', '));
  const {unproven}=dateReading(rows,state.mapping);
  if(unproven)warnings.push(`Dates such as ${unproven} can be read two ways. This file does not prove which, so the day was read first.`);
@@ -223,7 +223,7 @@ async function importFile(file){if(!file)return;const seq=++importSeq;setReading
  const sig=await contentSig(file);if(seq!==importSeq)return;
  const problem=fileProblem(book.headers,book.rows);if(problem)throw new Error(problem); // F18: before anything is replaced
  state.importError='';state.fileSig=sig;
- importRows(book.headers,book.rows,name,`${book.rows.length.toLocaleString()} rows · worksheet: ${book.name}`);
+ importRows(book.headers,book.rows,name,`${book.rows.length.toLocaleString()} rows · worksheet: ${book.name}`,book.sheetNote);
  }catch(error){if(seq!==importSeq)return;
   // CX-4 (2026-12-15): a rejected file never silently hands over to the previous one. The last good
   // report stays (as in the Survey) and a warning that stays on screen says which file it uses.
