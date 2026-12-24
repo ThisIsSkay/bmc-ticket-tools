@@ -174,7 +174,7 @@ function buildLocalDate(year: number, month: number, day: number): Date | null {
 }
 
 export type SlashOrder = 'dmy' | 'mdy'
-const SLASH = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)(?:,?\s+(.*))?$/
+const SLASH = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/
 
 /** Only used to pick the newest of two rows with the same Ticket ID; not a column to map. */
 export const MODIFIED_COLUMNS = ['last modified date', 'modified date', 'updated date']
@@ -199,54 +199,80 @@ export function dateReading(rows: RawRow[], mapping: ColumnMapping): { order: Sl
       if (!match) continue
       if (Number(match[1]) > 12) dayFirst = true
       else if (Number(match[2]) > 12) monthFirst = true
-      else if (!example && match[1] !== match[2]) example = match[0].split(/[,\s]/)[0]
+      else if (!example && match[1] !== match[2]) example = match[0]
     }
   }
   return { order: monthFirst && !dayFirst ? 'mdy' : 'dmy', unproven: dayFirst !== monthFirst ? '' : example }
 }
 
+const YEAR_FIRST = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})(?!\d)/
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+/** 5 Dec 2026, 05-Dec-26, Dec 5, 2026 or 2026-Dec-05, also after the name of the day. */
+const NAMED = /^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?(?:(\d{4}|\d{1,2})[\s.,/'-]*([a-z]{3,9})|([a-z]{3,9})\.?[\s.,/'-]*(\d{1,2})(?!\d))[\s.,/'-]*(\d{4}|\d{1,2})(?![\d:]|\.\d)/i
+/** 21:15, 21.15, 9:15PM, 9:15:30 p.m., T21:15:30.000+08:00 or 13:15 UTC. What follows it, such as SGT or hrs, does not matter. */
+const TIME = /^[\sT,-]*(?<hour>\d{1,2})[:.](?<minute>\d{2})(?!\d)(?:[:.](?<second>\d{2})(?!\d)(?:[.,](?<fraction>\d+))?)?(?:\s*(?<half>[ap])\.?\s?m\b\.?)?\s*(?<zone>Z\b|(?:UTC|GMT)?[+-]\d{1,2}(?::?\d{2})?(?!\d)|(?:UTC|GMT)\b)?/i
+
+// Text dates follow the same rules as in Email Reports (report-core.mjs dayIn and timeIn); the table in
+// src/test/reading-rules.test.ts keeps the two in step. Digits count only in the shapes above. The browser is
+// never asked: it reads the month first and turns 30 February into 2 March.
+
+/** The day at the start of the text and what follows it. order settles 05/12/2026. */
+function dayIn(text: string, order: SlashOrder): { year: number; month: number; day: number; rest: string } | null {
+  const found = (match: RegExpExecArray, year: string, month: number, day: string) =>
+    ({ year: Number(year) + (year.length === 2 ? 2000 : 0), month, day: Number(day), rest: text.slice(match[0].length) })
+  const yearFirst = YEAR_FIRST.exec(text)
+  if (yearFirst) return found(yearFirst, yearFirst[1], Number(yearFirst[3]), yearFirst[4])
+  const slash = SLASH.exec(text)
+  if (slash) {
+    const [, a, b, year] = slash
+    return Number(a) > 12 || (Number(b) <= 12 && order === 'dmy') ? found(slash, year, Number(b), a) : found(slash, year, Number(a), b)
+  }
+  const named = NAMED.exec(text)
+  if (!named) return null
+  const [first, name, last] = [named[1] ?? named[4], named[2] ?? named[3], named[5]]
+  const month = MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1
+  return first.length === 4 ? found(named, first, month, last) : found(named, last, month, first)
+}
+
+/** The time at the start of the text, and how many minutes its time zone is ahead of UTC (null: it names none). */
+function timeIn(text: string): { clock: [number, number, number, number]; ahead: number | null } | null {
+  const found = TIME.exec(text)?.groups
+  if (!found) return null
+  const half = found.half?.toLowerCase(), minute = Number(found.minute), second = Number(found.second ?? 0)
+  let hour = Number(found.hour)
+  if (half === 'a' && hour > 12) return null
+  if (half && hour <= 12) hour = hour % 12 + (half === 'p' ? 12 : 0)
+  if (hour > 23 || minute > 59 || second > 59) return null
+  const offset = /([+-])(\d{1,2}):?(\d{2})?$/.exec(found.zone ?? '')
+  const ahead = offset ? (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3] ?? 0)) : 0
+  return { clock: [hour, minute, second, Math.floor(Number(`0.${found.fraction ?? 0}`) * 1000)], ahead: found.zone && Math.abs(ahead) <= 840 ? ahead : null }
+}
+
+function readDateText(text: string, order: SlashOrder): Date | null {
+  // "Sat Dec 05 21:15:00 SGT 2026", as Java writes a date: the year goes before the time.
+  const found = dayIn(text.replace(/^(\D+\d{1,2})\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s+[a-z]{3,4})?)\s+(\d{4})$/i, '$1 $3 $2'), order)
+  if (!found) return null
+  const { year, month, day, rest } = found
+  const midnight = buildLocalDate(year, month, day)
+  const time = midnight && timeIn(rest)
+  if (!time) return midnight // when only the time cannot be read, the day still counts
+  return time.ahead === null ? new Date(year, month - 1, day, ...time.clock) : new Date(Date.UTC(year, month - 1, day, ...time.clock) - time.ahead * 60000)
+}
+
 /** order settles a slash date that could be read both ways; without a file to prove it, the month comes first. */
 export function parseFlexibleDate(value: unknown, order: SlashOrder = 'mdy'): Date | null {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value
-  if (typeof value === 'number' && Number.isFinite(value)) {
+  // Some programs write midnight a hair below the whole day number. To the nearest second it is the day that Excel shows.
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : new Date(Math.round(value.getTime() / 1000) * 1000)
+  if (typeof value === 'number') {
     // Read the calendar parts in UTC, then build the local time. Counting from 1899 in local time moved
     // dates by 1 h 4 min 35 s in Singapore, whose clock was different then (B17).
-    const parts = new Date(Date.UTC(1899, 11, 30) + Math.round(value * 86400000))
+    const parts = new Date(Date.UTC(1899, 11, 30) + Math.round(value * 86400) * 1000)
     if (Number.isNaN(parts.getTime())) return null
-    return new Date(parts.getUTCFullYear(), parts.getUTCMonth(), parts.getUTCDate(), parts.getUTCHours(), parts.getUTCMinutes(), parts.getUTCSeconds(), parts.getUTCMilliseconds())
+    return new Date(parts.getUTCFullYear(), parts.getUTCMonth(), parts.getUTCDate(), parts.getUTCHours(), parts.getUTCMinutes(), parts.getUTCSeconds())
   }
-
   const text = String(value ?? '').trim()
-  if (!text) return null
-
-  // Date-only values must resolve to LOCAL midnight. Passing "YYYY-MM-DD" to the
-  // Date constructor parses as UTC midnight, which lands on the previous calendar
-  // day for negative-offset browsers and 08:00 for Singapore.
-  const isoDay = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
-  if (isoDay) {
-    return buildLocalDate(Number(isoDay[1]), Number(isoDay[2]), Number(isoDay[3]))
-  }
-
-  const slash = text.match(SLASH)
-  if (slash) {
-    const a = Number(slash[1])
-    const b = Number(slash[2])
-    const y = Number(slash[3]) + (slash[3].length === 2 ? 2000 : 0)
-    const dayFirst = a > 12 || (b <= 12 && order === 'dmy')
-    const month = dayFirst ? b : a
-    const day = dayFirst ? a : b
-    // Out-of-range components are rejected outright rather than falling through
-    // to Date's lenient string parser, which would silently roll "2/30/2026"
-    // over to 2 March.
-    if (!buildLocalDate(y, month, day)) return null
-    if (!slash[4]) return buildLocalDate(y, month, day)
-    const parsed = new Date(`${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ${slash[4]}`)
-    if (!Number.isNaN(parsed.getTime())) return parsed
-    return null
-  }
-
-  const parsed = new Date(text)
-  return Number.isNaN(parsed.getTime()) ? null : parsed
+  // Five digits are an Excel day number, as a CSV shows a date cell without a format.
+  return /^\d{5}(?:\.\d+)?$/.test(text) ? parseFlexibleDate(Number(text)) : readDateText(text, order)
 }
 
 function value(row: RawRow, column: string): unknown {

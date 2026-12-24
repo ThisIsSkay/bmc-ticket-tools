@@ -27,12 +27,6 @@ export function repeatedColumns(headers,mapping) {
   const clean = headers.map(x=>keyify(x));
   return mandatoryColumns.map(key=>mapping[key]).filter(name=>name&&clean.filter(x=>x===keyify(name)).length>1);
 }
-export function serialDate(ser) {
-  if (typeof ser !== 'number' || !Number.isFinite(ser)) return null;
-  const millis = Date.UTC(1899,11,30) + ser*86400000;
-  const dt = new Date(millis);
-  return Number.isFinite(dt.getTime()) ? dt.toISOString().slice(0,10) : null;
-}
 const SLASH=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})(?!\d)/;
 /**
  * How text dates such as 10/11/2026 are read in this file; the same rule as the WhatsApp Report
@@ -47,34 +41,62 @@ export function dateReading(rows,mapping) {
   }
   return {order:monthFirst&&!dayFirst?'mdy':'dmy',unproven:dayFirst!==monthFirst?'':example};
 }
-/** order settles a slash date that could be read both ways; without a file to prove it, the month comes first. */
-export function dateOnly(value,order='mdy') {
-  if (value instanceof Date && !Number.isNaN(+value)) return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
-  if (typeof value === 'number') return serialDate(value);
-  const s=String(value??'').trim(); if(!s) return null;
-  const iso=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
-  const dmy=SLASH.exec(s);
-  let y,mo,d;
-  if (iso) { y=+iso[1];mo=+iso[2];d=+iso[3]; }
-  else if (dmy) {const first=+dmy[1],second=+dmy[2];y=+dmy[3]+(dmy[3].length===2?2000:0);const dayFirst=first>12||(second<=12&&order==='dmy');mo=dayFirst?second:first;d=dayFirst?first:second;}
-  else {const parsed = new Date(s);return Number.isNaN(+parsed)?null:`${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;}
-  const dt = new Date(Date.UTC(y,mo-1,d));
-  if(dt.getUTCFullYear()!==y || dt.getUTCMonth()!==mo-1 || dt.getUTCDate()!==d)return null;
-  return dt.toISOString().slice(0,10);
+const YEAR_FIRST=/^(\d{4})([\/.-])(\d{1,2})\2(\d{1,2})(?!\d)/;
+const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+/** 5 Dec 2026, 05-Dec-26, Dec 5, 2026 or 2026-Dec-05, also after the name of the day. */
+const NAMED=/^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?(?:(\d{4}|\d{1,2})[\s.,\/'-]*([a-z]{3,9})|([a-z]{3,9})\.?[\s.,\/'-]*(\d{1,2})(?!\d))[\s.,\/'-]*(\d{4}|\d{1,2})(?![\d:]|\.\d)/i;
+/** 21:15, 21.15, 9:15PM, 9:15:30 p.m., T21:15:30.000+08:00 or 13:15 UTC. What follows it, such as SGT or hrs, does not matter. */
+const TIME=/^[\sT,-]*(?<hour>\d{1,2})[:.](?<minute>\d{2})(?!\d)(?:[:.](?<second>\d{2})(?!\d)(?:[.,](?<fraction>\d+))?)?(?:\s*(?<half>[ap])\.?\s?m\b\.?)?\s*(?<zone>Z\b|(?:UTC|GMT)?[+-]\d{1,2}(?::?\d{2})?(?!\d)|(?:UTC|GMT)\b)?/i;
+// Text dates follow the same rules as in the WhatsApp Report (src/lib/normalize.ts dayIn and timeIn); the table in
+// src/test/reading-rules.test.ts keeps the two in step. Digits count only in the shapes above. The browser is never
+// asked: it reads the month first and turns 30 February into 2 March.
+/** Local midnight, or null for a day that does not exist. */
+function midnightOf(year,month,day){const at=new Date(year,month-1,day);return at.getFullYear()===year&&at.getMonth()===month-1&&at.getDate()===day?at:null;}
+/** The day at the start of the text and what follows it. order settles 05/12/2026. */
+function dayIn(text,order) {
+  const found=(match,year,month,day)=>({year:+year+(year.length===2?2000:0),month,day:+day,rest:text.slice(match[0].length)});
+  const yearFirst=YEAR_FIRST.exec(text);if(yearFirst)return found(yearFirst,yearFirst[1],+yearFirst[3],yearFirst[4]);
+  const slash=SLASH.exec(text);if(slash){const [,a,b,year]=slash;return +a>12||(+b<=12&&order==='dmy')?found(slash,year,+b,a):found(slash,year,+a,b);}
+  const named=NAMED.exec(text);if(!named)return null;
+  const [first,name,last]=[named[1]??named[4],named[2]??named[3],named[5]],month=MONTHS.indexOf(name.slice(0,3).toLowerCase())+1;
+  return first.length===4?found(named,first,month,last):found(named,last,month,first);
 }
-/** Local time in days, for any kind of cell, so the newest of two rows with the same Ticket ID can be found (B15). */
-export function dateTimeSortValue(value,order='mdy') {
-  if (typeof value === 'number') {
-    const at=new Date(Date.UTC(1899,11,30)+Math.round(value*86400000));
-    return Number.isNaN(+at)?0:new Date(at.getUTCFullYear(),at.getUTCMonth(),at.getUTCDate(),at.getUTCHours(),at.getUTCMinutes(),at.getUTCSeconds(),at.getUTCMilliseconds()).getTime()/86400000;
+/** The time at the start of the text, and how many minutes its time zone is ahead of UTC (null: it names none). */
+function timeIn(text) {
+  const found=TIME.exec(text)?.groups;if(!found)return null;
+  const half=found.half?.toLowerCase(),minute=+found.minute,second=+(found.second??0);let hour=+found.hour;
+  if(half==='a'&&hour>12)return null;
+  if(half&&hour<=12)hour=hour%12+(half==='p'?12:0);
+  if(hour>23||minute>59||second>59)return null;
+  const offset=/([+-])(\d{1,2}):?(\d{2})?$/.exec(found.zone??''),ahead=offset?(offset[1]==='-'?-1:1)*(offset[2]*60+ +(offset[3]??0)):0;
+  return {clock:[hour,minute,second,Math.floor(`0.${found.fraction??0}`*1000)],ahead:found.zone&&Math.abs(ahead)<=840?ahead:null};
+}
+function readDateText(text,order) {
+  // "Sat Dec 05 21:15:00 SGT 2026", as Java writes a date: the year goes before the time.
+  const found=dayIn(text.replace(/^(\D+\d{1,2})\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s+[a-z]{3,4})?)\s+(\d{4})$/i,'$1 $3 $2'),order);if(!found)return null;
+  const {year,month,day,rest}=found,midnight=midnightOf(year,month,day),time=midnight&&timeIn(rest);
+  if(!time)return midnight; // when only the time cannot be read, the day still counts
+  return time.ahead===null?new Date(year,month-1,day,...time.clock):new Date(Date.UTC(year,month-1,day,...time.clock)-time.ahead*60000);
+}
+/** Any kind of cell in local time, or null. order settles a slash date that could be read both ways. */
+function momentOf(value,order) {
+  // Some programs write midnight a hair below the whole day number. To the nearest second it is the day that Excel shows.
+  if(value instanceof Date)return Number.isNaN(+value)?null:new Date(Math.round(+value/1000)*1000);
+  if(typeof value==='number') {
+    const at=new Date(Date.UTC(1899,11,30)+Math.round(value*86400)*1000);
+    return Number.isNaN(+at)?null:new Date(at.getUTCFullYear(),at.getUTCMonth(),at.getUTCDate(),at.getUTCHours(),at.getUTCMinutes(),at.getUTCSeconds());
   }
-  if (value instanceof Date) return value.getTime()/86400000;
-  const text=String(value??'').trim(),slash=SLASH.exec(text);
-  // A slash date follows this file's order. A date without a time is midnight here; Date.parse alone would read it as UTC.
-  const time=slash?text.slice(slash[0].length).replace(/^,/,'').trim():/^\d{4}-\d{1,2}-\d{1,2}$/.test(text)?'':null;
-  const parsed=Date.parse(time===null?text:`${dateOnly(text,order)} ${time||'00:00'}`);
-  return Number.isNaN(parsed)?0:parsed/86400000;
+  const text=String(value??'').trim();
+  // Five digits are an Excel day number, as a CSV shows a date cell without a format.
+  return /^\d{5}(?:\.\d+)?$/.test(text)?momentOf(+text):readDateText(text,order);
 }
+/** The day as YYYY-MM-DD, or null. Without a file to prove the order, the month comes first. */
+export function dateOnly(value,order='mdy') {
+  const at=momentOf(value,order);
+  return at&&`${at.getFullYear()}-${String(at.getMonth()+1).padStart(2,'0')}-${String(at.getDate()).padStart(2,'0')}`;
+}
+/** Local time in days, so the newest of two rows with the same Ticket ID can be found (B15); 0 when there is none. */
+export function dateTimeSortValue(value,order='mdy') { return (momentOf(value,order)?.getTime()??0)/86400000; }
 export function typeOfTicket(id, rawKind) {
   const prefix=/^[A-Za-z]+/.exec(String(id??'').trim())?.[0]?.toUpperCase();
   return ({INC:'Incident',SRV:'Service Request',FSC:'Forward Schedule',EVT:'Event'})[prefix] || String(rawKind??'Other').trim() || 'Other';
