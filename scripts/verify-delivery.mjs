@@ -77,6 +77,11 @@ async function email(target) {
   await L('#fileInput').setInputFiles(file('first.csv', EMAIL_CSV));
   await L('#result').waitFor({ state: 'visible' });
 
+  // More recipients than an Outlook link can hold: the page must say that they are missing in the new message.
+  await L('#settingsBtn').click();
+  await L('#toInput').fill(Array.from({ length: 90 }, (_, i) => `person.number${i}@example.com`).join('; '));
+  await L('#saveSettings').click();
+
   // An older report is on the clipboard, then the question for the new one is read for 7 seconds.
   await day('2026-12-01');
   await clickExport(L, '#copyHtml');
@@ -86,10 +91,12 @@ async function email(target) {
   await day('2026-12-22');
   await L('#openOutlook').click();
   await page.waitForTimeout(7000);
-  if (await L('#scopeDialog').evaluate((d) => d.open).catch(() => false)) await L('#scopeOk').click();
+  check(await L('#scopeDialog').evaluate((d) => d.open), `${target}: Open in Outlook asks as well`);
+  await L('#scopeOk').click();
   await F().waitForFunction(() => window.__events.includes('outlook'));
   same(await events(), ['copy', 'copied', 'outlook'], `${target} B01: the copy follows a fresh click and finishes before Outlook opens`);
   same(await copiedDate(), '2026-12-22', `${target} B01: Ctrl+V pastes the confirmed report`);
+  await F().waitForFunction(() => /recipient list is too long/.test(document.getElementById('toast').textContent)); checks += 1;
 
   // A copy that never finishes: Outlook stays closed and the page says why.
   await F().evaluate(() => { window.__hang = true; });

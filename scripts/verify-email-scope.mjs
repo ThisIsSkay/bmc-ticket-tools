@@ -127,7 +127,7 @@ job('B08 reporting date nobody chose', async ({ L, load, mode, saved, setNow, re
   ok((await saved()).monthlyAsAt || '', '', 'B08: monthly goes back to following today');
   await mode('pending');
   ok(await L('#asAt').inputValue(), '', 'B08: the outstanding report still starts without a date');
-}, { now: '2026-11-30T09:00:00+08:00' });
+}, { now: '2026-11-30T07:30:00+08:00' }); // before 08:00 it is still the day before in UTC
 
 job('B09 assigned groups', async ({ L, load, mode, groups, ticked, total, settings, exported, imported }) => {
   await mode('pending');
@@ -138,6 +138,9 @@ job('B09 assigned groups', async ({ L, load, mode, groups, ticked, total, settin
   await L('#saveReportSetup').click();
   await load(csv(EUC));
   match(await L('#exportScope').textContent(), /missing from this export: EXAMPLE_NETWORK/, 'B09: the missing group is named');
+  await L('#downloadHtml').click();
+  match(await L('#toast').textContent(), /missing from this export: EXAMPLE_NETWORK/, 'B09: and it stops the export');
+  ok(await L('#scopeDialog').evaluate((d) => d.open), false, 'B09: so nothing is asked either');
   await L('#pendingTypes').selectOption(['Incident']);
   ok(await ticked(), ['EXAMPLE_EUC', 'EXAMPLE_NETWORK'], 'B09: another filter keeps the missing group');
   await load(csv(EUC, NET));
@@ -170,6 +173,15 @@ job('B09 assigned groups', async ({ L, load, mode, groups, ticked, total, settin
   await load(csv(EUC, NET));
   ok([await L('#groupFilter').inputValue(), await L('#uniqueCount').textContent()], ['EXAMPLE_NETWORK', '1'], 'B09: and works with the next file');
   ok(await L('#fileWarning').isVisible(), false, 'B09: no notice then');
+  await mode('pending');
+  ok(await total(), '2', 'the group chosen for the daily report does not narrow the outstanding one');
+  await mode('daily');
+  // Monitoring tickets (EVT) count only when they are included.
+  await L('#groupFilter').selectOption('All');
+  await load(csv(EUC, ['2026-11-10', '', 'EVT900000010', 'Assigned', 'EXAMPLE_EUC']));
+  const withoutEvents = await L('#uniqueCount').textContent();
+  await L('#eventFilter').selectOption('include');
+  ok([withoutEvents, await L('#uniqueCount').textContent()], ['1', '2'], 'EVT tickets are left out unless included');
 });
 
 job('B20 daily email for a past date', async ({ L, load, email }) => {
@@ -251,6 +263,27 @@ job('B24 two windows', async ({ L, load, profile, target, saved, settings }) => 
   await L('#ccInput').fill('copy@example.com');
   await L('#saveSettings').click();
   ok([(await saved()).to, (await saved()).cc], ['newest@example.com', 'copy@example.com'], 'B24: only the edited box is saved');
+  // Bcc and the monthly subject are saved, shown again and used; a damaged Bcc address is refused.
+  await L('#settingsBtn').click();
+  await L('#bccInput').fill('hidden@example.com');
+  await L('#monthlySubjectInput').fill('Fictional month {date}');
+  await L('#saveSettings').click();
+  ok([(await saved()).cc, (await saved()).bcc, (await saved()).monthlySubject], ['copy@example.com', 'hidden@example.com', 'Fictional month {date}'], 'Cc, Bcc and monthly subject are saved');
+  ok(await settings(() => L('#bccInput').inputValue()), 'hidden@example.com', 'the window shows the saved Bcc');
+  ok([await L('#previewTo').textContent(), await L('#previewCc').textContent()], ['newest@example.com', 'copy@example.com'], 'the preview names the recipients');
+  await L('#settingsBtn').click();
+  await L('#bccInput').fill('not an address');
+  await L('#saveSettings').click();
+  match(await L('#settingsStatus').textContent(), /Check email address format/, 'a damaged Bcc address is refused');
+  await L('#modalClose').click();
+  // A scope saved in one window survives any change made in the other.
+  const other = tools(second);
+  await other.load(csv(EUC, SRV));
+  await second.L('#reportContent').selectOption('pending');
+  await second.L('#pendingTypes').selectOption(['Incident']);
+  await second.L('#saveReportSetup').click();
+  await L('#emailVariant').selectOption('D');
+  ok([(await saved()).emailVariant, (await saved()).reportSetup?.types], ['D', ['Incident']], 'B24: the scope saved in the other window is kept');
   // What each window shows on screen stays its own.
   await second.L('#reportContent').selectOption('monthly');
   ok(await L('#reportContent').inputValue(), 'daily', 'B24: the report type on screen does not switch by itself');
