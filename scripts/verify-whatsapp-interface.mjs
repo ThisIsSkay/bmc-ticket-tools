@@ -248,6 +248,7 @@ job('Add engineer with the keyboard and the mouse', BOTH, async ({ page, L, load
 }, { storage: saved({ EUC: [], System: [], Network: [] }) });
 
 job('every file can be chosen with the keyboard', BOTH, async ({ page, L, load, menu }) => {
+  page.on('filechooser', () => {}); // on from the start: switching it on takes longer than the key press
   await load(file('good.csv', csv(rows(4))));
   for (const [screen, name] of [['Upload Data', /Choose or drop BMC export/], ['Engineer Selection', /Import/], ['Configuration', /Choose JSON/]]) {
     await menu(screen);
@@ -274,7 +275,7 @@ job('every field has a name and every message is announced', BOTH, async ({ page
   }
   const announced = (text) => page.evaluate((t) => { const walk = document.createTreeWalker(document.querySelector('.app-content'), NodeFilter.SHOW_TEXT); for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.textContent.includes(t)) return n.parentElement.closest('[role="status"], [role="alert"]')?.getAttribute('role') ?? 'silent'; return 'absent'; }, text);
   await menu('Dashboard');
-  const region = await L('.dashboard-screen [role="status"]').elementHandle();
+  const region = await L('.dashboard-screen > [role="status"]').elementHandle();
   await Promise.all([page.waitForEvent('download'), button('Save as PNG').click()]);
   await L('.dashboard-message').getByText('PNG export completed.').waitFor();
   ok([await announced('PNG export completed.'), await region.evaluate((e) => e.isConnected && e.textContent.includes('completed'))], ['status', true], 'the end of an export, in an element that was there before');
@@ -349,6 +350,6 @@ for (const theme of ['light', 'dark']) job(`text can be read, ${theme}`, ['app']
   ok(await faint(page), [], 'Upload Data after a file that cannot be read');
 });
 
-const only = process.argv[2];
-try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs, 5); } finally { await site.close(); }
+const only = process.argv[2] ?? '', chosen = jobs.filter(([name]) => name.includes(only));
+try { assert.ok(chosen.length, `No job is named “${only}”.`); await inParallel(chosen, 5); } finally { await site.close(); }
 console.log(`PASS WhatsApp interface: ${checks} checks`);

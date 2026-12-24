@@ -109,6 +109,13 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   // Every screen and every new file starts at the top, where the heading and the notices are. Another sheet of the same file does not.
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [screen, parsed])
   useEffect(() => { saveConfig(config) }, [config])
+  // The status strip covers what scrolls under it, and its height changes with the width and the review list (index.css).
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--status-strip-h', `${strip.current?.offsetHeight ?? 0}px`))
+    if (strip.current) observer.observe(strip.current)
+    return () => observer.disconnect()
+  }, [])
   // Phones: the sidebar is a swipeable row of tabs; keep the current one in view.
   useEffect(() => {
     const nav = document.querySelector<HTMLElement>('.sidebar-nav')
@@ -339,7 +346,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
       </aside>
 
       <div className="app-main-column">
-        <div className="status-strip">
+        <div className="status-strip" ref={strip}>
           <div className="status-group status-group-primary">
             <div className="status-label">Report date</div>
             <div className="status-value">{formatLocalDate(now)} • {formatLocalTime(now)}</div>
@@ -379,11 +386,9 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
         </div>
 
         <main className="app-content">
-          {noticesHere.length > 0 && (
-            <div className="mb-4 space-y-2" role="status">
-              {noticesHere.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
-            </div>
-          )}
+          <div className="mb-4 space-y-2 empty:mb-0" role="status">
+            {noticesHere.map((text) => <div key={text} className="report-notice flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{text}</span></div>)}
+          </div>
           {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} error={reading ? '' : failure} onFile={(file) => void openFile(file)} onSheet={selectWorksheet} onContinue={() => setScreen(hasSavedWorkflowSetup() ? 'dashboard' : 'columns')} onSample={() => void loadSample(false)} />}
           {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={pickColumn} onContinue={saveMappingAndContinue} />}
           {screen === 'teams' && <TeamMappingScreen config={config} tickets={tickets} onConfig={setConfig} onContinue={() => setScreen('rules')} />}

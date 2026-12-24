@@ -80,7 +80,9 @@
 body { margin: 0; min-width: 1180px; min-height: 100vh; background: var(--app-bg); color: var(--app-ink); }
 button, input, select, textarea { font: inherit; }
 button:disabled { cursor: not-allowed; opacity: 0.55; }
-:focus-visible { outline: 2px solid var(--accent-400); outline-offset: 2px; }
+:focus-visible, label:has(> input[type="file"]:focus-visible) { outline: 2px solid var(--accent-400); outline-offset: 2px; }
+/* What gets the focus is scrolled below the fixed bars, together with the label above it. App.tsx measures the status strip. */
+html { scroll-padding-top: calc(var(--tool-bar-h, 0px) + var(--status-strip-h, 0px) + 24px); }
 ::selection { background: var(--accent-100); }
 
 @layer components {
@@ -567,6 +569,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
    tabs; 44px tap targets and 16px fields; the report preview is scaled to fit by
    DashboardScreen (the exported image is unchanged). Wider than 760px is untouched. */
 @media (max-width: 760px) {
+  html { scroll-padding-top: calc(var(--tool-bar-h, 0px) + 24px); }
   body { min-width: 0; }
   .app-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .app-sidebar { position: static; height: auto; overflow: visible; gap: 10px; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--app-line); }

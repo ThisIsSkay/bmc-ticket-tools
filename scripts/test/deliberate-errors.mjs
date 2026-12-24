@@ -130,6 +130,10 @@ breaks('W59', 'browser:whatsapp-interface', 'A new file starts at the top, where
 breaks('W60', 'browser:whatsapp-interface', 'The reason of a failed upload is in view on a small phone', 'src/screens/UploadScreen.tsx', "reason.current?.scrollIntoView({ block: 'nearest' })");
 breaks('W61', 'browser:whatsapp-interface', 'Choosing in "Add engineer" adds nobody', 'src/screens/TeamMappingScreen.tsx', 'onChange={(e) => setName(e.target.value)} onKeyDown', 'onChange={(e) => { setName(e.target.value); onAdd(e.target.value) }} onKeyDown');
 breaks('W62', 'browser:whatsapp-interface', 'Suggestions and Clear ask before they remove engineers', 'src/screens/TeamMappingScreen.tsx', 'if (lost && !window.confirm(', 'if (false && lost && !window.confirm(');
+breaks('W63', 'browser:whatsapp-interface', 'A file can be chosen with the keyboard', 'src/screens/UploadScreen.tsx', 'className="sr-only"', 'className="hidden"');
+breaks('W64', 'browser:whatsapp-interface', 'Every field has a name', 'src/screens/ColumnMappingScreen.tsx', ' htmlFor={`column-${key}`}');
+breaks('W65', 'browser:whatsapp-interface', 'The end of an export is announced', DASHBOARD, '<div role="status" className="empty:absolute">', '<div className="empty:absolute">');
+breaks('W66', 'browser:whatsapp-interface', 'The control in use is not hidden under the fixed bars', WHATSAPP, '`${strip.current?.offsetHeight ?? 0}px`', "'0px'");
 // ---- Email Reports ----
 breaks('E01', 'email', 'Created (Email) also counts cancelled tickets', CORE, 'const created=unique.filter(t=>t.created===reportDate);', 'const created=unique.filter(t=>t.created===reportDate&&!/^cancell?ed$/i.test(t.status));');
 breaks('E02', 'email', 'Closed (Email) = Closed or Resolved', CORE, `const completed = new Set(['closed','resolved']);`, `const completed = new Set(['closed']);`);

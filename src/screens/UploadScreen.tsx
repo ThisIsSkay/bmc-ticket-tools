@@ -68,7 +68,7 @@ export function UploadScreen({
           <span className="mt-1 text-sm text-gray-500">.xlsx, .xls, or .csv</span>
           <input
             type="file"
-            className="hidden"
+            className="sr-only"
             accept=".xlsx,.xls,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
             onChange={(event) => {
               const file = event.target.files?.[0]
@@ -92,8 +92,8 @@ export function UploadScreen({
             <FileSpreadsheet className="h-6 w-6 text-green-700" />
             <div><div className="font-bold">{parsed.fileName}</div><div className="text-xs text-gray-500">{parsed.sheetNames.length} worksheet(s)</div></div>
           </div>
-          <label className="label">Worksheet</label>
-          <select className="field" value={selectedSheet} onChange={(e) => onSheet(e.target.value)}>
+          <label className="label" htmlFor="worksheet">Worksheet</label>
+          <select id="worksheet" className="field" value={selectedSheet} onChange={(e) => onSheet(e.target.value)}>
             {parsed.sheetNames.map((sheet) => <option key={sheet} value={sheet}>{sheet}</option>)}
           </select>
           <button className="btn-primary mt-4" onClick={onContinue}>Continue to Column Mapping</button>

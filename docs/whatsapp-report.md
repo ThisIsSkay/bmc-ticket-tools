@@ -172,7 +172,7 @@ The report canvas is the only DOM section captured. Buttons, filters, browser co
 6. Detailed Ticket Data
 7. Configuration Export / Import
 
-Every screen and every newly loaded file starts at the top of the page, where the heading and the notices are.
+Every screen and every newly loaded file starts at the top of the page, where the heading and the notices are. Everything can be used with the keyboard, also choosing a file, and screen readers announce errors, missing columns and finished exports.
 
 ## Validation behavior
 

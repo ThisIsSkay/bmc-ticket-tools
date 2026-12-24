@@ -158,7 +158,7 @@ export function TeamMappingScreen({
           <button className="btn-secondary" onClick={clearAll}><Trash2 className="h-4 w-4" /> Clear</button>
           <button className="btn-secondary" onClick={exportJson}><Download className="h-4 w-4" /> JSON</button>
           <button className="btn-secondary" onClick={exportCsv}><Download className="h-4 w-4" /> CSV</button>
-          <label className="btn-secondary cursor-pointer"><Upload className="h-4 w-4" /> Import<input type="file" className="hidden" accept=".json,.csv" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importFile(file); e.currentTarget.value = '' }} /></label>
+          <label className="btn-secondary cursor-pointer"><Upload className="h-4 w-4" /> Import<input type="file" className="sr-only" accept=".json,.csv" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importFile(file); e.currentTarget.value = '' }} /></label>
         </div>
       </div>
 
@@ -167,8 +167,8 @@ export function TeamMappingScreen({
       </div>
 
       <div className="panel p-4">
-        <label className="label">Find engineer</label>
-        <input className="field" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Type part of an engineer name…" />
+        <label className="label" htmlFor="find-engineer">Find engineer</label>
+        <input id="find-engineer" className="field" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Type part of an engineer name…" />
       </div>
 
       <div className="grid grid-cols-3 gap-4">

@@ -31,8 +31,8 @@ export function ColumnMappingScreen({
           const required = requiredColumnKeys.includes(key as (typeof requiredColumnKeys)[number])
           return (
             <div className="panel p-4" key={key}>
-              <label className="label">{columnLabels[key]} {required && <span className="text-red-600">*</span>}</label>
-              <select className="field" value={mapping[key]} onChange={(e) => onChange(key, e.target.value)}>
+              <label className="label" htmlFor={`column-${key}`}>{columnLabels[key]} {required && <span className="text-red-600">*</span>}</label>
+              <select id={`column-${key}`} className="field" value={mapping[key]} onChange={(e) => onChange(key, e.target.value)}>
                 <option value="">Not mapped</option>
                 {headers.map((header) => <option key={header} value={header}>{header}</option>)}
               </select>
@@ -41,14 +41,16 @@ export function ColumnMappingScreen({
         })}
       </div>
 
-      {missing.length > 0 ? (
-        <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          Required mappings missing: {missing.map((key) => columnLabels[key]).join(', ')}
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-800"><CheckCircle2 className="h-4 w-4" /> Required columns are mapped.</div>
-      )}
+      <div role="status">
+        {missing.length > 0 ? (
+          <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            Required mappings missing: {missing.map((key) => columnLabels[key]).join(', ')}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-800"><CheckCircle2 className="h-4 w-4" /> Required columns are mapped.</div>
+        )}
+      </div>
 
       <div className="panel overflow-hidden">
         <div className="border-b bg-gray-50 px-4 py-3 font-bold">Imported row preview <span className="text-sm font-normal text-gray-500">({rows.length.toLocaleString()} rows total)</span></div>

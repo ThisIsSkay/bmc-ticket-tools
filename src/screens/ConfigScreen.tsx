@@ -50,7 +50,7 @@ export function ConfigScreen({
         <section className="panel p-5">
           <h3 className="font-bold">Import configuration</h3>
           <p className="mt-1 text-sm text-gray-600">A full backup, the rules file, or an engineer list. Only the settings in the file are replaced; anything else stays.</p>
-          <label className="btn-secondary mt-4 cursor-pointer"><Upload className="h-4 w-4" /> Choose JSON<input type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importConfig(file); e.currentTarget.value = '' }} /></label>
+          <label className="btn-secondary mt-4 cursor-pointer"><Upload className="h-4 w-4" /> Choose JSON<input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importConfig(file); e.currentTarget.value = '' }} /></label>
         </section>
       </div>
       <div className="panel p-5">

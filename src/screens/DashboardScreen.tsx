@@ -118,12 +118,12 @@ export function DashboardScreen({
       </div>
 
       <div className="dashboard-filter-bar">
-        <div className="filter-control"><label className="label">Created from</label><input className="field" type="date" value={filters.startDate} onChange={(e) => onFilters({ ...filters, startDate: e.target.value })} /></div>
-        <div className="filter-control"><label className="label">Created to</label><input className="field" type="date" value={filters.endDate} onChange={(e) => onFilters({ ...filters, endDate: e.target.value })} /></div>
-        <div className="filter-control"><label className="label">Team</label><select className="field" value={filters.team} onChange={(e) => onFilters({ ...filters, team: e.target.value as Filters['team'] })}><option>All</option>{[...TEAMS, 'Review / Unassigned'].map((v) => <option key={v}>{v}</option>)}</select></div>
-        <div className="filter-control"><label className="label">Status</label><select className="field" value={filters.status} onChange={(e) => onFilters({ ...filters, status: e.target.value as Filters['status'] })}><option>All</option>{REPORT_STATUSES.map((v) => <option key={v}>{v}</option>)}</select></div>
-        <div className="filter-control"><label className="label">Category</label><select className="field" value={filters.category} onChange={(e) => onFilters({ ...filters, category: e.target.value as Filters['category'] })}><option>All</option>{CATEGORIES.map((v) => <option key={v}>{v}</option>)}</select></div>
-        <div className="filter-search"><label className="label">Search</label><input className="field" placeholder="Ticket ID, engineer, summary…" value={filters.search} onChange={(e) => onFilters({ ...filters, search: e.target.value })} /></div>
+        <div className="filter-control"><label className="label" htmlFor="filter-from">Created from</label><input id="filter-from" className="field" type="date" value={filters.startDate} onChange={(e) => onFilters({ ...filters, startDate: e.target.value })} /></div>
+        <div className="filter-control"><label className="label" htmlFor="filter-to">Created to</label><input id="filter-to" className="field" type="date" value={filters.endDate} onChange={(e) => onFilters({ ...filters, endDate: e.target.value })} /></div>
+        <div className="filter-control"><label className="label" htmlFor="filter-team">Team</label><select id="filter-team" className="field" value={filters.team} onChange={(e) => onFilters({ ...filters, team: e.target.value as Filters['team'] })}><option>All</option>{[...TEAMS, 'Review / Unassigned'].map((v) => <option key={v}>{v}</option>)}</select></div>
+        <div className="filter-control"><label className="label" htmlFor="filter-status">Status</label><select id="filter-status" className="field" value={filters.status} onChange={(e) => onFilters({ ...filters, status: e.target.value as Filters['status'] })}><option>All</option>{REPORT_STATUSES.map((v) => <option key={v}>{v}</option>)}</select></div>
+        <div className="filter-control"><label className="label" htmlFor="filter-category">Category</label><select id="filter-category" className="field" value={filters.category} onChange={(e) => onFilters({ ...filters, category: e.target.value as Filters['category'] })}><option>All</option>{CATEGORIES.map((v) => <option key={v}>{v}</option>)}</select></div>
+        <div className="filter-search"><label className="label" htmlFor="filter-search">Search</label><input id="filter-search" className="field" placeholder="Ticket ID, engineer, summary…" value={filters.search} onChange={(e) => onFilters({ ...filters, search: e.target.value })} /></div>
         <div className="filter-actions">
           <button className="btn-ghost" onClick={resetFilters}><RotateCcw className="h-4 w-4" /> Reset</button>
           <button className="btn-secondary" onClick={() => { const next = new Date(); setNow(next); setGeneratedAt(next) }}><RefreshCw className="h-4 w-4" /> Recalculate</button>
@@ -141,7 +141,8 @@ export function DashboardScreen({
         </div>
       </div>
 
-      {(reading || busy || message) && <div className="dashboard-message">{reading ? `Reading ${reading}… You can export when it has loaded.` : busy ? `${busy}…` : message}</div>}
+      {/* Always there, because a screen reader announces only changes; empty it takes no room. */}
+      <div role="status" className="empty:absolute">{(reading || busy || message) && <div className="dashboard-message">{reading ? `Reading ${reading}… You can export when it has loaded.` : busy ? `${busy}…` : message}</div>}</div>
 
       <div className="report-frame">
         <div className="report-scroll" ref={scrollRef}>
