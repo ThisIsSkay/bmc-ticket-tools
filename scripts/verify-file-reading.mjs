@@ -81,6 +81,39 @@ job('B06 B18 one file in three tabs', ['app'], async ({ open }) => {
   ok(errors, [], 'page errors');
 });
 
+job('the sheet in use', BOTH, async ({ open, target }) => {
+  const { page, L, whatsapp, counts, notices, errors } = await open('whatsapp');
+  const menu = (name) => L('.sidebar-nav').getByRole('button', { name }).click();
+  const list = L('.app-content select');
+  await whatsapp(xlsx({ 'Todays list': [HEAD, ...tickets(2)], November: [HEAD, ...tickets(9)], Notes: [HEAD] }));
+  await L('.excel-pending-table').waitFor();
+  ok((await counts())[1], 9, 'the sheet with the most rows is used');
+  match(await notices(), /uses the sheet “November” \(9 rows\)\. “Todays list” \(2 rows\) also has ticket columns/, 'and named, because another one has tickets too');
+  await menu('Upload Data');
+  await list.selectOption('Todays list');
+  ok(await L('.status-group').nth(2).locator('.status-value').textContent(), '2', 'a sheet picked in the list is loaded at once');
+  match(await L('.app-content h2').first().textContent(), /Upload Data/, 'without leaving the screen');
+  await menu('Dashboard');
+  ok((await counts())[1], 2, 'the report shows it');
+  match(await notices(), /uses the sheet “Todays list” \(2 rows\)/, 'and says so');
+  await menu('Upload Data');
+  await list.selectOption('Notes');
+  await L('.app-content').getByText(/no data rows/).waitFor();
+  ok(await list.inputValue(), 'Todays list', 'a sheet that cannot be used is not taken');
+  await menu('Dashboard');
+  ok((await counts())[1], 2, 'the report stays');
+  match(await notices(), /Could not read the sheet “Notes” in fictional-\d+\.xlsx: [^]*no data rows\. This report still uses the sheet “Todays list”\./, 'with the same notice as for a file');
+  await menu('Upload Data');
+  await L('button').getByText('Continue').click();
+  await menu('Dashboard');
+  noMatch(await notices(), /Could not read/, 'gone once a sheet is loaded');
+  await whatsapp(xlsx({ Tickets: [HEAD, ...tickets(3)] }));
+  await L('.excel-pending-table').waitFor();
+  noMatch(await notices(), /sheet/, 'one sheet with tickets needs no words');
+  if (target === 'app') await page.locator('.tool-tabs').waitFor();
+  ok(errors, [], 'page errors');
+});
+
 job('B15 B17 duplicates and plain-number dates', BOTH, async ({ open }) => {
   const { L, whatsapp, counts, notices, errors } = await open('whatsapp');
   await whatsapp(csv(HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-22', '22/12/2026 09:00'), ticket('inc900000001', 'Pending', '2026-12-01', '', '20/12/2026 09:00'), ticket('INC900000002', 'Pending')));

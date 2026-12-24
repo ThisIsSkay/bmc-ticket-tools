@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { withDimension } from '../../scripts/fixtures/dimension-a1.mjs'
 import { defaultConfig, defaultFilters } from '../config/defaults'
 import { localDateKey } from '../lib/clock'
-import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet } from '../lib/import'
+import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet, sheetNotice } from '../lib/import'
 import { dateReading, normalizeRows, parseFlexibleDate } from '../lib/normalize'
 import * as report from '../lib/report'
 import type { AppConfig } from '../types'
@@ -89,6 +89,28 @@ describe('B18 every reader picks the same sheet', () => {
     const file = book({ Tickets: [[' '], HEAD, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-02')] })
     expect((await agree(file)).rows).toBe(1)
     expect(await survey(file)).toMatchObject({ rows: 1, scope: { latest: '2026-12-02' } })
+  })
+})
+
+describe('the sheet in use is named when there was a choice', () => {
+  const tickets = (count: number) => [HEAD, ...Array.from({ length: count }, (_, i) => ticket(`INC9000000${i + 10}`))]
+  const said = async (sheets: Record<string, Cell[][]>, hidden: string[] = [], use = '') => {
+    const workbook = XLSX.utils.book_new()
+    for (const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), name)
+    workbook.Workbook = { Sheets: Object.keys(sheets).map((name) => ({ name, Hidden: hidden.includes(name) ? 1 : 0 })) }
+    const parsed = await parseWorkbookFile(new File([new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }))], 'export.xlsx'))
+    return sheetNotice(parsed, use || recommendWorksheet(parsed))
+  }
+  it('another sheet with ticket headings, or a hidden sheet', async () => {
+    const both = { 'Todays list': tickets(2), November: tickets(9) }
+    expect(await said(both)).toBe('This report uses the sheet “November” (9 rows). “Todays list” (2 rows) also has ticket columns. To use another sheet, choose it in Upload Data.')
+    expect(await said(both, ['November'])).toBe('This report uses the sheet “November” (9 rows), which is hidden in the file. “Todays list” (2 rows) also has ticket columns. To use another sheet, choose it in Upload Data.')
+    expect(await said(both, ['November'], 'Todays list')).toMatch(/^This report uses the sheet “Todays list” \(2 rows\)\. “November” \(9 rows\) also/)
+    expect(await said({ Tickets: tickets(1), Notes: [['Name']] }, ['Tickets'])).toBe('This report uses the sheet “Tickets” (1 row), which is hidden in the file.')
+    expect(await said(Object.fromEntries([9, 5, 4, 3, 2].map((n) => [`Week ${n}`, tickets(n)])))).toMatch(/“Week 5” \(5 rows\), “Week 4” \(4 rows\), “Week 3” \(3 rows\) and 1 more also have ticket columns/)
+  })
+  it('nothing to say when only one sheet holds tickets', async () => {
+    expect(await said({ '1-Export': [], Tickets: tickets(3), Template: [HEAD], Codes: [['Status', 'Meaning'], ['Pending', 'open']] })).toBe('')
   })
 })
 
