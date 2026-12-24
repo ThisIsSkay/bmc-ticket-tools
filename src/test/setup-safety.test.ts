@@ -70,6 +70,14 @@ describe('a column picked by hand counts only where the app offers the same as w
       expect([key, found(normal)[key], found(normal.filter((name) => name !== known))[key]]).toEqual([key, known, pick])
     }
   })
+  it('picking one column leaves the other choices alone, for example those of another window', () => {
+    const headers = [...normal, 'Closed Date', 'Notes'], detected = autoDetectColumns(headers)
+    storage.rememberColumn('closedDate', { ...detected, closedDate: 'Closed Date' }, detected.closedDate)
+    storage.rememberColumn('summary', { ...detected, summary: 'Notes' }, detected.summary)
+    expect(found(headers)).toEqual({ ...detected, closedDate: 'Closed Date', summary: 'Notes' })
+    storage.rememberColumn('summary', detected, detected.summary)
+    expect(found(headers)).toEqual({ ...detected, closedDate: 'Closed Date' })
+  })
   it('a settings backup keeps the note', async () => {
     const { readConfiguration } = await import('../lib/configImport')
     const both = [...normal, 'Closed Date']

@@ -39,6 +39,8 @@ export type ColumnKey =
   | 'contract'
 
 export type ColumnMapping = Record<ColumnKey, string>
+/** Columns picked by hand. offered: what the app found by itself for each of them then, '' for nothing. */
+export type ColumnChoices = Partial<ColumnMapping> & { offered?: Partial<ColumnMapping> }
 export type RawRow = Record<string, unknown>
 
 export interface TeamMapping {

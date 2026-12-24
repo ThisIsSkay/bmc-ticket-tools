@@ -12,9 +12,9 @@ import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet
 import { buildValidation, engineersWithoutTickets, hasActivityOn } from './lib/report'
 import { dateReading, normalizeRows, validateTeamMapping } from './lib/normalize'
 import { columnLabels, defaultColumnMapping, defaultFilters, requiredColumnKeys } from './config/defaults'
-import { columnsPickedByHand, hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
+import { columnsPickedByHand, hasSavedWorkflowSetup, loadColumnChoices, loadColumnMapping, loadConfig, loadFeedback, loadTheme, onSettingsChanged, rememberColumn, saveColumnChoices, saveColumnMapping, saveConfig, saveConfirmedMapping, saveFeedback, saveTheme } from './lib/storage'
 import { formatDateKey, formatLocalDate, formatLocalTime, localDateKey } from './lib/clock'
-import type { AppConfig, ColumnMapping, FeedbackValues, Filters, ParsedWorkbook, RawRow } from './types'
+import type { AppConfig, ColumnKey, ColumnMapping, FeedbackValues, Filters, ParsedWorkbook, RawRow } from './types'
 import type { AppTheme } from './lib/storage'
 import type { ImportedSettings } from './lib/configImport'
 
@@ -232,6 +232,13 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demoLoaded])
 
+  // Remembered at once: a person can leave the screen by the menu as well as by its button.
+  const pickColumn = (key: ColumnKey, name: string) => {
+    const next = { ...columnMapping, [key]: name }
+    setColumnMapping(next)
+    rememberColumn(key, next, autoDetectColumns(headers)[key])
+  }
+
   const saveMappingAndContinue = () => {
     saveConfirmedMapping(columnMapping, headers)
     setScreen('teams')
@@ -240,10 +247,12 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   const importSettings = (settings: ImportedSettings) => {
     if (settings.config) setConfig(settings.config)
     if (settings.columnMapping) {
+      // The choices of the backup replace the present ones: importing it brings back what it was made with.
+      const choices = settings.columnChoices ?? columnsPickedByHand(settings.columnMapping)
       saveColumnMapping(settings.columnMapping)
-      saveColumnChoices({ ...loadColumnChoices(), ...columnsPickedByHand(settings.columnMapping), ...settings.columnChoices })
+      saveColumnChoices(choices)
       // The columns of the loaded file stay; only choices that exist in it apply (B11).
-      setColumnMapping(headers.length ? autoDetectColumns(headers, loadColumnChoices()) : settings.columnMapping)
+      setColumnMapping(headers.length ? autoDetectColumns(headers, choices) : settings.columnMapping)
     }
     if (settings.feedback) setFeedback(settings.feedback)
   }
@@ -365,7 +374,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
             </div>
           )}
           {screen === 'upload' && <UploadScreen parsed={parsed} selectedSheet={selectedSheet} error={error} onFile={(file) => void openFile(file)} onSheet={setSelectedSheet} onContinue={() => selectWorksheet()} onSample={() => void loadSample(false)} />}
-          {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={setColumnMapping} onContinue={saveMappingAndContinue} />}
+          {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={pickColumn} onContinue={saveMappingAndContinue} />}
           {screen === 'teams' && <TeamMappingScreen config={config} tickets={tickets} onConfig={setConfig} onContinue={() => setScreen('rules')} />}
           {screen === 'rules' && <RulesScreen config={config} onConfig={setConfig} onContinue={() => setScreen(hasData ? 'dashboard' : 'upload')} />}
           {screen === 'dashboard' && <DashboardScreen tickets={tickets} filters={filters} onFilters={setFilters} feedback={feedback} onFeedback={setFeedback} validation={validation} fileName={fileName} reading={reading} teamMapping={config.teams} />}

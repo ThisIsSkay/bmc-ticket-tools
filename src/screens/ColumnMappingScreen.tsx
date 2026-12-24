@@ -12,7 +12,7 @@ export function ColumnMappingScreen({
   headers: string[]
   rows: RawRow[]
   mapping: ColumnMapping
-  onChange: (mapping: ColumnMapping) => void
+  onChange: (key: ColumnKey, name: string) => void
   onContinue: () => void
 }) {
   const missing = requiredColumnKeys.filter((key) => !mapping[key])
@@ -31,7 +31,7 @@ export function ColumnMappingScreen({
           return (
             <div className="panel p-4" key={key}>
               <label className="label">{columnLabels[key]} {required && <span className="text-red-600">*</span>}</label>
-              <select className="field" value={mapping[key]} onChange={(e) => onChange({ ...mapping, [key]: e.target.value })}>
+              <select className="field" value={mapping[key]} onChange={(e) => onChange(key, e.target.value)}>
                 <option value="">Not mapped</option>
                 {headers.map((header) => <option key={header} value={header}>{header}</option>)}
               </select>

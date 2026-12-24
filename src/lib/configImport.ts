@@ -2,14 +2,15 @@
 // returns complete, usable settings or throws a message; it never changes anything itself.
 import { defaultColumnMapping } from '../config/defaults'
 import { TEAMS } from '../types'
-import type { AppConfig, ColumnMapping, FeedbackValues, Team, TeamMapping } from '../types'
+import type { AppConfig, ColumnChoices, ColumnMapping, FeedbackValues, Team, TeamMapping } from '../types'
 import { localDateKey } from './clock'
 import { normalizeConfig } from './storage'
 
 export interface ImportedSettings {
   config?: AppConfig
   columnMapping?: ColumnMapping
-  columnChoices?: Partial<ColumnMapping>
+  /** Missing in backups of older versions. */
+  columnChoices?: ColumnChoices
   feedback?: FeedbackValues
   /** What the file changes, for the message shown afterwards. */
   imported: string[]
@@ -52,12 +53,11 @@ export function readConfiguration(text: string, current: AppConfig, today: strin
       if (categories) imported.push('category rules')
     }
     if (isObject(parsed.columnMapping)) {
-      const names = parsed.columnMapping
-      const mapping = Object.fromEntries(Object.keys(defaultColumnMapping).map((key) => [key, typeof names[key] === 'string' ? names[key] : ''])) as ColumnMapping
+      const names = (part: unknown): Partial<ColumnMapping> => isObject(part) ? Object.fromEntries(Object.keys(defaultColumnMapping).filter((key) => typeof part[key] === 'string').map((key) => [key, part[key]])) : {}
+      const mapping = { ...defaultColumnMapping, ...names(parsed.columnMapping) }
       if (Object.values(mapping).some(Boolean)) {
         result.columnMapping = mapping
-        const picked = isObject(parsed.columnChoices) ? parsed.columnChoices : {}
-        result.columnChoices = Object.fromEntries(Object.keys(defaultColumnMapping).filter((key) => typeof picked[key] === 'string' && picked[key]).map((key) => [key, picked[key]]))
+        if (isObject(parsed.columnChoices)) result.columnChoices = { ...names(parsed.columnChoices), offered: names(parsed.columnChoices.offered) }
         imported.push('columns')
       }
     }

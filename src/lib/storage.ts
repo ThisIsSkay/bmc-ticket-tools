@@ -2,7 +2,7 @@ import { columnSynonyms, defaultColumnMapping, defaultConfig, defaultFeedback, r
 import { localDateKey } from './clock'
 import { autoDetectColumns } from './import'
 import { normalizeText } from './normalize'
-import type { AppConfig, ColumnMapping, FeedbackValues } from '../types'
+import type { AppConfig, ColumnChoices, ColumnKey, ColumnMapping, FeedbackValues } from '../types'
 
 export { loadTheme, saveTheme } from './theme'
 export type { AppTheme } from './theme'
@@ -110,10 +110,10 @@ export function saveColumnMapping(mapping: ColumnMapping): boolean {
   return writeItem(KEYS.columns, JSON.stringify(mapping))
 }
 
-/** Column names a person picked where detection found nothing or something else. They win over detection. */
-export function loadColumnChoices(): Partial<ColumnMapping> {
+/** Column names a person picked where detection found nothing or something else. autoDetectColumns says where they count. */
+export function loadColumnChoices(): ColumnChoices {
   const raw = readUnknown(KEYS.choices)
-  if (raw && typeof raw === 'object') return raw as Partial<ColumnMapping>
+  if (raw && typeof raw === 'object') return raw as ColumnChoices
   // Older versions saved every detected column too, right or wrong. Trust only a name that detection
   // could not have found, because then a person picked it.
   return columnsPickedByHand(loadColumnMapping())
@@ -122,18 +122,27 @@ export function columnsPickedByHand(mapping: ColumnMapping): Partial<ColumnMappi
   return Object.fromEntries(Object.entries(mapping).filter(([key, name]) => typeof name === 'string' && name
     && !columnSynonyms[key as keyof ColumnMapping]?.some((known) => normalizeText(name).includes(normalizeText(known)))))
 }
-export function saveColumnChoices(choices: Partial<ColumnMapping>): boolean {
+export function saveColumnChoices(choices: ColumnChoices): boolean {
   return writeItem(KEYS.choices, JSON.stringify(choices))
 }
-/** Called only when the user confirms Column Mapping, never on import (B03). */
+/**
+ * Called when a person picks a column, never on import (B03). offered: what detection finds for it in this file.
+ * Only this column is touched, so that a choice made in another window stays.
+ */
+export function rememberColumn(key: ColumnKey, mapping: ColumnMapping, offered: string): boolean {
+  const { offered: saved, ...choices } = loadColumnChoices()
+  const notes = { ...saved }
+  if (mapping[key] && mapping[key] !== offered) { choices[key] = mapping[key]; notes[key] = offered }
+  else if ((notes[key] ?? '') === offered) { delete choices[key]; delete notes[key] }
+  // With all required columns chosen the setup is complete, and the next file can go straight to the report.
+  const complete = requiredColumnKeys.every((name) => mapping[name])
+  return saveColumnChoices({ ...choices, offered: notes }) && (!complete || saveColumnMapping(mapping))
+}
+/** Called when a person confirms Column Mapping. */
 export function saveConfirmedMapping(mapping: ColumnMapping, headers: string[]): boolean {
   const detected = autoDetectColumns(headers)
-  const choices = { ...loadColumnChoices() }
-  for (const key of Object.keys(detected) as (keyof ColumnMapping)[]) {
-    if (mapping[key] && mapping[key] !== detected[key]) choices[key] = mapping[key]
-    else if (choices[key] && headers.includes(choices[key])) delete choices[key]
-  }
-  return saveColumnChoices(choices) && saveColumnMapping(mapping)
+  for (const key of Object.keys(detected) as ColumnKey[]) if (mapping[key] && mapping[key] !== detected[key]) rememberColumn(key, mapping, detected[key])
+  return saveColumnMapping(mapping)
 }
 
 /** Feedback numbers belong to one day and start at 0 on the next (B14). Older versions saved no date. */

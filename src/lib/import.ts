@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx'
 import { columnSynonyms, defaultColumnMapping, requiredColumnKeys } from '../config/defaults'
-import type { ColumnMapping, ParsedWorkbook, RawRow } from '../types'
+import type { ColumnChoices, ColumnMapping, ParsedWorkbook, RawRow } from '../types'
 import { csvRows, decodeCsv } from './csv'
 import { MODIFIED_COLUMNS, normalizeText } from './normalize'
 
@@ -79,27 +79,25 @@ export function readWorksheet(parsed: ParsedWorkbook, sheetName: string): { head
 }
 
 /**
- * choices: columns a person picked in Column Mapping (storage.ts loadColumnChoices). A required column
- * is otherwise taken only from an exact, known name: "Contract ID+" and "Incident Type" both contain
- * "id", and reading either as the Ticket ID merges tickets (B03). The screen then asks instead.
+ * A required column is taken only from an exact, known name: "Contract ID+" and "Incident Type" both
+ * contain "id", and reading either as the Ticket ID merges tickets (B03). The screen then asks instead.
+ * choices: columns a person picked there (storage.ts loadColumnChoices). One counts only where the app
+ * offers the same as when it was picked, so a choice made for one file cannot replace the right column of another.
  */
-export function autoDetectColumns(headers: string[], choices?: Partial<ColumnMapping>): ColumnMapping {
+export function autoDetectColumns(headers: string[], choices?: ColumnChoices): ColumnMapping {
   const result: ColumnMapping = { ...defaultColumnMapping }
   const normalizedHeaders = headers.map((header) => ({ raw: header, normalized: normalizeText(header) }))
 
   for (const key of Object.keys(result) as (keyof ColumnMapping)[]) {
-    const chosen = choices?.[key]
-    if (chosen && headers.includes(chosen)) {
-      result[key] = chosen
-      continue
-    }
     const synonyms = columnSynonyms[key].map(normalizeText)
     const exact = synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized === synonym)).find(Boolean)
     const required = (requiredColumnKeys as readonly string[]).includes(key)
     const contains = required ? undefined : synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized.includes(synonym))).find(Boolean)
     // A required heading that appears twice is not guessed either (B31); readWorksheet names the second "Status (2)".
     const repeated = required && exact && normalizedHeaders.some((header) => header !== exact && (header.normalized === exact.normalized || header.raw === `${exact.raw} (2)`))
-    result[key] = (repeated ? '' : exact?.raw) ?? contains?.raw ?? ''
+    const offered = (repeated ? '' : exact?.raw) ?? contains?.raw ?? ''
+    const chosen = choices?.[key]
+    result[key] = chosen && headers.includes(chosen) && (choices?.offered?.[key] ?? '') === offered ? chosen : offered
   }
   return result
 }
