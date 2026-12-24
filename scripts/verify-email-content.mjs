@@ -1,5 +1,5 @@
 // What the report email looks like with unusual texts, signatures and tickets (review of 2026-12-24).
-// F14 a signature pasted from Outlook. Fictional data only.
+// F14 a signature pasted from Outlook, F15 long links, F16 many ticket types. Fictional data only.
 //   npm run build:gh-pages && npm run stage:pages
 //   NODE_PATH=<dir containing playwright> node scripts/verify-email-content.mjs
 import assert from 'node:assert/strict';
@@ -55,6 +55,46 @@ job('F14 a signature pasted from Outlook', SIGNATURE, async ({ L, F, load, email
   await F().waitForFunction(() => document.getElementById('importSettings').value === '');
   await L('#modalClose').click();
   ok(await email(signatureLook), LOOK, 'also when it is imported');
+});
+
+/** The width of the email and of its widest table, and the text that a reader selects and copies. */
+const measure = () => {
+  const width = (table) => Math.round(table.getBoundingClientRect().width * 10) / 10;
+  getSelection().selectAllChildren(document.body);
+  return { width: width(document.querySelector('body > table')), table: Math.max(...[...document.querySelectorAll('table[width="736"]')].map(width)), text: getSelection().toString() };
+};
+const fits = (seen, what) => { assert.ok(seen.width <= 800.5 && seen.table <= 736.5, `${what}: the email is ${seen.width} px wide, a table ${seen.table} px`); checks += 1; };
+
+const LINK = 'https://reports.example.com/sites/ServiceDesk/Shared%20Documents/Reports/2026/December/Daily%20ticket%20dashboard%20for%20customer%20A.aspx?web=1';
+const WORD = 'Unbroken'.repeat(25);
+const LONG_TEXTS = {
+  greeting: { greeting: `Hi, see ${LINK}` },
+  introductions: { intro: `See ${LINK} please`, monthlyIntro: `See ${LINK} please` },
+  sender: { emailSender: { name: 'Alex Example', title: 'IT Executive', company: LINK, phone: '6000 0000' } },
+  signature: { signatureId: 'team', signatures: [{ id: 'team', name: 'Team', content: 'x', html: `<p>Alex Example<br><a href="${LINK}">${LINK}</a></p>` }] },
+  words: { greeting: `Hi ${WORD}`, intro: WORD, monthlyIntro: WORD, emailSender: { name: WORD, title: WORD, company: WORD, phone: WORD } },
+};
+for (const [place, texts] of Object.entries(LONG_TEXTS)) job(`F15 a long link or word: ${place}`, texts, async ({ L, load, email }) => {
+  await load(csv({}));
+  for (const mode of ['daily', 'monthly']) for (const theme of 'ABCD') {
+    await L('#reportContent').selectOption(mode); await L('#emailVariant').selectOption(theme);
+    const seen = await email(measure), what = `${place}, ${mode}, theme ${theme}`;
+    fits(seen, what);
+    if (place !== 'words') assert.ok(seen.text.includes(LINK), `${what}: the link is copied as it was typed`);
+  }
+});
+
+const TYPES = ['Incident', 'Service Request', 'Forward Schedule', 'Problem Investigation', 'Known Error', 'Infrastructure Change', 'Work Order', 'Task', 'User Service Restoration', 'Infrastructure Restoration', 'Infrastructure Event', 'Security Incident', 'Maintenance', 'Release', 'Asset Request', 'Knowledge Request', 'Complaint', 'Compliment', 'Other Request'];
+const LONG_TYPES = ['Infrastructure Restoration', 'Infrastructure Maintenance', 'Telecommunications Infrastructure', 'Telecommunications Restoration', 'Responsibility Reassignment', 'Troubleshooting Investigation', 'Internationalisation Request', 'Interdepartmental Coordination'];
+const tickets = (types) => csv(...types.map((type, i) => ({ id: `REQ9000000${String(i).padStart(2, '0')}`, type, priority: ['Low', 'High'][i % 2] })));
+job('F16 many ticket types', {}, async ({ L, F, load, email }) => {
+  await L('#reportContent').selectOption('pending');
+  for (const [what, types] of [...[4, 7, 8, 12, 19].map((n) => [`${n} types`, TYPES.slice(0, n)]), ...[3, 7, 8].map((n) => [`${n} types with long names`, LONG_TYPES.slice(0, n)]), ['one endless name', [...TYPES.slice(0, 3), 'Infrastructure'.repeat(5)]]]) {
+    await load(tickets(types));
+    for (const theme of 'ABCD') { await L('#emailVariant').selectOption(theme); fits(await email(measure), `${what}, theme ${theme}`); }
+    ok(await L('#outstandingTotal').textContent(), String(types.length), `${what}: every ticket is counted`);
+  }
+  ok(await F().evaluate(() => document.querySelectorAll('#weeklyBreakdowns table')[0].querySelectorAll('th').length), 4 + 2, 'the page itself has a column for every type');
 });
 
 const only = process.argv[2];
