@@ -98,13 +98,13 @@ function momentOf(value,order) {
   // Five digits are an Excel day number, as a CSV shows a date cell without a format.
   return /^\d{5}(?:\.\d+)?$/.test(text)?momentOf(+text):readDateText(text,order);
 }
-/** The day as YYYY-MM-DD, or null. Without a file to prove the order, the month comes first. */
-export function dateOnly(value,order='mdy') {
+/** The day as YYYY-MM-DD, or null. Without proof of another order the day comes first (owner's rule). */
+export function dateOnly(value,order='dmy') {
   const at=momentOf(value,order);
   return at&&`${at.getFullYear()}-${String(at.getMonth()+1).padStart(2,'0')}-${String(at.getDate()).padStart(2,'0')}`;
 }
 /** Local time in days, so the newest of two rows with the same Ticket ID can be found (B15); 0 when there is none. */
-export function dateTimeSortValue(value,order='mdy') { return (momentOf(value,order)?.getTime()??0)/86400000; }
+export function dateTimeSortValue(value,order='dmy') { return (momentOf(value,order)?.getTime()??0)/86400000; }
 export function typeOfTicket(id, rawKind) {
   const prefix=/^[A-Za-z]+/.exec(String(id??'').trim())?.[0]?.toUpperCase();
   return ({INC:'Incident',SRV:'Service Request',FSC:'Forward Schedule',EVT:'Event'})[prefix] || String(rawKind??'Other').trim() || 'Other';

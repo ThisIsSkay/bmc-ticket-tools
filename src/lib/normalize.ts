@@ -273,8 +273,8 @@ function readDateText(text: string, order: SlashOrder): Date | null {
   return time.ahead === null ? new Date(year, month - 1, day, ...time.clock) : new Date(Date.UTC(year, month - 1, day, ...time.clock) - time.ahead * 60000)
 }
 
-/** order settles a slash date that could be read both ways; without a file to prove it, the month comes first. */
-export function parseFlexibleDate(value: unknown, order: SlashOrder = 'mdy'): Date | null {
+/** order settles a slash date that could be read both ways. Without proof of another order the day comes first (owner's rule). */
+export function parseFlexibleDate(value: unknown, order: SlashOrder = 'dmy'): Date | null {
   // Some programs write midnight a hair below the whole day number. To the nearest second it is the day that Excel shows.
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : new Date(Math.round(value.getTime() / 1000) * 1000)
   if (typeof value === 'number') {

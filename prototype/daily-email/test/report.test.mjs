@@ -13,7 +13,7 @@ import vm from 'node:vm';
 vm.runInThisContext(readFileSync(new URL('../vendor/xlsx.mini.min.js',import.meta.url),'utf8')); // sets XLSX, as in the page
 const data=`Ticket ID,Submit Date,Resolved Date,Last Modified Date,Status,Assigned Engineer,Assigned Group,Description,Incident Type,Contract Number\nINC001,2026-11-10,,,Pending,Alex,EUC,Problem,Incident,AAA\nINC002,2026-11-09,2026-11-10,,Resolved,Alex,EUC,Resolved matter,Incident,AAA\nSRV003,2026-11-10,2026-11-10,,Closed,Sam,System,New and closed,Service Request,AAA\nINC004,2026-11-10,,,Cancelled,Alex,EUC,Cancelled today,Incident,AAA\nEVT005,2026-11-10,,,Pending,Bot,NOC,noise,Event,AAA`;
 const {headers,rows}=parseCsv(data);const tickets=normalizeTickets(rows,detectColumns(headers));const report=generateReport(tickets,{reportDate:'2026-11-10'});
-test('date parsing rejects impossible dates and handles Excel serials',()=>{assert.equal(dateOnly('2026-02-30'),null);assert.equal(dateOnly(45000),'2023-03-15');assert.equal(dateOnly('10/11/2026'),'2026-10-11')});
+test('date parsing rejects impossible dates and handles Excel serials',()=>{assert.equal(dateOnly('2026-02-30'),null);assert.equal(dateOnly(45000),'2023-03-15');assert.equal(dateOnly('10/11/2026'),'2026-11-10')});
 test('new/closed include both lifecycle events and skip monitoring',()=>{assert.equal(report.counts.created,3);assert.equal(report.counts.closed,2);assert.equal(report.counts.pending,1);assert.equal(report.created.filter(t=>t.id==='SRV003').length,1);assert.equal(report.closed.filter(t=>t.id==='SRV003').length,1)});
 test('group pivot reconciles with created/closed/pending',()=>{assert.deepEqual(report.pivot.reduce((acc,r)=>acc.map((x,i)=>x+[r.created,r.closed,r.pending][i]),[0,0,0]),[3,2,1])});
 test('email HTML escapes user-controlled descriptions',()=>{const t={...report,created:report.created.map(v=>({...v,description:'<script>alert("x")</script>'}))};const html=renderEmail(t,{greeting:'Hi',signatures:[],signatureId:''},{excludeEvents:true});assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/)});
@@ -539,12 +539,12 @@ test('BUG 4: Singapore-local fallback dates never roll back to the preceding UTC
  assert.deepEqual(JSON.parse(result.stdout.trim()),['2026-11-10','2026-11-10']);
 });
 
-test('BUG 5: ambiguous slash dates align with main-app month-first heuristic',()=>{
- assert.equal(dateOnly('11/10/2026'),'2026-11-10');
- assert.equal(dateOnly('3/4/2026'),'2026-03-04');
- // Main app resolves 10/11 as October 11, not November 10.
- assert.equal(dateOnly('10/11/2026'),'2026-10-11');
- assert.equal(dateOnly('25/12/2026'),'2026-12-25');
+test('BUG 5: a slash date that can be read both ways follows the order of the file, and the day comes first without proof',()=>{
+ assert.equal(dateOnly('11/10/2026'),'2026-10-11');
+ assert.equal(dateOnly('3/4/2026'),'2026-04-03');
+ assert.equal(dateOnly('11/10/2026','mdy'),'2026-11-10');
+ assert.equal(dateOnly('25/12/2026','mdy'),'2026-12-25','a number above 12 cannot be the month');
+ assert.equal(dateOnly('12/25/2026','dmy'),'2026-12-25');
  assert.equal(dateOnly('31/02/2026'),null);
  assert.equal(dateOnly('2/30/2026'),null);
 });
