@@ -441,6 +441,7 @@ job('the message about an export belongs to the report on screen', async ({ L, p
   await save();
   await setNow('2026-12-24T08:00:00+08:00');
   await L('.report-image-header').getByText('24 Dec 2026').waitFor();
+  await L('.feedback-control input').first().and(L('[value="0"]')).waitFor(); // up to a second later, and that changes the report again
   ok(await message(), '', 'or a new day');
   await save();
   await load(GOOD);

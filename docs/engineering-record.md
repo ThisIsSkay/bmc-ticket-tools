@@ -77,8 +77,8 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **Summary and Description** both in one file: WhatsApp shows the Summary, Email the Description. The figures
   are the same.
 - **Survey:** another group tick or day clears the decisions made so far. The page says so, but does not ask.
-- **Waking on a new day:** a WhatsApp image exported in the first second after the computer wakes can still
-  carry the day before.
+- **A new day:** a WhatsApp image exported in the first second after midnight, or after the computer wakes, can still
+  carry the date or the feedback numbers of the day before. Two clocks, up to a second apart, change them.
 - **Email on a phone:** the message at the bottom touches the left edge of the screen.
 - **Engineer Selection by keyboard:** a name that waits for Enter is not added when the page is reloaded or a new
   file is dropped. The page says "press Enter to add", but a screen reader does not read it out. A mouse press

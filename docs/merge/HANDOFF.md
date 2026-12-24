@@ -95,8 +95,10 @@ release. One low remark, a known limit now: a screen reader does not read the ne
 
 - `npm run check`: 270 WhatsApp and script tests, 189 Email tests, 74 Survey tests, 5 groups of recorded outputs
   and 22 browser checks. The same on GitHub with Chromium 153, and all 22 browser checks as on a slow computer.
-  In the last slow run verify-whatsapp-setup failed once, while the reviewer kept every processor core busy (an image
-  took more than 10 seconds); alone it passed, and the failed part passed four more times.
+  Two failures of verify-whatsapp-setup on the way, both explained by a measurement. In a slow run while the reviewer
+  kept every processor core busy, an image took more than 10 seconds (9.7 at 15 times slower). On GitHub the check
+  exported between the new date and the new feedback numbers, up to a second apart, and the message about the image
+  was taken away, as it should be. It waits for both now: 24 of 24 moments, before 22 of 24.
 - `npm run prove`: all 196 deliberate errors are noticed (in several runs; the parts changed last on the final code).
 - Real exports (counts only, this machine only): seven files. WhatsApp and Email figures equal the published
   version on all 2,216 dates; the Survey finds the same tickets, days and names.
