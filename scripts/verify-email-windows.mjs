@@ -260,7 +260,6 @@ const line = (name, next, now) => `${name}: ${next} (this report uses ${now} now
 job('F23 only the greeting is corrected', { ...plain('A'), client: 'new' }, async (first, second) => {
   const a = plain('A'), b = plain('B'), greeting = 'Dear Customer A, good morning,', { L, page } = first;
   await first.load(); await first.contract('CN-EXAMPLE-A');
-  await second.L('#settingsBtn').click(); await second.L('#profileEditor').fill('Signed for Customer B'); await second.L('#modalClose').click();
   await second.save({ ...fields('B'), subjectInput: b.subject }); await first.informed(second);
   const before = [...recipients(a), a.greeting], stored = await second.saved(), subject = () => L('#previewSubject').innerText(), subjectA = await subject();
   ok([await first.eml(), await first.asked()], [before, 0], 'F23: the report of customer A');
@@ -274,7 +273,7 @@ job('F23 only the greeting is corrected', { ...plain('A'), client: 'new' }, asyn
     await L('#toast').getByText('Cancelled: nothing was saved.').waitFor();
     ok([await first.question(), await L('#modal').isVisible(), await first.box('greetingInput')], [null, true, greeting], `F23, ${way}: Email settings stay open with everything that was typed`);
     // Nobody has to type the own recipients again to correct a greeting; the texts of customer B go as well.
-    ok([await first.box('toInput'), await first.box('ccInput'), await first.box('bccInput'), await first.box('subjectInput'), await L('#profileEditor').innerText()], [...recipients(a), a.subject, 'Signed for Customer A'], `F23, ${way}: the other boxes show what this report uses`);
+    ok([await first.box('toInput'), await first.box('ccInput'), await first.box('bccInput'), await first.box('subjectInput')], [...recipients(a), a.subject], `F23, ${way}: the other boxes show what this report uses`);
     match(await L('#settingsStatus').innerText(), /^These are this report’s own settings\./, `F23, ${way}: and the note says so`);
     ok([await second.saved(), await L('#previewTo').innerText(), (await first.preview()).includes(greeting)], [stored, a.to, false], `F23, ${way}: nothing is saved or used`);
     await L('#modalClose').click();
@@ -288,12 +287,14 @@ job('F23 only the greeting is corrected', { ...plain('A'), client: 'new' }, asyn
   await L('#ccInput').fill(a.cc); await L('#bccInput').fill(''); await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
   ok([await first.asked() - count, await first.eml(), recipients(await first.saved()), await first.notice()], [0, [a.to, a.cc, '', greeting], [a.to, a.cc, ''], false], 'F23: every box written here: no question, and it is saved and used');
   // Cancel and Save again is all it takes to correct the greeting; what customer B signs with stays saved.
+  await second.L('#settingsBtn').click(); await second.L('#profileEditor').fill('Signed for Customer B'); await second.L('#modalClose').click();
   await second.save({ ...fields('B'), subjectInput: b.subject }); await first.informed(second);
   const asked = await first.asked();
   await L('#settingsBtn').click(); await L('#greetingInput').fill(a.greeting); await L('#saveSettings').click(); await L('#scopeCancel').click();
+  ok(await L('#profileEditor').innerText(), 'Signed for Customer A', 'F23: Cancel shows the signature of this report as well');
   await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
   ok([await first.asked() - asked, await first.eml(), await subject(), (await first.preview()).includes('Signed for Customer A')], [1, [a.to, a.cc, '', a.greeting], subjectA, true], 'F23: after Cancel, Save settings corrects the greeting and keeps everything else of customer A');
-  ok([recipients(await first.saved()), (await first.saved()).signatures[0].content.trim()], [[a.to, a.cc, ''], 'Signed for Customer B'], 'F23: and the signature that the other window saved stays');
+  ok([recipients(await first.saved()), (await first.saved()).signatures[0].content.trim(), await first.notice()], [[a.to, a.cc, ''], 'Signed for Customer B', true], 'F23: the signature edited in the other window is not lost, and the notice stays because it differs');
 });
 
 job('F23 the recipients of the other window are wanted', { ...plain('A'), client: 'new' }, async (first, second) => {

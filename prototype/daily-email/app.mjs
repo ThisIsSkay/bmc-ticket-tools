@@ -52,11 +52,12 @@ function otherWindowNotice(){
  $('otherWindowNotice').hidden=!SHARED.some(differs);state.otherSetup=differs('reportSetup');scopeStatus();
 }
 /** Another window saved: open Email settings show it, except what is being edited here. */
-function otherWindowSaved(){
- otherWindowNotice();if(!$('modal').open)return;
+function otherWindowSaved(){otherWindowNotice();if($('modal').open)showInBox(readBox());}
+/** Open Email settings show these settings, except what is being edited here. */
+function showInBox(next){
  if(profileShown()!==profileStart)syncProfile();
- const editing=()=>JSON.stringify(box.signatures.find(p=>p.id===editingProfileId)),was=editing(),logo=box.headerLogo,last=readBox();
- box=mergeSettings(last,boxStart,box);boxStart=structuredClone(last);
+ const editing=()=>JSON.stringify(box.signatures.find(p=>p.id===editingProfileId)),was=editing(),logo=box.headerLogo;
+ box=mergeSettings(next,boxStart,box);boxStart=structuredClone(next);
  fillForm();profileOptions(editing()===was);if(box.headerLogo!==logo)updateLogoPanel();
 }
 const signaturePersistence=createDebouncedSaver(()=>saveBox(box),400);
@@ -93,7 +94,10 @@ function fillForm(){
  for(const [id,value] of values)if(!(id in formStart)||$(id).value===formStart[id]){$(id).value=value;formStart[id]=$(id).value;}
  settingsNote();
 }
-function settingsNote(){text('settingsStatus',$('otherWindowNotice').hidden?'Signatures and the header logo are saved at once. Everything else is saved with Save settings.':'Another window saved these settings. Press Save settings to use them here.');}
+function settingsNote(){
+ const own=SHARED.every(key=>sameValue(boxStart[key],state.settings[key]));
+ text('settingsStatus',$('otherWindowNotice').hidden?'Signatures and the header logo are saved at once. Everything else is saved with Save settings.':own?'These are this report’s own settings. Press Save settings to keep them.':'Another window saved these settings. Press Save settings to use them here.');
+}
 const ADDRESS_BOXES=[['toInput','To','to'],['ccInput','Cc','cc'],['bccInput','Bcc','bcc']];
 /** The address boxes that hold something else, as [box, name, what is wrong]. */
 const wrongBoxes=()=>ADDRESS_BOXES.map(([id,name])=>[id,name,wrongAddresses($(id).value)]).filter(([,,wrong])=>wrong.length);
@@ -102,7 +106,7 @@ const wrongBoxes=()=>ADDRESS_BOXES.map(([id,name])=>[id,name,wrongAddresses($(id
 function recipientQuestion(){
  const people=list=>recipients(list).map(x=>x.toLowerCase()).sort().join(),show=list=>recipients(list).join('; ')||'none';
  const changed=ADDRESS_BOXES.filter(([id,,key])=>$(id).value===formStart[id]&&people($(id).value)!==people(state.settings[key]));
- return changed.length?['Another window saved other recipients.',...changed.map(([id,name,key])=>`${name}: ${show($(id).value)} (this report uses ${show(state.settings[key])} now).`),'','OK saves the settings, and this report then goes to these recipients. Cancel saves nothing.'].join('\n'):'';
+ return changed.length?['Another window saved other recipients.',...changed.map(([id,name,key])=>`${name}: ${show($(id).value)} (this report uses ${show(state.settings[key])} now).`),'','OK saves the settings, and this report then goes to these recipients. Cancel saves nothing and puts this report’s own settings back; what you typed stays.'].join('\n'):'';
 }
 function saveLocalSettings(){const candidate={...box,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};if(!saveBox(candidate,Object.fromEntries(SHARED.map(key=>[key,candidate[key]]))))return;signaturePersistence.cancel();updateSignatureSelector();refreshReport();$('modal').close();toast('Settings saved to this browser.');}
 let editingProfileId='';
@@ -429,7 +433,7 @@ function init(){
  for(const id of ['toInput','ccInput','bccInput'])$(id).addEventListener('input',()=>{if($('settingsStatus').textContent.startsWith(notAddress)&&!wrongBoxes().length)settingsNote();});
  /** answered: the question that was answered with OK; another window may have saved something else meanwhile. */
  const saveForm=async(answered='')=>{const wrong=wrongBoxes();if(wrong.length){text('settingsStatus',notAddress+wrong.map(([,name,[first,...more]])=>`${name} "${first.length>40?first.slice(0,40)+'…':first}"${more.length?` and ${more.length} more`:''}`).join(', ')+'. Correct it, then save.');$(wrong[0][0]).focus();return;}
-  const question=recipientQuestion();if(question&&question!==answered){if(await askScope(question,'saved'))saveForm(question);return;}
+  const question=recipientQuestion();if(question&&question!==answered){if(await askScope(question,'saved'))saveForm(question);else showInBox(structuredClone(state.settings));return;}
   if(profileShown()!==profileStart)syncProfile();saveLocalSettings();};
  $('saveSettings').addEventListener('click',()=>saveForm());
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
