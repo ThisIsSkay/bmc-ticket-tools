@@ -40,12 +40,12 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | Something from the previous file, day or window stays | B08, B10, B14, B24, B35 | verify-whatsapp-setup, verify-email-scope, verify-interface |
 | A correction brings a worse fault | B24 (two windows) let one window's customer into the other window's report; it was live for a day | Review by somebody else before publishing; verify-email-windows |
 | Success is shown without looking at the result | B01 (Outlook opened, nothing copied), B12 (Closed 0, "clear"), B28 ("…" for ever) | Browser checks read the clipboard, the downloads and the tab badges |
-| A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested. Of 212 rules broken on purpose, 103 were noticed (2026-12-24) | Failing test first; `npm run prove` |
+| A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested. Of 212 deliberate errors, 104 were noticed, 98 were real gaps and 10 harmless (2026-12-24) | Failing test first; `npm run prove` |
 | A test compares wording instead of behaviour | The deploy workflow and a settings window: a harmless change failed, a harmful one could pass | Tests run the rule. Text is compared only where the text is the rule |
 | Information is lost before the rule that needs it | Three rounds on names (B02): the import joined the name columns | verify-delivery follows contact lists from file to Bcc |
 | Checks that someone must remember to run | Browser checks before 2026-12-23; privacy scans | GitHub and the pre-push hook run them |
 | A default is widened without the owner | "new hire" as an Onboarding word | category-keywords test: new defaults may only take matches away |
-| A result depends on this machine | Fonts, browser version, speed, a short time limit in the unit tests | recorded-browser.mjs, `verify:slow`, GitHub's run on another machine |
+| A result depends on this machine | Fonts, browser version, speed, a short time limit in the unit tests. On 2026-12-24 only GitHub's run (Chromium 153, other fonts) showed that Try again failed and a text was cut off | recorded-browser.mjs, `verify:slow`, GitHub's run on the development branch: look at it before calling a batch done |
 
 ## Methods that found real defects
 
@@ -79,3 +79,13 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | No Content-Security-Policy | "Nothing leaves the browser" is tested, not enforced | A strict policy; only Print needs a small change |
 | Code that only tests use: the old layout in `renderEmail`, `pendingDiagnostics`, `availableAssignees`, `mappingFingerprint` | Tests of it look like tests of the app | Remove with their tests, one commit |
 | Very long lines in the two `app.mjs` | Changes and reviews are harder | Split when a part changes anyway |
+
+## Waiting for the owner
+
+| Question | Why it matters | Recommendation |
+|---|---|---|
+| May batches 6 to 9 be published? | The live version still has the fault with two Email windows | Yes |
+| Is a requester without the middle name of a contact (First Last for First Middle Last) only a suggestion? | One more Confirm for 1 of 391 real requesters; the other way round, another person could be confirmed in bulk | Yes, as built |
+| The four choices of batches 2 to 5 marked * above | They are live | Keep |
+| May Email ask once when the recipients and the contract have not been exported together before? | Recipients and scope are saved separately. Customer A's saved scope and customer B's address, saved last, meet at the next visit, and with one contract chosen no question is asked | Yes |
+| Should Open in Gmail stop putting the customers' addresses into the link? | They stay in the browser history of that computer | Keep on a personal computer; copy the list instead on a shared one |
