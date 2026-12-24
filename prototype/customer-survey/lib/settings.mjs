@@ -30,15 +30,16 @@ export function normalizeSettings(raw) {
 export function loadSettings(storage) {
   try { return normalizeSettings(storage?.getItem(SETTINGS_KEY) ?? null); } catch { return normalizeSettings(null); }
 }
-/** B24 (2026-12-23): with base (what this window last read or saved), only the values changed in this
- * window are written, so a second window cannot bring an old link or subject back. Groups are ticked one by
- * one, so only the ticks set and taken away here are applied. */
+/** B24 (2026-12-23): with base (what this window last read or saved), only what was changed in this window is
+ * written over what another window saved. The four texts of the draft belong together and are saved together:
+ * a mixture could send the link of one customer to the people of another. Groups are ticked one by one, so
+ * only the ticks set and taken away here are applied. */
 export function saveSettings(storage, settings, base = null) {
   try {
     const mine = normalizeSettings(settings);
     if (base) {
       const stored = loadSettings(storage), before = normalizeSettings(base), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-      for (const key of Object.keys(mine.draft)) if (same(mine.draft[key], before.draft[key])) mine.draft[key] = stored.draft[key];
+      if (same(mine.draft, before.draft)) mine.draft = stored.draft;
       if (same(mine.dateOrder, before.dateOrder)) mine.dateOrder = stored.dateOrder;
       const [ticked, was] = [mine.groups ?? [], before.groups ?? []];
       mine.groups = same(mine.groups, before.groups) ? stored.groups : [...new Set([...(stored.groups ?? []), ...ticked.filter((g) => !was.includes(g))])].filter((g) => ticked.includes(g) || !was.includes(g));

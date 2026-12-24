@@ -35,21 +35,32 @@ export function readWorkbook(XLSX,buffer){
  const rows=raw=>Object.fromEntries(book.SheetNames.map(name=>[name,XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',raw})]));
  const raw=rows(true);
  if(late)for(const row of Object.values(raw).flat())row.forEach((value,i)=>{if(typeof value==='number')row[i]=value+late;});
- return {sheets:rows(false),raw};
+ return {sheets:rows(false),raw,hidden:book.SheetNames.filter((_,i)=>book.Workbook?.Sheets?.[i]?.Hidden)};
 }
 const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
 /** Headings are compared as in the other two tools: capitals, spaces, line breaks and marks such as _ * : do not matter. */
 const headingKey=value=>exact(value).replace(/\s*[^a-z\d+ ]+\s*/g,' ').trim();
+function ticketSheets(sheets){
+ const text=value=>String(value??'').trim();
+ return Object.entries(sheets).map(([sheet,rows])=>{
+  const filled=rows.filter(row=>row.some(text)),names=(filled[0]||[]).map(headingKey);
+  return {sheet,header:rows.indexOf(filled[0])+1,known:TICKET_HEADINGS.filter(name=>names.includes(name)).length,count:filled.length};
+ }).filter(found=>found.known).sort((a,b)=>b.known-a.known||b.count-a.count);
+}
 /**
  * Where the tickets are: {sheet, header} with the 1-based heading row, or null when no sheet has a known
  * heading. The same rule in all three tools (B18): the sheet with the most ticket headings, then the most rows.
  */
 export function findTickets(sheets){
- const text=value=>String(value??'').trim();
- return Object.entries(sheets).map(([sheet,rows])=>{
-  const filled=rows.filter(row=>row.some(text)),names=(filled[0]||[]).map(headingKey);
-  return {sheet,header:rows.indexOf(filled[0])+1,known:TICKET_HEADINGS.filter(name=>names.includes(name)).length,count:filled.length};
- }).filter(found=>found.known).sort((a,b)=>b.known-a.known||b.count-a.count).map(({sheet,header})=>({sheet,header}))[0]||null;
+ const best=ticketSheets(sheets)[0];return best?{sheet:best.sheet,header:best.header}:null;
+}
+/** Names the sheet in use when another one holds tickets as well or when it is hidden: nobody would notice a wrong one. As sheetNotice in src/lib/import.ts. */
+export function sheetNote(sheets,used,hidden=[]){
+ // Two known headings: a list of statuses or engineers beside the tickets has one of them.
+ const others=ticketSheets(sheets).filter(({sheet,known,count})=>sheet!==used&&known>1&&count>1),unseen=hidden.includes(used);
+ if(!unseen&&!others.length)return '';
+ const also=others.slice(0,3).map(({sheet,count})=>`“${sheet}” (${(count-1).toLocaleString('en-US')} ${count===2?'row':'rows'})`).join(', ')+(others.length>3?` and ${others.length-3} more`:'');
+ return ` from sheet “${used}”${unseen?', which is hidden in the file':''}.${others.length?` ${also} also ${others.length===1?'has':'have'} ticket columns; choose the sheet in File settings and columns.`:''}`;
 }
 const cell=value=>String(value??'').trim();
 /** Every heading of the file that belongs to a field, the best name first (fields: {key: [names]}), or ''. */

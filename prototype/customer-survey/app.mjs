@@ -1,4 +1,4 @@
-import {chooseColumns,csvRows,decodeCsv,findTickets,readWorkbook,tableFromRows,unusable,withHeadings} from './lib/import.mjs';
+import {chooseColumns,csvRows,decodeCsv,findTickets,readWorkbook,sheetNote,tableFromRows,unusable,withHeadings} from './lib/import.mjs';
 import {directory,requestsFromRows,exact,keys,normaliseEmail,validEmail} from './lib/match.mjs';
 import {isEucGroup,prepareScope,groupCounts,scopedIndexes,scopeProblem,groupLabel} from './lib/scope.mjs';
 import {LIMITS,addressesIn,bccText,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename,usesLink} from './lib/draft.mjs';
@@ -20,9 +20,17 @@ let settings=loadSettings(store),scope={prep:null,day:'',meta:[]};
 // B24: what this window last read or saved, so two open windows keep each other's changes.
 let savedCopy=structuredClone(settings);
 let unsaved=''; // why the last change is not remembered, or ''
-const remember=()=>{const saved=saveSettings(store,settings,savedCopy);if(saved)savedCopy=structuredClone(settings);unsaved=saved?'':'This could not be saved in this browser: it is used now, but it is gone when you close the page.';};
-// The draft text saved in another window is used here too. Groups and date order belong to the file on screen.
-addEventListener('storage',event=>{if(event.key!==SETTINGS_KEY||!event.newValue)return;const {draft}=loadSettings(store);if(JSON.stringify(draft)===JSON.stringify(settings.draft))return;settings.draft=draft;savedCopy.draft=structuredClone(draft);fillDraft();renderDraftText();});
+const remember=()=>{const saved=saveSettings(store,settings,savedCopy);if(saved)savedCopy=structuredClone(settings);unsaved=saved?'':'This could not be saved in this browser: it is used now, but it is gone when you close the page.';otherDraft();};
+// The draft of a window changes only through actions in that window, as in Email: with two windows for two customers,
+// the recipients here would otherwise get the texts written there. A note offers what the other window saved.
+function otherDraft(){
+ let saved=null;try{saved=store?.getItem(SETTINGS_KEY)?loadSettings(store).draft:null;}catch{}
+ const same=draft=>JSON.stringify(draft)===JSON.stringify(saved);
+ for(const note of document.querySelectorAll('.other-draft'))note.hidden=!saved||same(settings.draft)||same(savedCopy.draft);
+}
+for(const button of document.querySelectorAll('.use-other-draft'))button.onclick=()=>{settings.draft=loadSettings(store).draft;savedCopy.draft=structuredClone(settings.draft);otherDraft();fillDraft();$('draftStatus').textContent='';renderDraftText();};
+addEventListener('storage',event=>{if(event.key===SETTINGS_KEY||event.key===null)otherDraft();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)otherDraft();}); // a sleeping tab may have missed it
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';}
 // The exact 'Reading ...' text each panel shows while a file is read (CX-11).
 const readingText={ticket:'',directory:''};
@@ -66,16 +74,16 @@ function syncSettings(kind,fresh=false){
 function setTable(kind){invalidate();const source=sources[kind];if(!source)return;try{source.table=tableFromRows(source.sheets[$(kind+'Sheet').value],Number($(kind+'Header').value)-1,kind==='directory'?1:2);const detected=chooseColumns(source.table.headers,fields[kind]);
  // First / Middle / Last Name choices appear when the file has them or has no Name column.
  const showParts=kind==='directory'&&(NAME_PARTS.some(k=>detected[k])||(!detected.name&&source.table.headers.some(h=>h!==detected.email)));
- $(kind+'Map').innerHTML=Object.entries(fields[kind]).map(([key])=>{const selected=detected[key];const part=kind==='directory'&&NAME_PARTS.includes(key);return `<label${part?` class="name-part"${showParts?'':' hidden'}`:''}>${escape((kind==='directory'&&directoryLabels[key])||labels[key])}<select id="${kind}-${key}"><option value="">Choose column</option>${source.table.headers.map(h=>`<option ${h===selected?'selected':''} value="${escape(h)}">${escape(h)}</option>`).join('')}</select></label>`;}).join('');$(kind+'Info').textContent=`${source.name} · ${source.table.rows.length} rows`+(kind==='directory'?elsewhere(source):'');if(source.table.rows.length>100000)throw Error('Maximum 100,000 rows per file. Narrow the export.');message('Check column mappings, then find matches.');}catch(e){source.table=null;$(kind+'Map').replaceChildren();$(kind+'Info').textContent=source.name+' — '+e.message+' Check the worksheet and header row.';message(e.message,true);}invalidate();syncSettings(kind);if(kind==='ticket')refreshScope(true);}
+ $(kind+'Map').innerHTML=Object.entries(fields[kind]).map(([key])=>{const selected=detected[key];const part=kind==='directory'&&NAME_PARTS.includes(key);return `<label${part?` class="name-part"${showParts?'':' hidden'}`:''}>${escape((kind==='directory'&&directoryLabels[key])||labels[key])}<select id="${kind}-${key}"><option value="">Choose column</option>${source.table.headers.map(h=>`<option ${h===selected?'selected':''} value="${escape(h)}">${escape(h)}</option>`).join('')}</select></label>`;}).join('');$(kind+'Info').textContent=`${source.name} · ${source.table.rows.length} rows`+(kind==='directory'?elsewhere(source):sheetNote(source.sheets,$('ticketSheet').value,source.hidden));if(source.table.rows.length>100000)throw Error('Maximum 100,000 rows per file. Narrow the export.');message('Check column mappings, then find matches.');}catch(e){source.table=null;$(kind+'Map').replaceChildren();$(kind+'Info').textContent=source.name+' — '+e.message+' Check the worksheet and header row.';message(e.message,true);}invalidate();syncSettings(kind);if(kind==='ticket')refreshScope(true);}
 /** Only one sheet is used. Says so when another one holds people who are not on it. */
 function elsewhere(source){
  const used=$('directorySheet').value,addresses=rows=>rows.flat().map(value=>normaliseEmail(value).toLowerCase()).filter(validEmail);
  const known=new Set(addresses(source.sheets[used])),others=new Set(Object.entries(source.sheets).flatMap(([sheet,rows])=>sheet===used?[]:addresses(rows)).filter(address=>!known.has(address)));
  return others.size?` from sheet “${used}”. ${others.size===1?'1 address is only on another sheet and is':others.size+' addresses are only on another sheet and are'} not used.`:'';
 }
-function load(kind,name,sheets,raw=null){
+function load(kind,name,sheets,raw=null,hidden=[]){
  if(kind==='directory')for(const sheet of Object.keys(sheets))sheets[sheet]=withHeadings(sheets[sheet],fields.directory.email);
- sources[kind]={name,sheets,raw};$(kind+'Sheet').innerHTML=Object.keys(sheets).map(s=>`<option value="${escape(s)}">${escape(s)}</option>`).join('');$(kind+'Sheet').value=Object.keys(sheets).find(name=>sheets[name].filter(row=>row.some(v=>String(v??'').trim())).length>1&&sheets[name].some(row=>row.filter(v=>String(v??'').trim()).length>=2))||Object.keys(sheets).find(name=>sheets[name].some(row=>row.some(v=>String(v??'').trim())))||Object.keys(sheets)[0];$(kind+'Sheet').disabled=Object.keys(sheets).length<2;$(kind+'Header').value='1';
+ sources[kind]={name,sheets,raw,hidden};$(kind+'Sheet').innerHTML=Object.keys(sheets).map(s=>`<option value="${escape(s)}">${escape(s)}</option>`).join('');$(kind+'Sheet').value=Object.keys(sheets).find(name=>sheets[name].filter(row=>row.some(v=>String(v??'').trim())).length>1&&sheets[name].some(row=>row.filter(v=>String(v??'').trim()).length>=2))||Object.keys(sheets).find(name=>sheets[name].some(row=>row.some(v=>String(v??'').trim())))||Object.keys(sheets)[0];$(kind+'Sheet').disabled=Object.keys(sheets).length<2;$(kind+'Header').value='1';
  const tickets=kind==='ticket'&&findTickets(sheets);if(tickets){$('ticketSheet').value=tickets.sheet;$('ticketHeader').value=String(tickets.header);}
  if(kind==='directory'&&/\.(xlsx|xlxs)$/i.test(name)){
   // Skip cover sheets and title rows when both directory headings are clear.
@@ -113,13 +121,13 @@ async function importFile(kind,file){
   $(kind+'Encoding').value='auto'; // chosen for the file before; this one says itself how it is written, or asks
   sig=await contentSig(buffer,file);
   if(version!==versions[kind])return;
-  let sheets,raw=null;
+  let sheets,raw=null,hidden=[];
   if(/\.xlsx$/i.test(file.name)||(kind==='directory'&&/\.xlxs$/i.test(file.name))){
    const bytes=new Uint8Array(buffer);
    if(bytes[0]!==0x50||bytes[1]!==0x4b)throw Error('This is not a readable Excel file, or it is protected. Open it in Excel and save an unencrypted Excel Workbook (.xlsx).');
    if(!globalThis.XLSX)throw Error('Excel reader unavailable. Reload the page or save as CSV UTF-8.');
    const book=readWorkbook(XLSX,buffer);
-   sheets=book.sheets;
+   sheets=book.sheets;hidden=book.hidden;
    if(kind==='ticket')raw=book.raw; // Preserve Excel date serials.
   }else if(isCsv){
    sheets={CSV:csvRows(decodeCsv(buffer,$(kind+'Encoding').value))};
@@ -129,7 +137,7 @@ async function importFile(kind,file){
   if(isCsv)rawSources[kind]={name:file.name,buffer,sig};else delete rawSources[kind];
   delete sources[kind];invalidate();
   fileSig[kind]=sig;
-  load(kind,file.name,sheets,raw);
+  load(kind,file.name,sheets,raw,hidden);
  }catch(e){
   if(version!==versions[kind])return;
   // A CSV that cannot be decoded can be retried with another CSV encoding.
@@ -188,7 +196,7 @@ for(const kind of ['ticket','directory']){
 }
 $('ticketSample').onclick=()=>{versions.ticket++;delete rawSources.ticket;fileSig.ticket='';load('ticket','Fictional tickets',{Sample:[['Ticket ID','Customer Name','Customer Company','Department','Status','Resolved Date','Assigned Group'],['INC-EXAMPLE-1','Alex Example','Example Company','Support','Resolved','2026-11-10 09:30','NCC_EUC'],['SRV-EXAMPLE-2','Example, Jamie','Example Company','Finance','Resolved','2026-11-10 11:00','NCCS_EUC'],['INC-EXAMPLE-3','Chris Example','Example Company','','Resolved','2026-11-10 14:15','NCC_EUC'],['INC-EXAMPLE-4','Unknown Person','Example Company','','Resolved','2026-11-10 16:40','EXAMPLE_SYSTEM'],['INC-EXAMPLE-5','Alex Example','Example Company','Support','Closed','2026-11-10 10:00','NCC_EUC'],['INC-EXAMPLE-6','Jamie Example','Example Company','Finance','Resolved','2026-11-09 15:00','NCC_EUC'],['INC-EXAMPLE-7','Pat Example','Example Company','','Assigned','','EXAMPLE_NETWORK']]});};
 $('directorySample').onclick=()=>{versions.directory++;delete rawSources.directory;load('directory','Fictional directory',{Sample:[['Name','Email'],['Alex Example','alex@example.com'],['Jamie Example','jamie@example.com'],['Chris Example','chris.one@example.com'],['Chris Example','chris.two@example.com']]});};
-$('match').onclick=async()=>{let runId;try{invalidate();runId=generation;const tm=mapping('ticket'),dm=mapping('directory');if(!tm.name||!dm.email)throw Error('Map the requester name and the directory email first.');if(['name',...NAME_PARTS].some(key=>dm[key]&&dm[key]===dm.email))throw Error('Name and email must use different columns.');const groups=activeGroups(),problem=scopeProblem(scope.prep||{ready:false,reason:'Load a BMC export first.'},scope.day,groups);if(problem)throw Error(problem);const table=sources.ticket.table,picked=scopedIndexes(scope.prep,scope.day,groups),byIndex=new Map(scope.prep.tickets.map(t=>[t.index,t]));scope.meta=picked.map(i=>byIndex.get(i));const data=directory(sources.directory.table.rows,dm);entries=data.entries;const requests=requestsFromRows(picked.map(i=>table.rows[i]),tm,picked.map(i=>table.rowNumbers[i]),tm.ticket?table.rows.map(row=>row[tm.ticket]):null);message(`Matching ${requests.length} ticket rows resolved on ${scope.day} against ${entries.length} directory records… You can clear or replace files to cancel.`);$('match').disabled=true;results=await new Promise((resolve,reject)=>{const worker=new Worker(new URL('./lib/worker.mjs',import.meta.url),{type:'module'});activeWorker=worker;cancelMatching=()=>reject(Error('Matching cancelled.'));worker.onmessage=event=>{if(runId!==generation)return;worker.terminate();activeWorker=null;cancelMatching=null;if(event.data.error)reject(Error(event.data.error));else resolve(event.data.results);};worker.onerror=()=>{if(runId!==generation)return;worker.terminate();activeWorker=null;cancelMatching=null;reject(Error('Matching worker failed. Narrow the files and try again.'));};worker.postMessage({requests,entries});});if(runId!==generation)return;$('validation').hidden=false;const guessedCount=entries.filter(e=>e.guessed).length;$('validationSummary').textContent=`${entries.length} directory records${guessedCount?` (${guessedCount===entries.length?'no names: every name':`${guessedCount} without a name: ${guessedCount===1?'that name':'those names'}`} guessed from the email address)`:''}; ${data.duplicates} identical duplicate rows merged; ${data.invalid} invalid records cannot be confirmed.`;$('validationRows').innerHTML=entries.filter(e=>e.warnings.length).slice(0,100).map(e=>`<p>${escape(e.name)} — ${escape(e.email)}: ${escape(e.warnings.join('; '))}</p>`).join('')+(entries.filter(e=>e.warnings.length).length>100?'<p>First 100 warnings shown. Correct the directory and re-upload.</p>':'');$('review').hidden=false;// Owner, 2026-12-14: a unique proposal arrives with its person pre-selected (not confirmed).
+$('match').onclick=async()=>{if(decisions.size&&!confirm(`Find matches again and clear your ${decisions.size} decision${decisions.size===1?'':'s'}?\n\nThis cannot be undone.`))return;let runId;try{invalidate();runId=generation;const tm=mapping('ticket'),dm=mapping('directory');if(!tm.name||!dm.email)throw Error('Map the requester name and the directory email first.');if(['name',...NAME_PARTS].some(key=>dm[key]&&dm[key]===dm.email))throw Error('Name and email must use different columns.');const groups=activeGroups(),problem=scopeProblem(scope.prep||{ready:false,reason:'Load a BMC export first.'},scope.day,groups);if(problem)throw Error(problem);const table=sources.ticket.table,picked=scopedIndexes(scope.prep,scope.day,groups),byIndex=new Map(scope.prep.tickets.map(t=>[t.index,t]));scope.meta=picked.map(i=>byIndex.get(i));const data=directory(sources.directory.table.rows,dm);entries=data.entries;const requests=requestsFromRows(picked.map(i=>table.rows[i]),tm,picked.map(i=>table.rowNumbers[i]),tm.ticket?table.rows.map(row=>row[tm.ticket]):null);message(`Matching ${requests.length} ticket rows resolved on ${scope.day} against ${entries.length} directory records… You can clear or replace files to cancel.`);$('match').disabled=true;results=await new Promise((resolve,reject)=>{const worker=new Worker(new URL('./lib/worker.mjs',import.meta.url),{type:'module'});activeWorker=worker;cancelMatching=()=>reject(Error('Matching cancelled.'));worker.onmessage=event=>{if(runId!==generation)return;worker.terminate();activeWorker=null;cancelMatching=null;if(event.data.error)reject(Error(event.data.error));else resolve(event.data.results);};worker.onerror=()=>{if(runId!==generation)return;worker.terminate();activeWorker=null;cancelMatching=null;reject(Error('Matching worker failed. Narrow the files and try again.'));};worker.postMessage({requests,entries});});if(runId!==generation)return;$('validation').hidden=false;const guessedCount=entries.filter(e=>e.guessed).length;$('validationSummary').textContent=`${entries.length} directory records${guessedCount?` (${guessedCount===entries.length?'no names: every name':`${guessedCount} without a name: ${guessedCount===1?'that name':'those names'}`} guessed from the email address)`:''}; ${data.duplicates} identical duplicate rows merged; ${data.invalid} invalid records cannot be confirmed.`;$('validationRows').innerHTML=entries.filter(e=>e.warnings.length).slice(0,100).map(e=>`<p>${escape(e.name)} — ${escape(e.email)}: ${escape(e.warnings.join('; '))}</p>`).join('')+(entries.filter(e=>e.warnings.length).length>100?'<p>First 100 warnings shown. Correct the directory and re-upload.</p>':'');$('review').hidden=false;// Owner, 2026-12-14: a unique proposal arrives with its person pre-selected (not confirmed).
  for(const r of results){const pick=defaultPick(r);if(pick)chosen.set(r.id,pick.entry.id);}
  message('The likely person is selected where there is one clear candidate; nothing is confirmed yet. Confirm all unique proposals covers the strongest matches; check and confirm the others row by row.');render();}catch(e){if(runId===generation)message(e.message,true);}finally{if(runId===generation)$('match').disabled=false;}};
 // The search is for people the matching did not find, so it takes every spelling the matching takes: words in any
@@ -281,7 +289,7 @@ function refreshScope(resetDay){
  $('scopeProblem').textContent=scopeProblem(scope.prep,scope.day,groups);
 }
 $('scopeDay').addEventListener('change',()=>{scope.day=$('scopeDay').value;invalidate();refreshScope(false);message('Survey day changed. Find matches again; previous decisions were cleared.');});
-$('dateOrder').addEventListener('change',()=>{settings.dateOrder=$('dateOrder').value;remember();invalidate();refreshScope(true);message('Date order changed. Check the survey day, then find matches.');});
+$('dateOrder').addEventListener('change',()=>{settings.dateOrder=$('dateOrder').value;remember();invalidate();refreshScope(true);message(`Date order changed. Check the survey day, then find matches. ${unsaved}`.trim(),Boolean(unsaved));});
 $('scopeGroups').addEventListener('change',event=>{
  const input=event.target,name=input.dataset.group;
  if(!name||!isEucGroup(name))return;
@@ -289,7 +297,7 @@ $('scopeGroups').addEventListener('change',event=>{
  if(input.checked)set.add(name);else set.delete(name);
  settings.groups=[...set];remember();invalidate();refreshScope(false);
  for(const field of $('scopeGroups').querySelectorAll('input'))if(field.dataset.group===name)field.focus();
- message('Groups changed. Find matches again. Previous decisions were cleared.');
+ message(`Groups changed. Find matches again. Previous decisions were cleared. ${unsaved}`.trim(),Boolean(unsaved));
 });
 
 // ---- Survey draft: one unsent draft, confirmed recipients in BCC; nothing is sent ----
