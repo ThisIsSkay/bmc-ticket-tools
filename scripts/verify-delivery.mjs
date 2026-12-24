@@ -108,6 +108,9 @@ async function email(target) {
   // The second half of a double-click on the export button may land on OK: it is not an answer.
   await L('#scopeOk').evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })));
   check(await L('#scopeDialog').evaluate((d) => d.open), `${target}: a double-click does not answer the question`);
+  // The browser reports the end of the question before this one a little later; that is no answer either.
+  await L('#scopeDialog').evaluate((d) => d.dispatchEvent(new Event('close')));
+  check(await L('#scopeDialog').evaluate((d) => d.open), `${target}: a late event of an earlier question does not cancel this one`);
   await L('#fileInput').setInputFiles(file('second.csv', EMAIL_CSV.replace('INC900000002', 'INC900000009')));
   await F().waitForFunction(() => document.getElementById('fileLabel').textContent === 'second.csv');
   check(!(await L('#scopeDialog').evaluate((d) => d.open)), `${target}: a new file closes the question`);
