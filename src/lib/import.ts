@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx'
 import { columnSynonyms, defaultColumnMapping, requiredColumnKeys } from '../config/defaults'
 import type { ColumnChoices, ColumnMapping, ParsedWorkbook, RawRow } from '../types'
 import { csvRows, decodeCsv } from './csv'
-import { MODIFIED_COLUMNS, normalizeText } from './normalize'
+import { MODIFIED_COLUMNS, headingKey, normalizeText } from './normalize'
 
 export async function parseWorkbookFile(file: File): Promise<ParsedWorkbook> {
   if (!file.name.match(/\.(xlsx|xls|csv)$/i)) throw new Error('Please choose an .xlsx, .xls, or .csv file.')
@@ -69,7 +69,7 @@ export function readWorksheet(parsed: ParsedWorkbook, sheetName: string): { head
   // Workbooks from older Macs count days from 1904, 1,462 days later than usual. The library allows for
   // that in cells formatted as dates, but not in plain numbers (B31).
   const shifted = parsed.workbook.Workbook?.WBProps?.date1904
-    ? headers.map((header) => [...columnSynonyms.createdDate, ...columnSynonyms.closedDate, ...MODIFIED_COLUMNS].includes(normalizeText(header))) : []
+    ? headers.map((header) => [...columnSynonyms.createdDate, ...columnSynonyms.closedDate, ...MODIFIED_COLUMNS].includes(headingKey(header))) : []
   const rows: RawRow[] = matrix.slice(1)
     .map((values) => Object.fromEntries(headers.map((header, index) => {
       const value = values[index] ?? ''
@@ -86,10 +86,10 @@ export function readWorksheet(parsed: ParsedWorkbook, sheetName: string): { head
  */
 export function autoDetectColumns(headers: string[], choices?: ColumnChoices): ColumnMapping {
   const result: ColumnMapping = { ...defaultColumnMapping }
-  const normalizedHeaders = headers.map((header) => ({ raw: header, normalized: normalizeText(header) }))
+  const normalizedHeaders = headers.map((header) => ({ raw: header, normalized: headingKey(header) }))
 
   for (const key of Object.keys(result) as (keyof ColumnMapping)[]) {
-    const synonyms = columnSynonyms[key].map(normalizeText)
+    const synonyms = columnSynonyms[key].map(headingKey)
     const exact = synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized === synonym)).find(Boolean)
     const required = (requiredColumnKeys as readonly string[]).includes(key)
     const contains = required ? undefined : synonyms.map((synonym) => normalizedHeaders.find((header) => header.normalized.includes(synonym))).find(Boolean)

@@ -1,7 +1,7 @@
 import { columnSynonyms, defaultColumnMapping, defaultConfig, defaultFeedback, requiredColumnKeys } from '../config/defaults'
 import { localDateKey } from './clock'
 import { autoDetectColumns } from './import'
-import { normalizeText } from './normalize'
+import { headingKey } from './normalize'
 import type { AppConfig, ColumnChoices, ColumnKey, ColumnMapping, FeedbackValues } from '../types'
 
 export { loadTheme, saveTheme } from './theme'
@@ -120,7 +120,7 @@ export function loadColumnChoices(): ColumnChoices {
 }
 export function columnsPickedByHand(mapping: ColumnMapping): Partial<ColumnMapping> {
   return Object.fromEntries(Object.entries(mapping).filter(([key, name]) => typeof name === 'string' && name
-    && !columnSynonyms[key as keyof ColumnMapping]?.some((known) => normalizeText(name).includes(normalizeText(known)))))
+    && !columnSynonyms[key as keyof ColumnMapping]?.some((known) => headingKey(name).includes(headingKey(known)))))
 }
 export function saveColumnChoices(choices: ColumnChoices): boolean {
   return writeItem(KEYS.choices, JSON.stringify(choices))

@@ -68,7 +68,7 @@ export const columnLabels: Record<keyof ColumnMapping, string> = {
 }
 
 export const columnSynonyms: Record<keyof ColumnMapping, string[]> = {
-  ticketId: ['display id', 'ticket id', 'incident id', 'request id', 'id'],
+  ticketId: ['ticket id', 'display id', 'incident id', 'request id', 'id'],
   assignedTo: ['assigned engineer', 'assigned to', 'assignee', 'assignedto', 'engineer'],
   status: ['status', 'status value', 'ticket status'],
   ticketType: ['incident type', 'ticket type', 'type', 'category', 'request type'],

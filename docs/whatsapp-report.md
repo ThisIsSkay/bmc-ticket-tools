@@ -81,7 +81,7 @@ The column detector is tuned for the supplied AsiaPac raw export and recognizes 
 | Support group | `Assigned Group` |
 | Contract | `Contract Number` / `Contract ID+` |
 
-The mapping screen remains available in case BMC changes column names in a future export. Ticket ID, Assigned To, Status, Created date and Closed date are required. The app fills a required column only when it knows the heading; otherwise you choose the column once, and the choice is remembered at once. It counts again only in files where the app finds the same as when you chose it (nothing, or the column you replaced). A heading the app knows therefore always wins in a normal export. A settings backup brings its own choices and replaces yours. `Last Modified Date` needs no mapping.
+The mapping screen remains available in case BMC changes column names in a future export. Capitals, spaces, line breaks and marks such as `_` or `*` in a heading do not matter. When a file has both `Ticket ID` and `Display ID`, Ticket ID counts. Ticket ID, Assigned To, Status, Summary/description, Created date and Closed date are required: without the description, On/Offboarding would silently read 0. The app fills a required column only when it knows the heading; otherwise you choose the column once, and the choice is remembered at once. It counts again only in files where the app finds the same as when you chose it (nothing, or the column you replaced). A heading the app knows therefore always wins in a normal export. A settings backup brings its own choices and replaces yours. `Last Modified Date` needs no mapping.
 
 ### How the file is read
 

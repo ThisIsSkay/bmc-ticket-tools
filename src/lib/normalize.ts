@@ -17,6 +17,9 @@ export const normalizeText = (value: unknown): string =>
     .toLowerCase()
     .replace(/\s+/g, ' ')
 
+/** Headings are compared as in Email Reports (report-core.mjs keyify): capitals, spaces, line breaks and marks such as _ * : do not matter. */
+export const headingKey = (value: unknown): string => normalizeText(value).replace(/\s*[^a-z\d+ ]+\s*/g, ' ').trim()
+
 export function validateTeamMapping(config: AppConfig['teams']): string[] {
   const seen = new Map<string, string>()
   const duplicates = new Set<string>()
@@ -180,7 +183,7 @@ const SLASH = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/
 export const MODIFIED_COLUMNS = ['last modified date', 'modified date', 'updated date']
 const modifiedColumn = (rows: RawRow[]): string => {
   const headers = Object.keys(rows[0] ?? {})
-  return MODIFIED_COLUMNS.map((name) => headers.find((header) => normalizeText(header) === name)).find(Boolean) ?? ''
+  return MODIFIED_COLUMNS.map((name) => headers.find((header) => headingKey(header) === name)).find(Boolean) ?? ''
 }
 
 /**
