@@ -88,6 +88,61 @@ job('B03 wrong column as Ticket ID', async ({ L, page, load, counts, heading, re
   if (target === 'app') await page.locator('.tool-tabs').waitFor();
 });
 
+job('a column picked by hand counts for files like that one, and at once', async ({ L, page, load, counts, heading, reload, nav, asked }) => {
+  const choice = (label) => L('.app-content .panel').filter({ hasText: label }).locator('select');
+  const closed = async () => (await counts())[2];
+  // One ticket was resolved today. Two were closed earlier and edited today.
+  const head = [...HEAD, 'Last Modified Date', 'Closed Date'];
+  const rows = [[...row('INC900000001', 'Resolved', '2026-12-23'), '2026-12-23', ''], [...row('INC900000002', 'Closed', '2026-12-10'), '2026-12-23', '2026-12-23'], [...row('INC900000003', 'Closed', '2026-12-10'), '2026-12-23', '2026-12-23']];
+  const less = (...names) => csv(rows.map((r) => r.filter((_, i) => !names.includes(head[i]))), head.filter((name) => !names.includes(name)));
+  const [normal, other, both] = [less('Closed Date'), less('Resolved Date', 'Closed Date'), less()];
+  await load(normal);
+  ok(await closed(), 1, 'the normal export');
+  await load(other);
+  match(await heading(), /Column Mapping/, 'a file without Resolved Date asks for the column');
+  await choice('Closed / Resolved date').selectOption('Last Modified Date');
+  ok(await closed(), 3, 'the chosen column is used, opened from the menu without "Save Mapping & Continue"');
+  await load(other);
+  match(await heading(), /Report Dashboard/, 'and is remembered for the next file like it');
+  ok(await closed(), 3, 'which is counted the same way');
+  await load(normal);
+  ok(await closed(), 1, 'the normal export keeps its own Resolved Date');
+  await reload();
+  await load(normal);
+  ok(await closed(), 1, 'also after a reload');
+  await load(other);
+  ok(await closed(), 3, 'and so does the choice');
+  // A choice between two headings the app knows.
+  await load(both);
+  ok(await closed(), 1, 'Resolved Date is taken before Closed Date');
+  await nav('Column Mapping').click();
+  await choice('Closed / Resolved date').selectOption('Closed Date');
+  ok(await closed(), 2, 'a person can change it');
+  await load(both);
+  ok(await closed(), 2, 'which is remembered at once too');
+  await nav('Column Mapping').click();
+  await choice('Closed / Resolved date').selectOption('Resolved Date');
+  await load(both);
+  ok(await closed(), 1, 'and so is changing it back');
+  // A backup brings its own choices, and only those.
+  await nav('Column Mapping').click();
+  await choice('Closed / Resolved date').selectOption('Closed Date');
+  await nav('Configuration').click();
+  const backup = { version: 1, exportedAt: '2026-12-23T01:00:00.000Z', columnMapping: COLUMNS, columnChoices: {} };
+  match(await asked(() => L('.app-content input[type="file"]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) })), /Imported: columns/, 'the backup is imported');
+  ok(await closed(), 1, 'it also counts for the file that is open');
+  await load(both);
+  ok(await closed(), 1, 'and for the next one');
+  // A first visit: nothing was confirmed yet.
+  await page.evaluate(() => { for (const key of ['bmc-report:column-mapping:v2', 'bmc-report:column-choices:v1']) localStorage.removeItem(key); });
+  await reload();
+  await load(other);
+  await choice('Closed / Resolved date').selectOption('Last Modified Date');
+  await reload();
+  await load(other);
+  match(await heading(), /Report Dashboard/, 'a complete choice of columns is a finished setup');
+});
+
 job('B04 typing in the rules and alias boxes', async ({ L, load, box, config, nav, counts, asked }) => {
   await load(GOOD);
   await nav('Rules').click();

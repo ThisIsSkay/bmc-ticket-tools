@@ -42,9 +42,40 @@ describe('B03 column detection', () => {
   })
   it('does not trust a wrong column that an older version saved by itself', () => {
     store.setItem('bmc-report:column-mapping:v2', JSON.stringify({ ...defaultColumnMapping, ticketId: 'Contract ID+', closedDate: 'Closed Date', summary: 'Notes' }))
-    const mapping = autoDetectColumns([...NORMAL, 'Closed Date', 'Notes'], storage.loadColumnChoices())
-    expect([mapping.ticketId, mapping.closedDate]).toEqual(['Ticket ID', 'Resolved Date'])
-    expect(mapping.summary).toBe('Notes') // only a person can have picked this one
+    const headers = [...NORMAL, 'Closed Date', 'Notes']
+    const mapping = autoDetectColumns(headers, storage.loadColumnChoices())
+    expect([mapping.ticketId, mapping.closedDate, mapping.summary]).toEqual(['Ticket ID', 'Resolved Date', 'Description'])
+    // Only a person can have picked Notes, so it still counts where the app finds nothing.
+    expect(autoDetectColumns(headers.filter((name) => name !== 'Description'), storage.loadColumnChoices()).summary).toBe('Notes')
+  })
+})
+
+describe('a column picked by hand counts only where the app offers the same as when it was picked', () => {
+  const normal = [...NORMAL, 'Last Modified Date', 'Reported Date', 'Status Reason']
+  const picks = [['closedDate', 'Resolved Date', 'Last Modified Date'], ['createdDate', 'Submit Date', 'Reported Date'], ['status', 'Status', 'Status Reason'], ['assignedTo', 'Assigned Engineer', 'Assigned Group'], ['summary', 'Description', 'Incident Type']] as const
+  const found = (headers: string[]) => autoDetectColumns(headers, storage.loadColumnChoices())
+  it('a known heading wins in the normal export, and the choice stays for the other file', () => {
+    for (const [key, known, pick] of picks) {
+      const other = normal.filter((name) => name !== known)
+      storage.saveConfirmedMapping({ ...autoDetectColumns(other), [key]: pick }, other)
+      expect([key, found(other)[key], found(normal)[key]]).toEqual([key, pick, known])
+      // Both columns are in the normal export, so confirming it there says nothing about the other file.
+      storage.saveConfirmedMapping(autoDetectColumns(normal), normal)
+      expect([key, found(other)[key]]).toEqual([key, pick])
+    }
+  })
+  it('a choice saved without that note is used only where the app finds nothing', () => {
+    for (const [key, known, pick] of picks) {
+      store.setItem('bmc-report:column-choices:v1', JSON.stringify({ [key]: pick }))
+      expect([key, found(normal)[key], found(normal.filter((name) => name !== known))[key]]).toEqual([key, known, pick])
+    }
+  })
+  it('a settings backup keeps the note', async () => {
+    const { readConfiguration } = await import('../lib/configImport')
+    const both = [...normal, 'Closed Date']
+    storage.saveConfirmedMapping({ ...autoDetectColumns(both), closedDate: 'Closed Date' }, both)
+    const backup = JSON.stringify({ columnMapping: found(both), columnChoices: storage.loadColumnChoices() })
+    expect(autoDetectColumns(both, readConfiguration(backup, defaultConfig, TODAY).columnChoices).closedDate).toBe('Closed Date')
   })
 })
 
