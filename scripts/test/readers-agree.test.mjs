@@ -140,4 +140,26 @@ describe('the same file in all three tools', () => {
     expect(differences(result)).toEqual([]);
     expect(`${states(result)}${Object.values(result).filter((r) => r.state === 'refused').map((r) => ` (${r.notice})`).join('')}`).toMatch(new RegExp(`^${expected}`));
   });
+
+  it('300 random exports: columns, sheets, dates, repeated tickets and gaps in every combination', async () => {
+    let seed = 20261224; // the same files in every run (mulberry32)
+    const random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), seed | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const below = (n) => Math.floor(random() * n), pick = (list) => list[below(list.length)], often = (part) => random() < part, two = (n) => String(n).padStart(2, '0');
+    const written = [(y, m, d, t) => `${two(d)}/${two(m)}/${y} ${t}`, (y, m, d, t) => `${m}/${d}/${y} ${t}`, (y, m, d, t) => `${y}-${two(m)}-${two(d)} ${t}:07`, (y, m, d, t) => `${y}-${two(m)}-${two(d)}T${t}:00+08:00`, (y, m, d) => `${two(d)}.${two(m)}.${y}`, (y, m, d, t) => `${d}-${m}-${String(y).slice(2)} ${t}`];
+    const all = { read: 0 }, wrong = [];
+    for (let n = 0; n < 300; n += 1) {
+      const cells = often(0.4), style = pick(written), numbers = often(0.3), when = () => { const y = 2026, m = pick([11, 12]), d = 1 + below(28), t = `${two(below(24))}:${two(below(60))}`; const value = day(`${y}-${m}-${d} ${t}`); return !cells ? style(y, m, d, t) : numbers ? value.serial : value; };
+      const ids = Array.from({ length: 6 }, (_, i) => `${pick(['INC', 'SRV', 'FSC', 'EVT'])}${String(100 + i).padStart(12, '0')}`);
+      const row = () => { const status = pick(['Assigned', 'Pending', 'Resolved', 'Resolved', ' resolved', 'Closed', 'Cancelled', 'On Hold', '']), id = pick(ids); return [often(0.95) ? when() : '', 'Portal', /res|clo/i.test(status) && often(0.9) ? when() : '', often(0.8) ? when() : '', 'Example Company', 'Casey Example', status, 'Type', often(0.1) ? id.toLowerCase() : often(0.05) ? '' : id, pick(['Fictional ticket', 'Line one\nline two', 'Comma, inside', '"Quoted" text', 'é 中文', '=1+1', ' spaces ', '']), pick(['NCC_EUC', 'EUC', 'NCC_SYSTEM', '']), pick(['Alex Example', 'ALEX EXAMPLE', 'Sam Example', '']), 'Low', pick(['CN-1', '000123', ''])]; };
+      const order = HEAD.map((_, i) => [random(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i), mixed = often(0.5);
+      const table = (size) => [HEAD.map((h) => (often(0.1) ? h.toUpperCase() : often(0.1) ? `${h} ` : h)), ...Array.from({ length: size }, row)].map((r) => (mixed ? order.map((i) => r[i]) : r)).flatMap((r, i) => (i && often(0.05) ? [[], r] : [r]));
+      const main = table(1 + below(12)), other = pick([[], [['Name', 'Site'], ['Item', 'Example']], table(1 + below(12))]);
+      const file = !cells && often(0.7) ? ['export.csv', csv(main, pick([',', ';', '\t']))] : ['export.xlsx', workbook(often(0.5) ? { Tickets: main } : { Export: other, Tickets: main }, { shared: often(0.7), dimension: often(0.3) ? 'A1:E3' : '' })];
+      const result = await readAll(...file), found = differences(result);
+      if (states(result) === READ) all.read += 1;
+      if (found.length) wrong.push(`file ${n} (${file[0]}): ${found[0]}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(all.read).toBeGreaterThan(200); // most of them are really compared
+  });
 });
