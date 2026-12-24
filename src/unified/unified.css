@@ -133,6 +133,9 @@ html[data-tool="email"] body, html[data-tool="survey"] body { min-width: 0; }
   html[data-tool] .tool-privacy { display: none; }
   html[data-tool] .tool-brand { flex: none; }
   html[data-tool] .tool-brand .brand-title { display: none; }
+  /* A warning needs three lines here; the name of the file is the same for every export. */
+  html[data-tool] .shared-file-warn .shared-file-name { display: none; }
+  html[data-tool] .shared-file-warn .shared-file-status { -webkit-line-clamp: 3; }
   /* Room for the label and its ✓/! badge in a third of a phone screen. */
   html[data-tool] .tool-tab { gap: 5px; }
   html[data-tool] :is(.tool-tab, .shared-file-button) svg { display: none; }

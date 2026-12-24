@@ -158,7 +158,7 @@ breaks('E39', 'browser:outstanding', 'Copy, .html, .eml, Excel contain the repor
 breaks('E40', 'browser:weekly', 'Monthly email has the monthly introduction', EMAIL, `{pendingIntro:state.settings.monthlyIntro||'Please find below the monthly pending ticket report as at {date}.',reportContent:'monthly'}`, `{reportContent:'monthly'}`);
 breaks('E41', 'browser:delivery', 'The second half of a double-click is not an OK', EMAIL, 'if(event.detail<2)answerScope?.(true);', 'answerScope?.(true);');
 breaks('E42', 'browser:unified', 'Leaving the page asks while a file is loaded', EMAIL, 'window.bmcHasData=()=>state.rows.length>0;', 'window.bmcHasData=()=>false;');
-breaks('E43', 'browser:interface', 'A file that cannot be read is marked: Email', EMAIL, `toast('Import failed.');reportTicketFile(false,state.importError,file?.name);`, `toast('Import failed.');`);
+breaks('E43', 'browser:unified', 'A file that cannot be read is marked: Email', EMAIL, `toast('Import failed.');reportTicketFile(false,state.importError,file?.name);`, `toast('Import failed.');`);
 breaks('E44', 'email', 'Filled cells have bgcolor', THEMES, 'o.bg&&`bgcolor="${o.bg}"`].filter(Boolean)', '].filter(Boolean)');
 breaks('E45', 'email', 'No border radius', THEMES, 'border:1px solid #D3DAE2;padding:16px 8px;${F}text-align:center;', 'border:1px solid #D3DAE2;border-radius:4px;padding:16px 8px;${F}text-align:center;');
 breaks('E46', 'references:email', 'Every ticket value is escaped: group headings', THEMES, 'esc(groupStarts.get(i)))}</tr>`', 'groupStarts.get(i))}</tr>`');

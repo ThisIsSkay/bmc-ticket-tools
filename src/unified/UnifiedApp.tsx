@@ -8,8 +8,18 @@ import { TOOLS, toolFromHash } from './tools'
 import { fileSignature } from '../lib/fileSignature'
 import type { ToolId } from './tools'
 
-// The live WhatsApp report app, unchanged, loaded only when its section opens. Each attempt asks for it anew.
-const loadWhatsApp = () => lazy(() => import('../App'))
+// The live WhatsApp report app, unchanged, loaded only when its section opens. Chromium (seen in 153) remembers that a
+// program file did not arrive and refuses the same address without asking again, so a new attempt adds a number to it.
+const loadWhatsApp = (attempt = 0) => lazy(() => import('../App').catch((error: Error) => {
+  const file = attempt > 0 && /https?:\S+\.js/.exec(error.message)?.[0]
+  if (!file) throw error
+  return import(/* @vite-ignore */ `${file}?attempt=${attempt}`).then((parts: Record<string, { default?: unknown }>) => {
+    // Inside a built file the parts have short names; the app is the one with a component as its default.
+    const app = [parts, ...Object.values(parts)].find((part) => typeof part?.default === 'function')
+    if (!app) throw error
+    return app as typeof import('../App')
+  })
+}))
 
 const ICONS: Record<ToolId, typeof FileImage> = { whatsapp: FileImage, email: Mail, survey: Users }
 
@@ -26,7 +36,7 @@ export function UnifiedApp() {
   const [problems, setProblems] = useState<Partial<Record<ToolId, string>>>({})
   const setProblem = useCallback((id: ToolId, text = '') => setProblems((state) => ((state[id] ?? '') === text ? state : { ...state, [id]: text })), [])
   const [attempts, setAttempts] = useState<Partial<Record<ToolId, number>>>({})
-  const [WhatsAppReport, setWhatsAppReport] = useState(loadWhatsApp)
+  const [WhatsAppReport, setWhatsAppReport] = useState(() => loadWhatsApp())
 
   useEffect(() => { guardFileDrops(window) }, [])
 
@@ -152,7 +162,7 @@ export function UnifiedApp() {
   const retry = (id: ToolId) => {
     loaded.current[id] = false
     delete waitingSince.current[id]
-    if (id === 'whatsapp') setWhatsAppReport(loadWhatsApp())
+    if (id === 'whatsapp') setWhatsAppReport(loadWhatsApp((attempts.whatsapp ?? 0) + 1))
     setProblem(id)
     setThemed((state) => ({ ...state, [id]: false }))
     setAttempts((state) => ({ ...state, [id]: (state[id] ?? 0) + 1 }))
