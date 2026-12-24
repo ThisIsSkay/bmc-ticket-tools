@@ -138,7 +138,7 @@ try{
  assert.match(await page.locator('#draftStatus').textContent(),/^A new Outlook message should now be open with 2 recipients in Bcc/);
  await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin});
  await page.locator('#copyBcc').click();await page.waitForFunction(()=>/copied/.test(document.getElementById('draftStatus').textContent));
- assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'alex@example.com, jamie@example.com');
+ assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'alex@example.com; jamie@example.com','Classic Outlook separates people with semicolons');
  page.removeAllListeners('dialog');
  const saved=await page.evaluate(()=>({keys:Object.keys(localStorage),value:localStorage.getItem('bmc-customer-survey:settings:v1')}));
  assert.deepEqual(saved.keys,['bmc-customer-survey:settings:v1'],'one settings key only');

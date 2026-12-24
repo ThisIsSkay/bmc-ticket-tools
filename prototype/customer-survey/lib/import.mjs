@@ -1,3 +1,4 @@
+import {exact,normaliseEmail,validEmail} from './match.mjs';
 export function decodeCsv(buffer,requested='auto'){
  const bytes=new Uint8Array(buffer);let encoding=requested==='auto'?'utf-8':requested;
  if(!['utf-8','utf-16le','utf-16be','windows-1252'].includes(encoding))throw Error('Unsupported encoding.');
@@ -46,11 +47,38 @@ export function findTickets(sheets){
   return {sheet,header:rows.indexOf(filled[0])+1,known:TICKET_HEADINGS.filter(name=>names.includes(name)).length,count:filled.length};
  }).filter(found=>found.known).sort((a,b)=>b.known-a.known||b.count-a.count).map(({sheet,header})=>({sheet,header}))[0]||null;
 }
+const cell=value=>String(value??'').trim();
+/** Every heading of the file that belongs to a field, the best name first (fields: {key: [names]}), or ''. */
+export function chooseColumns(headers,fields){
+ return Object.fromEntries(Object.entries(fields).map(([key,names])=>[key,names.map(name=>headers.find(h=>exact(h)===exact(name))).find(Boolean)||'']));
+}
+/**
+ * A contact list whose first row is already a person gets headings, so that nobody is taken for one: Email where
+ * the addresses are, Name when one other column is filled. With more columns a person chooses them. A list
+ * with headings (emailNames), also below a title, is returned as it is.
+ */
+export function withHeadings(rows,emailNames=['Email']){
+ const isAddress=value=>validEmail(normaliseEmail(value)),filled=rows.filter(row=>row.some(cell)),known=new Set(emailNames.map(exact));
+ if(!filled[0]?.some(isAddress)||filled.slice(0,30).some(row=>row.some(value=>known.has(exact(value)))))return rows;
+ if(filled.every(row=>row.filter(cell).length===1))return [['Email'],...filled.map(row=>[cell(row.find(cell))])];
+ const used=[],found=[];
+ for(const row of filled)row.forEach((value,n)=>{if(cell(value))used[n]=(used[n]||0)+1;if(isAddress(value))found[n]=(found[n]||0)+1;});
+ const email=found.reduce((best,count,n)=>count>(found[best]||0)?n:best,0),others=Object.keys(used).filter(n=>Number(n)!==email);
+ return [Array.from({length:used.length},(_,n)=>n===email?'Email':others.length===1&&used[n]?'Name':`Column ${n+1}`),...filled];
+}
+/** Why a file has nothing to offer, or ''. Asked before it replaces the file in use. */
+export function unusable(kind,sheets){
+ const any=test=>Object.values(sheets).some(test);
+ if(kind==='directory')return any(rows=>rows.some(row=>row.some(value=>cell(value).includes('@'))))?'':'No email address was found in this file.';
+ return any(rows=>rows.filter(row=>row.filter(cell).length>1).length>1)?'':'No tickets were found in this file: it needs a row of headings and at least one ticket.';
+}
+/** A column without a heading and without values is only layout, such as an empty column A; it is left out. */
 export function tableFromRows(rows,headerIndex=0,minColumns=2){
- const headers=(rows[headerIndex]||[]).map(x=>String(x??'').trim());while(headers.length&&!headers.at(-1))headers.pop();
+ const names=(rows[headerIndex]||[]).map(cell);while(names.length&&!names.at(-1))names.pop();
+ const body=rows.slice(headerIndex+1),columns=names.map((_,n)=>n).filter(n=>names[n]||body.some(row=>cell(row[n]))),headers=columns.map(n=>names[n]);
  if(headers.length<minColumns||headers.some(x=>!x)||new Set(headers.map(x=>x.toLowerCase())).size!==headers.length)throw Error(minColumns<2?'Choose the header row (for example Email) with unique, nonblank column names.':'Choose a header row with at least two unique, nonblank column names.');
  const rowNumbers=[];const data=rows.slice(headerIndex+1).flatMap((row,i)=>{if(!row.some(x=>String(x??'').trim()))return [];rowNumbers.push(headerIndex+i+2);
- if(row.length>headers.length&&row.slice(headers.length).some(x=>String(x??'').trim()))throw Error(`Row ${headerIndex+i+2} has more values than the header.`);
- return [Object.fromEntries(headers.map((h,n)=>[h,String(row[n]??'').trim()]))];});
+ if(row.length>names.length&&row.slice(names.length).some(x=>String(x??'').trim()))throw Error(`Row ${headerIndex+i+2} has more values than the header.`);
+ return [Object.fromEntries(headers.map((h,n)=>[h,cell(row[columns[n]])]))];});
  return {headers,rows:data,rowNumbers};
 }

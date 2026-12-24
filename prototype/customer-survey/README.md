@@ -7,16 +7,16 @@ customers in BCC. It never sends email and keeps no survey history.
 
 ## Workflow
 
-**Matching uses the name only** (owner, 2026-12-14). The customer directory has two columns, **Name** and **Email**, or (owner, 2026-12-15) **First Name**, **Middle Name**, **Last Name** and **E-mail** columns, for example an Outlook contacts export; CSV, tab-separated TXT and Excel all work. The parts are joined as "First Middle Last"; "First Last" (no middle name) is also accepted, a surname written at the other end counts as the same name (Tan Wei Ming = Wei Ming Tan; any other word order is only a suggestion, because it may be another person). With a **Last Name** column those words are the surname and move together, so Wei Tan John is only a suggestion for John / Wei / Tan. When the surname is not known (one Name column, a name guessed from the address, or an empty First or Last Name), two words may still change places, but a reordered name of three or more words is only a suggestion (owner, 2026-12-23). Also, when a Name column is present, the joined parts count as an alias. Email headings `Email`, `E-mail`, `Email Address`, `E-mail Address` and `Mail` are recognised. **Rows with only an email** (no name filled in) also work, and so does a list of emails only (an Email column, or one address per line with no heading): the name is guessed from the address (`john.tan@…` → John Tan; `.`, `_`, `-` and digits split words), and `tan.weiming@…` finds Tan Wei Ming; Wei Ming Tan is listed as a suggestion. Guessed names match like any other name (the evidence says the name was guessed). A company after a directory name (`Adi Example - Example Productions`, `… | …`, or `(…)` at the end) is ignored for matching. Wherever a row has one clear candidate, that person arrives selected; Unique proposals can be confirmed together with Confirm all, the others with their own Confirm. The BMC export's Customer Company and Department columns are not used.
+**Matching uses the name only** (owner, 2026-12-14). The customer directory has two columns, **Name** and **Email**, or (owner, 2026-12-15) **First Name**, **Middle Name**, **Last Name** and **E-mail** columns, for example an Outlook contacts export; CSV, tab-separated TXT and Excel all work. The parts are joined as "First Middle Last"; "First Last" (no middle name) is also accepted, a surname written at the other end counts as the same name (Tan Wei Ming = Wei Ming Tan; any other word order is only a suggestion, because it may be another person). Words may be joined or split (Tan Weiming = Tan Wei Ming), but the same letters with other word ends are two people (Adrian Ang, Adriana Ng). With a **Last Name** column those words are the surname and move together, so Wei Tan John is only a suggestion for John / Wei / Tan. When the surname is not known (one Name column, a name guessed from the address, or an empty First or Last Name), two words may still change places, but a reordered name of three or more words is only a suggestion (owner, 2026-12-23). Also, when a Name column is present, the joined parts count as an alias. Email headings `Email`, `E-mail`, `Email Address`, `E-mail Address` and `Mail` are recognised. **Rows with only an email** (no name filled in) also work, and so does a list of emails only (an Email column, or one address per line with no heading). A name in the same cell is used (`Alex Example <alex@…>`); otherwise the name is guessed from the address (`john.tan@…` → John Tan; `.`, `_`, `-` and digits split words), and `tan.weiming@…` finds Tan Wei Ming; Wei Ming Tan is listed as a suggestion. Guessed names match like any other name (the evidence says the name was guessed). A company after a directory name (`Adi Example - Example Productions`, `… | …`, or `(…)` at the end) is ignored for matching. Wherever a row has one clear candidate, that person arrives selected; Unique proposals can be confirmed together with Confirm all, the others with their own Confirm. The BMC export's Customer Company and Department columns are not used.
 
-Under **1 / BMC export** and **2 / Customer directory**, click **Choose BMC export** / **Choose directory file** or drop one XLSX, CSV or TXT file anywhere in that panel. Check the displayed filename and row count. Encoding, worksheet, header row and column choices are under **File settings and columns**: on phones it stays folded unless a required column is missing; on wider screens it is open. For Excel the tool looks for Name and Email headings in the first 30 rows of each sheet. You can also select the worksheet and header row manually.
+Under **1 / BMC export** and **2 / Customer directory**, click **Choose BMC export** / **Choose directory file** or drop one XLSX, CSV or TXT file anywhere in that panel. Check the displayed filename and row count. Encoding, worksheet, header row and column choices are under **File settings and columns**: on phones it stays folded unless a required column is missing; on wider screens it is open. For Excel the tool looks for Name and Email headings in the first 30 rows of each sheet. You can also select the worksheet and header row manually. Only one sheet is used; the panel says how many addresses stand only on another one. A list without a heading row works too: when its first row is already a person, headings are added.
 
 To start from a blank file, choose **Download CSV template** (headers
 `Name,Email`), add one person per row and save as CSV UTF-8 or Excel.
 
 1. Upload BMC CSV/TXT/XLSX and a customer directory CSV/TXT/XLSX, or use both
    fictional sample buttons. CSV supports UTF-8 and BOM-marked UTF-16, comma,
-   semicolon and tab separators. Maximum 20 MiB and 100,000 rows per file. Select Windows-1252 explicitly for older Windows Excel CSVs that are not UTF-8; decoding errors now explain this choice. Empty trailing columns are ignored. The worksheet with the most ticket columns is selected automatically, and original logical row numbers are retained.
+   semicolon and tab separators. Maximum 20 MiB and 100,000 rows per file. Select Windows-1252 explicitly for older Windows Excel CSVs that are not UTF-8; decoding errors explain this choice, and the next file starts with Auto again. Empty columns are ignored. The worksheet with the most ticket columns is selected automatically, and original logical row numbers are retained.
 2. Select worksheet and header row. Map BMC Customer Name to Name, not Submitter
    or assigned engineer. Verify that it identifies the actual requester in your
    export. Map directory Name and Email.
@@ -28,7 +28,7 @@ To start from a blank file, choose **Download CSV template** (headers
    Assigned Group column before matching. The tool remembers your ticks and
    ignores older All groups and non-EUC selections. XLSX date cells are read from their stored
    value, so the display format does not matter; for CSV dates such as 03/04/2026
-   the page asks whether they are day-first or month-first unless the file shows it, which counts more than the remembered choice.
+   the page asks whether they are day-first or month-first unless any date column of the file shows it, which counts more than the remembered choice.
    Changing the day, groups or date order clears matches and decisions.
 4. Find matches. A **Unique proposal** (the name matches exactly one directory person;
    a surname may be at the other end when the directory shows which words it is, or when
@@ -39,14 +39,16 @@ To start from a blank file, choose **Download CSV template** (headers
    proposal is not identity verification: check the list in step 5.
 5. Review explanations, duplicate/conflict warnings and supporting details. Search
    the whole directory manually if the top five suggestions are unsuitable.
-   Search shows up to 20 results; refine the search when necessary.
+   The search takes words in any order, joined or split, without accents; it shows 20 people
+   and says when there are more.
 6. Confirm, exclude, mark no suitable match, or reset each ticket row. The final
    preview shows only confirmed records. A change in recipient choice invalidates
    that row's previous confirmation. Input or mapping changes clear all decisions.
 7. Survey draft: set the subject, survey link and message (`{link}` is replaced
    by the link; without it the link goes at the end) and an optional To line such
    as your team mailbox. To can never hold an address from the loaded customer
-   contact list (customers go in BCC only); leave To empty if your mailbox is in it. Use the **Survey draft** button in the top corner at any
+   contact file, whatever its column or sheet (customers go in BCC only); leave To empty if your mailbox is in it.
+   Any other placeholder, such as `{name}`, stops the draft, because nothing would fill it in. Use the **Survey draft** button in the top corner at any
    time, even before loading files; its badge says Ready or Link needed, and the
    text is saved in this browser as you type. Step 5 shows a summary with an Edit
    survey draft button; if something is missing when you download, the draft
@@ -57,16 +59,16 @@ To start from a blank file, choose **Download CSV template** (headers
    Bcc; over about 50 people the Bcc list is copied for pasting), or **Open in Gmail** (a new, unsent
    Gmail message in a new tab, for the Gmail account signed in to this browser; very
    long lists, over about 200 people, are copied for you to paste into Bcc). **Copy
-   BCC addresses** copies the list for any other mail app. Confirmed addresses go in BCC only,
+   BCC addresses** copies the list for any other mail app, separated by semicolons as Outlook expects. Confirmed addresses go in BCC only,
    each person once; at most 500 per draft. A confirmation shows the day, groups,
    recipient count, To and subject first; Cancel gives no file. While a new file is
    being read, the send and copy buttons are off until it has loaded. Check the BCC line
    before sending.
 A file that cannot be used (wrong type, locked or broken workbook, over 20 MiB,
-   unreadable encoding) is rejected without touching what is loaded: the current
+   unreadable encoding, no tickets or no addresses in it) is rejected without touching what is loaded: the current
    file, its mapping, the review and every confirmation stay, and the panel says
    "Still using …".
-8. Clear all data when done. Reload also discards files and decisions. The To line,
+8. Clear all data when done; it asks first if you have decided anything. Reload also discards files and decisions. The To line,
    subject, link, message, group ticks and date order are remembered in this browser
    (key `bmc-customer-survey:settings:v1`); "Forget saved survey settings" removes them.
 

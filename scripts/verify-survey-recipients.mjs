@@ -85,7 +85,7 @@ job('a file that cannot be used changes nothing', BOTH, {}, async (s) => {
   for (const [kind, name, body, reason] of [
     ['ticket', 'words.xlsx', 'The export follows later', /save an unencrypted Excel Workbook/], ['ticket', 'error.xlsx', '{"error":"session expired"}', /save an unencrypted Excel Workbook/],
     ['ticket', 'empty.xlsx', '', /is empty/], ['ticket', 'report.xlsx', '%PDF-1.7 fictional', /save an unencrypted Excel Workbook/], ['ticket', 'locked.xlsx', locked, /save an unencrypted Excel Workbook/],
-    ['ticket', 'empty.csv', '', /is empty/], ['ticket', 'words.csv', 'The export follows later', /No table was found/], ['ticket', 'blank.xlsx', xlsx({ Sheet1: [['']] }), /No table was found/],
+    ['ticket', 'empty.csv', '', /is empty/], ['ticket', 'words.csv', 'The export follows later', /No tickets were found/], ['ticket', 'blank.xlsx', xlsx({ Sheet1: [['']] }), /No tickets were found/], ['ticket', 'headings.csv', csv(HEAD), /No tickets were found/],
     ['directory', 'empty.csv', '', /is empty/], ['directory', 'words.csv', 'The list follows later', /No email address was found/],
   ]) {
     await s.load(kind, body, name);
@@ -101,7 +101,7 @@ job('To holds nobody from the contact list, whatever column or sheet', BOTH, {},
     Team: [['Name', 'Email', 'E-mail 2 Address'], ['Alex Example', 'alex@example.com', 'alex.private@example.com'], ['Jamie Example', 'jamie@example.com', '']],
     Others: [['Name', 'Email'], ['Sam Example', 'sam@example.com'], ['Alex Example', 'alex@example.com']],
   }));
-  match(await s.text('directoryInfo'), /sheet “Team”.*1 address is only on another sheet/, 'people on another sheet are not left out without a word');
+  match(await s.text('directoryInfo'), /^\S+ · 2 rows from sheet “Team”\. 1 address is only on another sheet and is not used\.$/, 'people on another sheet are not left out without a word');
   await s.find(); await s.confirmAll();
   for (const to of ['alex.private@example.com', 'sam@example.com', "'jamie@example.com"]) {
     await s.type('draftTo', to);
@@ -132,6 +132,41 @@ job('nothing opens before the question was seen', BOTH, { browser: { viewport: {
   }
   await s.L('#openOutlook').click(); await s.L('#sendConfirm').click();
   match((await s.opened())[0], /^mailto:\?bcc=alex%40example\.com;jamie%40example\.com&/, 'a real click opens the message');
+});
+
+job('the keyboard goes on from the ticket just decided', BOTH, {}, async (s) => {
+  await s.load('ticket', csv(HEAD, ...Array.from({ length: 12 }, (_, i) => ticket(i, i === 5 ? 'Chris Example' : `Nobody ${'abcdefghijkl'[i]}`))));
+  await s.load('directory', csv(['Name', 'Email'], ['Chris Example', 'chris.one@example.com'], ['Chris Example', 'chris.two@example.com']));
+  await s.find();
+  const at = () => s.F().evaluate(() => { const e = document.activeElement, tr = e.closest('#reviewRows tr'); return tr ? `${/INC-EXAMPLE-\d+/.exec(tr.innerText)[0]} ${e.dataset.action || (e.matches('[data-choice]') ? 'choice' : e.tagName)}` : e.tagName; });
+  const choice = s.L('#reviewRows tr').nth(5).locator('[data-choice]');
+  await choice.focus(); await choice.selectOption({ index: 1 }); same(await at(), 'INC-EXAMPLE-5 choice', 'after choosing the first person');
+  await choice.selectOption({ index: 2 }); same([await at(), (await s.row(5))[1]], ['INC-EXAMPLE-5 choice', 'Chris Example — chris.two@example.com'], 'the second one can be reached');
+  await s.L('#reviewRows tr').nth(5).locator('[data-action="confirm"]').press('Enter');
+  same([await at(), (await s.confirmed()).length], ['INC-EXAMPLE-5 confirm', 1], 'after Confirm');
+  await s.L('#filter').selectOption('No match');
+  await s.L('#reviewRows tr').nth(3).locator('[data-action="exclude"]').press('Enter');
+  same(await at(), 'INC-EXAMPLE-4 choice', 'a ticket that leaves the list: the next one, at its choice box, so that a second Enter decides nothing');
+});
+
+job('nothing is cleared or misread by an earlier step', ['standalone'], {}, async (s) => {
+  const questions = []; let answer = false;
+  s.page.removeAllListeners('dialog'); s.page.on('dialog', (d) => { questions.push(d.message()); return answer ? d.accept() : d.dismiss(); });
+  await s.load('ticket', EXPORT); await s.load('directory', CONTACTS);
+  await s.L('#clear').click(); same([questions.length, await s.text('ticketInfo')], [0, 'No file loaded.'], 'without a decision there is no question');
+  await s.load('ticket', EXPORT); await s.load('directory', CONTACTS); await s.find();
+  await s.L('#reviewRows tr').first().locator('[data-action="confirm"]').click();
+  await s.L('#clear').click();
+  match(questions.join(), /1 decision/, 'Clear all data asks when decisions would be lost'); same((await s.confirmed()).length, 1, 'Cancel keeps them');
+  answer = true; await s.L('#clear').click(); same([(await s.confirmed()).length, await s.text('ticketInfo')], [0, 'No file loaded.'], 'OK clears them');
+  await s.load('ticket', EXPORT);
+  await s.L('#directorySettings').evaluate((d) => { d.open = true; });
+  await s.load('directory', Buffer.from('Name,Email\nJos\xe9 Example,jose@example.com\n', 'latin1'), 'older.csv');
+  await s.L('#directoryEncoding').selectOption('windows-1252');
+  match(await s.text('directoryInfo'), /older\.csv · 1 rows/, 'an older Windows file, read after choosing its encoding');
+  await s.load('directory', csv(['Name', 'Email'], ['José Example', 'jose@example.com']));
+  await s.load('ticket', csv(HEAD, ticket(1, 'José Example'))); await s.find();
+  same([await s.L('#directoryEncoding').inputValue(), await s.row(1)], ['auto', ['Unique proposal', 'José Example — jose@example.com']], 'the next file is read as it is, not as the last one');
 });
 
 job('the search finds what the matcher would find, and says when there is more', ['standalone'], {}, async (s) => {

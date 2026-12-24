@@ -1,7 +1,7 @@
-import {decodeCsv,csvRows,findTickets,readWorkbook,tableFromRows} from './lib/import.mjs';
-import {directory,requestsFromRows,matchBatch,exact} from './lib/match.mjs';
+import {chooseColumns,csvRows,decodeCsv,findTickets,readWorkbook,tableFromRows,unusable,withHeadings} from './lib/import.mjs';
+import {directory,requestsFromRows,exact,keys,normaliseEmail,validEmail} from './lib/match.mjs';
 import {isEucGroup,prepareScope,groupCounts,scopedIndexes,scopeProblem,groupLabel} from './lib/scope.mjs';
-import {addressesIn,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename} from './lib/draft.mjs';
+import {LIMITS,addressesIn,bccText,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename,usesLink} from './lib/draft.mjs';
 import {SETTINGS_KEY,loadSettings,saveSettings,forgetSettings} from './lib/settings.mjs';
 const $=id=>document.getElementById(id),escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fields={ticket:{name:['Customer Name','Requester','Requester Name'],ticket:['Ticket ID','Incident ID'],status:['Status'],resolved:['Resolved Date','Resolved Date/Time','Last Resolved Date','Resolved'],group:['Assigned Group','Support Group','Assigned Support Group']},directory:{name:['Name','Display Name','Full Name'],first:['First Name','Given Name','Firstname','First'],middle:['Middle Name','Middlename','Middle'],last:['Last Name','Surname','Family Name','Lastname','Last'],email:['Email','Email Address','Mail','E-mail','E-mail Address','Email 1','E-mail 1','E-mail 1 Address']}};
@@ -19,7 +19,8 @@ window.bmcHasData=()=>Object.values(sources).some(source=>source?.table); // CX-
 let settings=loadSettings(store),scope={prep:null,day:'',meta:[]};
 // B24: what this window last read or saved, so two open windows keep each other's changes.
 let savedCopy=structuredClone(settings);
-const remember=()=>{const saved=saveSettings(store,settings,savedCopy);if(saved)savedCopy=structuredClone(settings);return saved;};
+let unsaved=''; // why the last change is not remembered, or ''
+const remember=()=>{const saved=saveSettings(store,settings,savedCopy);if(saved)savedCopy=structuredClone(settings);unsaved=saved?'':'This could not be saved in this browser: it is used now, but it is gone when you close the page.';};
 // The draft text saved in another window is used here too. Groups and date order belong to the file on screen.
 addEventListener('storage',event=>{if(event.key!==SETTINGS_KEY||!event.newValue)return;const {draft}=loadSettings(store);if(JSON.stringify(draft)===JSON.stringify(settings.draft))return;settings.draft=draft;savedCopy.draft=structuredClone(draft);fillDraft();renderDraftText();});
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';}
@@ -62,13 +63,18 @@ function syncSettings(kind,fresh=false){
  state.className='settings-state'+(missing.length?' missing':'');
  if(missing.length)details.open=true;else if(fresh)details.open=wide();
 }
-function setTable(kind){invalidate();const source=sources[kind];if(!source)return;try{source.table=tableFromRows(source.sheets[$(kind+'Sheet').value],Number($(kind+'Header').value)-1,kind==='directory'?1:2);const detected=Object.fromEntries(Object.entries(fields[kind]).map(([key,aliases])=>[key,source.table.headers.find(h=>aliases.some(a=>exact(a)===exact(h)))||'']));
+function setTable(kind){invalidate();const source=sources[kind];if(!source)return;try{source.table=tableFromRows(source.sheets[$(kind+'Sheet').value],Number($(kind+'Header').value)-1,kind==='directory'?1:2);const detected=chooseColumns(source.table.headers,fields[kind]);
  // First / Middle / Last Name choices appear when the file has them or has no Name column.
  const showParts=kind==='directory'&&(NAME_PARTS.some(k=>detected[k])||(!detected.name&&source.table.headers.some(h=>h!==detected.email)));
- $(kind+'Map').innerHTML=Object.entries(fields[kind]).map(([key])=>{const selected=detected[key];const part=kind==='directory'&&NAME_PARTS.includes(key);return `<label${part?` class="name-part"${showParts?'':' hidden'}`:''}>${escape((kind==='directory'&&directoryLabels[key])||labels[key])}<select id="${kind}-${key}"><option value="">Choose column</option>${source.table.headers.map(h=>`<option ${h===selected?'selected':''} value="${escape(h)}">${escape(h)}</option>`).join('')}</select></label>`;}).join('');$(kind+'Info').textContent=`${source.name} · ${source.table.rows.length} rows`;if(source.table.rows.length>100000)throw Error('Maximum 100,000 rows per file. Narrow the export.');message('Check column mappings, then find matches.');}catch(e){source.table=null;$(kind+'Map').replaceChildren();$(kind+'Info').textContent=source.name+' — '+e.message+' Check the worksheet and header row.';message(e.message,true);}invalidate();syncSettings(kind);if(kind==='ticket')refreshScope(true);}
+ $(kind+'Map').innerHTML=Object.entries(fields[kind]).map(([key])=>{const selected=detected[key];const part=kind==='directory'&&NAME_PARTS.includes(key);return `<label${part?` class="name-part"${showParts?'':' hidden'}`:''}>${escape((kind==='directory'&&directoryLabels[key])||labels[key])}<select id="${kind}-${key}"><option value="">Choose column</option>${source.table.headers.map(h=>`<option ${h===selected?'selected':''} value="${escape(h)}">${escape(h)}</option>`).join('')}</select></label>`;}).join('');$(kind+'Info').textContent=`${source.name} · ${source.table.rows.length} rows`+(kind==='directory'?elsewhere(source):'');if(source.table.rows.length>100000)throw Error('Maximum 100,000 rows per file. Narrow the export.');message('Check column mappings, then find matches.');}catch(e){source.table=null;$(kind+'Map').replaceChildren();$(kind+'Info').textContent=source.name+' — '+e.message+' Check the worksheet and header row.';message(e.message,true);}invalidate();syncSettings(kind);if(kind==='ticket')refreshScope(true);}
+/** Only one sheet is used. Says so when another one holds people who are not on it. */
+function elsewhere(source){
+ const used=$('directorySheet').value,addresses=rows=>rows.flat().map(value=>normaliseEmail(value).toLowerCase()).filter(validEmail);
+ const known=new Set(addresses(source.sheets[used])),others=new Set(Object.entries(source.sheets).flatMap(([sheet,rows])=>sheet===used?[]:addresses(rows)).filter(address=>!known.has(address)));
+ return others.size?` from sheet “${used}”. ${others.size===1?'1 address is only on another sheet and is':others.size+' addresses are only on another sheet and are'} not used.`:'';
+}
 function load(kind,name,sheets,raw=null){
- // A bare list of email addresses with no heading row (owner, 2026-12-15): add an Email heading.
- if(kind==='directory')for(const [sheet,rows] of Object.entries(sheets)){const first=rows.find(row=>row.some(v=>String(v??'').trim()));if(first&&first.filter(v=>String(v??'').trim()).length===1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(first.find(v=>String(v??'').trim())).trim()))sheets[sheet]=[['Email'],...rows.filter(row=>row.some(v=>String(v??'').trim())).map(row=>[String(row.find(v=>String(v??'').trim())??'').trim()])];}
+ if(kind==='directory')for(const sheet of Object.keys(sheets))sheets[sheet]=withHeadings(sheets[sheet],fields.directory.email);
  sources[kind]={name,sheets,raw};$(kind+'Sheet').innerHTML=Object.keys(sheets).map(s=>`<option value="${escape(s)}">${escape(s)}</option>`).join('');$(kind+'Sheet').value=Object.keys(sheets).find(name=>sheets[name].filter(row=>row.some(v=>String(v??'').trim())).length>1&&sheets[name].some(row=>row.filter(v=>String(v??'').trim()).length>=2))||Object.keys(sheets).find(name=>sheets[name].some(row=>row.some(v=>String(v??'').trim())))||Object.keys(sheets)[0];$(kind+'Sheet').disabled=Object.keys(sheets).length<2;$(kind+'Header').value='1';
  const tickets=kind==='ticket'&&findTickets(sheets);if(tickets){$('ticketSheet').value=tickets.sheet;$('ticketHeader').value=String(tickets.header);}
  if(kind==='directory'&&/\.(xlsx|xlxs)$/i.test(name)){
@@ -103,12 +109,14 @@ async function importFile(kind,file){
   if(file.size>20*1024*1024)throw Error('Maximum file size is 20 MiB.');
   buffer=await file.arrayBuffer();
   if(version!==versions[kind])return;
+  if(!buffer.byteLength)throw Error('This file is empty.');
+  $(kind+'Encoding').value='auto'; // chosen for the file before; this one says itself how it is written, or asks
   sig=await contentSig(buffer,file);
   if(version!==versions[kind])return;
   let sheets,raw=null;
   if(/\.xlsx$/i.test(file.name)||(kind==='directory'&&/\.xlxs$/i.test(file.name))){
    const bytes=new Uint8Array(buffer);
-   if(kind==='directory'&&(bytes[0]!==0x50||bytes[1]!==0x4b))throw Error('Open the file in Excel and save an unencrypted Excel Workbook (.xlsx).');
+   if(bytes[0]!==0x50||bytes[1]!==0x4b)throw Error('This is not a readable Excel file, or it is protected. Open it in Excel and save an unencrypted Excel Workbook (.xlsx).');
    if(!globalThis.XLSX)throw Error('Excel reader unavailable. Reload the page or save as CSV UTF-8.');
    const book=readWorkbook(XLSX,buffer);
    sheets=book.sheets;
@@ -116,6 +124,7 @@ async function importFile(kind,file){
   }else if(isCsv){
    sheets={CSV:csvRows(decodeCsv(buffer,$(kind+'Encoding').value))};
   }else throw Error('Choose a CSV, TXT or Excel Workbook (.xlsx).');
+  const problem=unusable(kind,sheets);if(problem)throw Error(problem);
   // Accepted: now replace the current file.
   if(isCsv)rawSources[kind]={name:file.name,buffer,sig};else delete rawSources[kind];
   delete sources[kind];invalidate();
@@ -173,7 +182,7 @@ for(const kind of ['ticket','directory']){
  });
  $(kind+'Encoding').addEventListener('change',()=>{const raw=rawSources[kind];if(!raw||/\.xlsx$/i.test(raw.name))return;cancelPendingSend();versions[kind]++;syncDelivery();let sheets;
   // Decode first; a failed retry keeps whatever is loaded now.
-  try{sheets={CSV:csvRows(decodeCsv(raw.buffer,$(kind+'Encoding').value))};}catch(e){const still=sources[kind]?.name?' Still using '+sources[kind].name+'.':'';$(kind+'Info').textContent=raw.name+' — '+e.message+still;message(e.message+still,true);return;}
+  try{sheets={CSV:csvRows(decodeCsv(raw.buffer,$(kind+'Encoding').value))};const problem=unusable(kind,sheets);if(problem)throw Error(problem);}catch(e){const still=sources[kind]?.name?' Still using '+sources[kind].name+'.':'';$(kind+'Info').textContent=raw.name+' — '+e.message+still;message(e.message+still,true);return;}
   delete sources[kind];invalidate();fileSig[kind]=raw.sig||'';load(kind,raw.name,sheets);}); // CX-16: the retried file keeps its own fingerprint
  $(kind+'Sheet').addEventListener('change',()=>setTable(kind));$(kind+'Header').addEventListener('change',()=>setTable(kind));$(kind+'Map').addEventListener('change',()=>{invalidate();syncSettings(kind);if(kind==='ticket'){refreshScope(true);reportTicketFile();}message('Mapping changed. Run matching again; previous decisions were cleared.');});
 }
@@ -182,12 +191,21 @@ $('directorySample').onclick=()=>{versions.directory++;delete rawSources.directo
 $('match').onclick=async()=>{let runId;try{invalidate();runId=generation;const tm=mapping('ticket'),dm=mapping('directory');if(!tm.name||!dm.email)throw Error('Map the requester name and the directory email first.');if(['name',...NAME_PARTS].some(key=>dm[key]&&dm[key]===dm.email))throw Error('Name and email must use different columns.');const groups=activeGroups(),problem=scopeProblem(scope.prep||{ready:false,reason:'Load a BMC export first.'},scope.day,groups);if(problem)throw Error(problem);const table=sources.ticket.table,picked=scopedIndexes(scope.prep,scope.day,groups),byIndex=new Map(scope.prep.tickets.map(t=>[t.index,t]));scope.meta=picked.map(i=>byIndex.get(i));const data=directory(sources.directory.table.rows,dm);entries=data.entries;const requests=requestsFromRows(picked.map(i=>table.rows[i]),tm,picked.map(i=>table.rowNumbers[i]),tm.ticket?table.rows.map(row=>row[tm.ticket]):null);message(`Matching ${requests.length} ticket rows resolved on ${scope.day} against ${entries.length} directory records… You can clear or replace files to cancel.`);$('match').disabled=true;results=await new Promise((resolve,reject)=>{const worker=new Worker(new URL('./lib/worker.mjs',import.meta.url),{type:'module'});activeWorker=worker;cancelMatching=()=>reject(Error('Matching cancelled.'));worker.onmessage=event=>{if(runId!==generation)return;worker.terminate();activeWorker=null;cancelMatching=null;if(event.data.error)reject(Error(event.data.error));else resolve(event.data.results);};worker.onerror=()=>{if(runId!==generation)return;worker.terminate();activeWorker=null;cancelMatching=null;reject(Error('Matching worker failed. Narrow the files and try again.'));};worker.postMessage({requests,entries});});if(runId!==generation)return;$('validation').hidden=false;const guessedCount=entries.filter(e=>e.guessed).length;$('validationSummary').textContent=`${entries.length} directory records${guessedCount?` (${guessedCount===entries.length?'no names: every name':`${guessedCount} without a name: ${guessedCount===1?'that name':'those names'}`} guessed from the email address)`:''}; ${data.duplicates} identical duplicate rows merged; ${data.invalid} invalid records cannot be confirmed.`;$('validationRows').innerHTML=entries.filter(e=>e.warnings.length).slice(0,100).map(e=>`<p>${escape(e.name)} — ${escape(e.email)}: ${escape(e.warnings.join('; '))}</p>`).join('')+(entries.filter(e=>e.warnings.length).length>100?'<p>First 100 warnings shown. Correct the directory and re-upload.</p>':'');$('review').hidden=false;// Owner, 2026-12-14: a unique proposal arrives with its person pre-selected (not confirmed).
  for(const r of results){const pick=defaultPick(r);if(pick)chosen.set(r.id,pick.entry.id);}
  message('The likely person is selected where there is one clear candidate; nothing is confirmed yet. Confirm all unique proposals covers the strongest matches; check and confirm the others row by row.');render();}catch(e){if(runId===generation)message(e.message,true);}finally{if(runId===generation)$('match').disabled=false;}};
+// The search is for people the matching did not find, so it takes every spelling the matching takes: words in any
+// order, joined or split, without accents. People who fit exactly as typed come first.
+const SHOWN=20;
+function search(query){
+ const typed=exact(query),{tokens,compact}=keys(query),asTyped=e=>exact(`${e.name} ${e.email} ${e.company} ${e.department}`).includes(typed);
+ const alike=e=>compact!==''&&[e.keys,...e.aliasKeys].some(k=>k.compact.includes(compact)||tokens.every(t=>k.tokens.some(word=>word.startsWith(t))));
+ return [...entries.filter(asTyped),...entries.filter(e=>!asTyped(e)&&alike(e))];
+}
+const searchNote=(query)=>{const found=query?search(query).length:-1;return found===0?'Nobody found.':found>SHOWN?`${SHOWN} of ${found} people shown. Type more of the name.`:'';};
 function candidateOptions(r,query=''){
- const selected=chosen.get(r.id);const candidates=query?entries.filter(e=>exact(`${e.name} ${e.email} ${e.company} ${e.department}`).includes(exact(query))).slice(0,20):r.candidates.slice(0,5).map(c=>c.entry);if(selected!==undefined&&!candidates.some(e=>e.id===selected))candidates.push(entries[selected]);
+ const selected=chosen.get(r.id);const candidates=query?search(query).slice(0,SHOWN):r.candidates.slice(0,5).map(c=>c.entry);if(selected!==undefined&&!candidates.some(e=>e.id===selected))candidates.push(entries[selected]);
  return '<option value="">Choose a recipient</option>'+candidates.map(e=>`<option value="${e.id}" ${selected===e.id?'selected':''}>${escape(e.name)} — ${escape(e.email)}${e.valid?'':' (invalid)'}</option>`).join('');
 }
 function render(){const filter=$('filter').value,visible=results.filter(r=>filter==='All'||(decisions.get(r.id)?.status||r.status)===filter);const pages=Math.max(1,Math.ceil(visible.length/30));page=Math.min(page,pages-1);$('counts').textContent=`${results.length} ticket rows · ${[...decisions.values()].filter(d=>d.status==='Confirmed').length} confirmed · ${visible.length} shown by filter`;
- $('reviewRows').innerHTML=visible.slice(page*30,page*30+30).map(r=>{const decision=decisions.get(r.id);return `<tr data-id="${r.id}"><td><strong>${escape(r.ticket)}</strong><small>Source row ${r.sourceRow}</small><br>${escape(r.name||'(blank requester)')}<small>${escape([r.company,r.department,r.status,scope.meta[r.id]?.day&&'Resolved '+scope.meta[r.id].day,scope.meta[r.id]?.group].filter(Boolean).join(' · '))}</small>${r.duplicateTicket?'<strong class="error">Duplicate ticket ID: verify this source row</strong>':''}</td><td>${escape(decision?.status||r.status)}<small>${escape(r.reverseWarning||'')}</small>${r.candidates.slice(0,5).map(c=>`<p>${escape(c.entry.name)}<small>${escape(c.reason)}${c.contradictions.length?' · Different '+escape(c.contradictions.join(', ')):''} ${escape(c.entry.warnings.join('; '))}</small></p>`).join('')}${r.candidates.length>5?'<small>More candidates exist. Search the directory below.</small>':''}</td><td><label>Search all directory records<input data-search aria-label="Search directory for ${escape(r.ticket)}" placeholder="Name or email" value="${escape(searches.get(r.id)||'')}"></label><label>Recipient<select data-choice>${candidateOptions(r,searches.get(r.id)||'')}</select></label><small data-evidence></small></td><td><button data-action="confirm">Confirm selected person</button><button data-action="exclude">Exclude ticket</button><button data-action="none">No suitable match</button><button data-action="reset">Reset decision</button></td></tr>`;}).join('');
+ $('reviewRows').innerHTML=visible.slice(page*30,page*30+30).map(r=>{const decision=decisions.get(r.id);return `<tr data-id="${r.id}"><td><strong>${escape(r.ticket)}</strong><small>Source row ${r.sourceRow}</small><br>${escape(r.name||'(blank requester)')}<small>${escape([r.company,r.department,r.status,scope.meta[r.id]?.day&&'Resolved '+scope.meta[r.id].day,scope.meta[r.id]?.group].filter(Boolean).join(' · '))}</small>${r.duplicateTicket?'<strong class="error">Duplicate ticket ID: verify this source row</strong>':''}</td><td>${escape(decision?.status||r.status)}<small>${escape(r.reverseWarning||'')}</small>${r.candidates.slice(0,5).map(c=>`<p>${escape(c.entry.name)}<small>${escape(c.reason)}${c.contradictions.length?' · Different '+escape(c.contradictions.join(', ')):''} ${escape(c.entry.warnings.join('; '))}</small></p>`).join('')}${r.candidates.length>5?'<small>More candidates exist. Search the directory below.</small>':''}</td><td><label>Search all directory records<input data-search aria-label="Search directory for ${escape(r.ticket)}" placeholder="Name or email" value="${escape(searches.get(r.id)||'')}"></label><label>Recipient<select data-choice>${candidateOptions(r,searches.get(r.id)||'')}</select></label><small data-more role="status">${searchNote(searches.get(r.id)||'')}</small><small data-evidence></small></td><td><button data-action="confirm">Confirm selected person</button><button data-action="exclude">Exclude ticket</button><button data-action="none">No suitable match</button><button data-action="reset">Reset decision</button></td></tr>`;}).join('');
  for(const tr of $('reviewRows').rows)showEvidence(tr);
  $('page').textContent=`Page ${page+1} of ${pages}`;$('previous').disabled=page===0;$('next').disabled=page+1>=pages;
  const confirmed=results.filter(r=>decisions.get(r.id)?.status==='Confirmed');$('preview').hidden=!confirmed.length;$('confirmed').innerHTML=confirmed.map(r=>{const e=entries[decisions.get(r.id).entryId];return `<p>${escape(r.ticket)} — ${escape(r.name)} → ${escape(e.name)} &lt;${escape(e.email)}&gt;</p>`;}).join('');
@@ -195,11 +213,17 @@ function render(){const filter=$('filter').value,visible=results.filter(r=>filte
  const bulk=uniqueToConfirm();$('confirmUnique').disabled=!bulk.length;$('confirmUnique').textContent=`Confirm all unique proposals (${bulk.length})`;
 }
 function showEvidence(tr){const entry=entries[chosen.get(Number(tr.dataset.id))];tr.querySelector('[data-evidence]').textContent=entry?[entry.email,...entry.warnings].filter(Boolean).join(' · '):'No recipient selected.';}
-$('reviewRows').addEventListener('input',event=>{if(!event.target.matches('[data-search]'))return;const tr=event.target.closest('tr'),r=results.find(r=>r.id===Number(tr.dataset.id));searches.set(r.id,event.target.value);tr.querySelector('[data-choice]').innerHTML=candidateOptions(r,event.target.value);});
-$('reviewRows').addEventListener('change',event=>{if(!event.target.matches('[data-choice]'))return;const tr=event.target.closest('tr'),id=Number(tr.dataset.id);if(event.target.value==='')chosen.delete(id);else chosen.set(id,Number(event.target.value));decisions.delete(id);render();});
+$('reviewRows').addEventListener('input',event=>{if(!event.target.matches('[data-search]'))return;const tr=event.target.closest('tr'),r=results.find(r=>r.id===Number(tr.dataset.id));searches.set(r.id,event.target.value);tr.querySelector('[data-choice]').innerHTML=candidateOptions(r,event.target.value);tr.querySelector('[data-more]').textContent=searchNote(event.target.value);});
+$('reviewRows').addEventListener('change',event=>{if(!event.target.matches('[data-choice]'))return;const tr=event.target.closest('tr'),id=Number(tr.dataset.id);if(event.target.value==='')chosen.delete(id);else chosen.set(id,Number(event.target.value));decisions.delete(id);render();focusRow(id,0,'[data-choice]');});
+// render() builds the rows anew, so the keyboard would start again at the first ticket. It goes back to the same
+// control. If a filter took the ticket away, it goes to the choice box of the next one, where Enter decides nothing.
+function focusRow(id,at,control){
+ const rows=[...$('reviewRows').rows],same=rows.find(tr=>Number(tr.dataset.id)===id);
+ (same?.querySelector(control)||rows[Math.min(at,rows.length-1)]?.querySelector('[data-choice]'))?.focus({preventScroll:true});
+}
 // B21: under a filter a decided row leaves the list and the next one moves under the pointer, so the
 // second half of a double-click (detail 2) would decide a ticket nobody looked at. Keyboard clicks have detail 0.
-$('reviewRows').addEventListener('click',event=>{const action=event.target.dataset.action;if(!action||event.detail>1)return;const id=Number(event.target.closest('tr').dataset.id);if(action==='confirm'){const entry=entries[chosen.get(id)];if(!entry?.valid){message('Choose a directory record with a valid single email address.',true);return;}decisions.set(id,{status:'Confirmed',entryId:entry.id});}else if(action==='reset'){decisions.delete(id);chosen.delete(id);}else decisions.set(id,{status:action==='exclude'?'Excluded':'No suitable match'});message('Decision updated for this ticket row only.');render();});
+$('reviewRows').addEventListener('click',event=>{const action=event.target.dataset.action;if(!action||event.detail>1)return;const id=Number(event.target.closest('tr').dataset.id),at=event.target.closest('tr').sectionRowIndex;if(action==='confirm'){const entry=entries[chosen.get(id)];if(!entry?.valid){message('Choose a directory record with a valid single email address.',true);return;}decisions.set(id,{status:'Confirmed',entryId:entry.id});}else if(action==='reset'){decisions.delete(id);chosen.delete(id);}else decisions.set(id,{status:action==='exclude'?'Excluded':'No suitable match'});message('Decision updated for this ticket row only.');render();focusRow(id,at,`[data-action="${action}"]`);});
 // Unique proposals not yet decided, with a valid pre-selected (or chosen) person; duplicate ticket IDs need a look first.
 // Owner, 2026-12-15 ("select for me by default"): the top candidate is selected whenever it
 // is the one clear choice: the only candidate, or the only strong one (tiers 1-5). Ambiguous
@@ -219,19 +243,21 @@ $('confirmUnique').onclick=()=>{
  message(`${rows.length} unique proposal${rows.length===1?'':'s'} confirmed. Check the list in step 5.`);render();
 };
 $('filter').onchange=()=>{page=0;render();};$('previous').onclick=()=>{page--;render();};$('next').onclick=()=>{page++;render();};
-$('clear').onclick=()=>{for(const kind of ['ticket','directory']){versions[kind]++;$(kind+'File').value='';$(kind+'Encoding').value='auto';$(kind+'Sheet').replaceChildren();$(kind+'Sheet').disabled=true;$(kind+'Header').value='1';$(kind+'Map').replaceChildren();$(kind+'Info').textContent='No file loaded.';}sources={};rawSources={};invalidate();syncSettings('ticket');syncSettings('directory');refreshScope(false);message('All uploaded data and decisions cleared.');};
+$('clear').onclick=()=>{if(decisions.size&&!confirm(`Clear both files and your ${decisions.size} decision${decisions.size===1?'':'s'}?\n\nThis cannot be undone.`))return;for(const kind of ['ticket','directory']){versions[kind]++;$(kind+'File').value='';$(kind+'Encoding').value='auto';$(kind+'Sheet').replaceChildren();$(kind+'Sheet').disabled=true;$(kind+'Header').value='1';$(kind+'Map').replaceChildren();$(kind+'Info').textContent='No file loaded.';}sources={};rawSources={};invalidate();syncSettings('ticket');syncSettings('directory');refreshScope(false);message('All uploaded data and decisions cleared.');};
 
 // ---- Survey scope: status Resolved, Resolved date on the chosen day, ticked Assigned Groups ----
 function activeGroups(){
  // Older settings can include other teams or All. Never inherit those recipients.
  return (settings.groups||[]).filter(isEucGroup);
 }
-function resolvedValues(){const source=sources.ticket,table=source?.table;if(!table)return [];const column=mapping('ticket').resolved,raw=source.raw?.[$('ticketSheet').value],index=table.headers.indexOf(column);
- return table.rows.map((row,i)=>{const value=raw&&index>=0?raw[table.rowNumbers[i]-1]?.[index]:undefined;return typeof value==='number'?value:row[column];});}
+/** A column as it was read: numbers for real Excel dates, whose text only shows how the cell is formatted. */
+function valuesOf(column){const source=sources.ticket,table=source.table,sheet=$('ticketSheet').value,raw=source.raw?.[sheet],index=source.sheets[sheet][Number($('ticketHeader').value)-1].findIndex(h=>String(h??'').trim()===column);
+ return table.rows.map((row,i)=>{const value=raw?raw[table.rowNumbers[i]-1]?.[index]:undefined;return typeof value==='number'?value:row[column];});}
 function refreshScope(resetDay){
  const table=sources.ticket?.table;
  if(!table||!$('ticket-status')){scope.prep=null;scope.day='';$('scope').hidden=true;return;}
- scope.prep=prepareScope(table.rows,mapping('ticket'),resolvedValues(),settings.dateOrder);
+ const map=mapping('ticket'),otherDates=table.headers.filter(h=>h!==map.resolved&&/\bdate\b/i.test(h));
+ scope.prep=prepareScope(table.rows,map,map.resolved?valuesOf(map.resolved):[],settings.dateOrder,otherDates.flatMap(valuesOf));
  if(resetDay||!scope.day)scope.day=scope.prep.latest||'';
  $('scope').hidden=false;$('scopeDay').value=scope.day;$('dateOrder').value=settings.dateOrder;
  $('dateOrderRow').hidden=!(scope.prep.ready&&['ambiguous','conflict'].includes(scope.prep.detected)); // dates that prove their order leave nothing to choose (B26)
@@ -264,40 +290,36 @@ $('scopeGroups').addEventListener('change',event=>{
 // ---- Survey draft: one unsent draft, confirmed recipients in BCC; nothing is sent ----
 const draftFields={draftTo:'to',draftSubject:'subject',draftLink:'link',draftMessage:'message'};
 function fillDraft(){for(const [id,key] of Object.entries(draftFields))$(id).value=settings.draft[key];}
+for(const [id,key] of Object.entries(draftFields))$(id).maxLength=LIMITS[key]; // draftProblem says when a text reaches it
 for(const [id,key] of Object.entries(draftFields))$(id).addEventListener('input',()=>{settings.draft[key]=$(id).value;remember();$('draftStatus').textContent='';renderDraftText();});
 // The draft text can be edited at any time from the corner button (owner request, 2026-12-14), before or after loading files.
 // A placeholder recipient lets draftProblem check only the text, link and To line here.
 const textProblem=()=>draftProblem({...settings.draft,recipients:['check@example.com'],customers:directoryEmails()});
 // CX-13 (round 3): every address in the loaded customer contact list counts as a customer,
 // whatever the day, groups or matches, so a remembered To address cannot reach the next
-// survey once the scope changes. Addresses not in the list (a team mailbox) stay allowed.
-let contactCache={table:null,column:'',list:[]};
+// survey once the scope changes. That holds for every column and sheet of the file (a second address, another
+// department). Addresses not in the file (a team mailbox) stay allowed. Kept per file: gone with the file.
+const contactAddresses=new WeakMap();
 function directoryEmails(){
- const table=sources.directory?.table,column=table?$('directory-email')?.value||'':'';
- if(!table||!column)return [];
- if(contactCache.table!==table||contactCache.column!==column){
-  const out=new Set();
-  for(const row of table.rows)for(const address of addressesIn(row[column]))out.add(address);
-  for(const e of entries)if(e.email)out.add(e.email.toLowerCase());
-  contactCache={table,column,list:[...out]};
- }
- return contactCache.list;
+ const source=sources.directory;if(!source)return [];
+ if(!contactAddresses.has(source))contactAddresses.set(source,[...new Set(Object.values(source.sheets).flat(2).filter(value=>/[@＠]/.test(value)).flatMap(addressesIn))]);
+ return contactAddresses.get(source);
 }
 function dialogNotice(text,error=true){$('draftDialogStatus').textContent=text;$('draftDialogStatus').className=error?'error':'hint';}
 function renderDraftText(){
  const problem=textProblem(),badge=$('draftBadge');
  badge.textContent=problem?(problem.includes('survey link')?'Link needed':'Check'):'Ready';badge.className='badge '+(problem?'missing':'ready');
  $('editDraft').title=problem||'Draft text is ready.';
- if($('draftDialog').open)dialogNotice(problem);
+ if($('draftDialog').open)dialogNotice(problem||unsaved);
  const row=(label,value,empty,needed)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value.trim()||empty;if(!value.trim())dd.className=needed?'missing':'muted';return [dt,dd];};
- $('draftSummary').replaceChildren(...row('To',settings.draft.to,'(empty, optional)'),...row('Subject',settings.draft.subject,'Not set',true),...row('Survey link',settings.draft.link,'Not set',settings.draft.message.includes('{link}')));
+ $('draftSummary').replaceChildren(...row('To',settings.draft.to,'(empty, optional)'),...row('Subject',settings.draft.subject,'Not set',true),...row('Survey link',settings.draft.link,'Not set',usesLink(settings.draft.message)));
 }
-const fieldFor=(problem)=>/To line/.test(problem)?'draftTo':/subject/.test(problem)?'draftSubject':/^Add a message/.test(problem)?'draftMessage':'draftLink';
+const fieldFor=(problem)=>/To line/.test(problem)?'draftTo':/subject/.test(problem)?'draftSubject':/^(Add a|The) message/.test(problem)?'draftMessage':'draftLink';
 let draftOpener=null;
 function openDraft(focusId){
  const dialog=$('draftDialog');draftOpener=document.activeElement;
  if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}
- dialogNotice(textProblem());$(focusId||'draftSubject').focus();
+ dialogNotice(textProblem()||unsaved);$(focusId||'draftSubject').focus();
 }
 function closeDraft(){const dialog=$('draftDialog');if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');dialog.dispatchEvent(new Event('close'));}}
 $('draftDialog').addEventListener('close',()=>{if(draftOpener?.isConnected)draftOpener.focus();draftOpener=null;});
@@ -320,7 +342,6 @@ function downloadDraft(){
 }
 $('downloadEml').onclick=()=>downloadDraft();
 // Gmail (owner, 2026-12-15): open a new, unsent Gmail message in this browser; the user presses Send.
-const bccText=(list)=>list.join(', ');
 function copyText(text){try{return navigator.clipboard?.writeText(text)??Promise.reject(Error('no clipboard'));}catch(error){return Promise.reject(error);}}
 // Gmail (owner, 2026-12-15) and Outlook desktop via mailto (owner, 2026-12-15: the .ps1
 // did not work; it was removed on 2026-12-17): both open a new, unsent message; the user
@@ -329,6 +350,8 @@ const COMPOSE={
  gmail:{build:gmailComposeUrl,app:'Gmail',where:'a new tab',passed:'The recipients, subject and message are passed to Gmail in the link.'},
  outlook:{build:mailtoComposeUrl,app:'your email app',where:'your email app (Classic Outlook if it is your default)',passed:'Your email app (Classic Outlook if it is your default) opens a new message.'},
 };
+// A key that is held down repeats. It must not answer a question that has just opened under it.
+addEventListener('keydown',event=>{if(event.repeat&&(event.key==='Enter'||event.key===' ')&&event.target.closest?.('button'))event.preventDefault();},true);
 // The summary is an in-page dialog, not confirm(): the click on its Open button is a fresh
 // user action, so the browser always lets it open the Gmail tab or the mail app. After a
 // native confirm() read for more than a few seconds, browsers may block both.
@@ -345,7 +368,7 @@ function openCompose(kind){
  $('sendConfirm').textContent=kind==='gmail'?'Open in Gmail':'Open in Outlook';
  pendingCompose={kind,g,generation};
  const dialog=$('sendDialog');if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
- $('sendConfirm').focus();
+ $('sendCancel').focus(); // a second, hasty Enter then opens nothing
 }
 function closeSend(){const dialog=$('sendDialog');pendingCompose=null;if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
 // CX-14: close an open confirmation and void any pending one (safe before the page has finished starting).
@@ -356,7 +379,7 @@ function launchCompose(){
  // CX-2: files, mappings or decisions changed while the dialog was open: start again from the review.
  if(openedFor!==generation){draftNotice('The tickets or recipients changed while this was open. Check the confirmed recipients, then open the draft again.',true);return;}
  // Copy before opening: the clipboard needs this page to have focus.
- const copying=g.bccInUrl?null:copyText(bccText(g.recipients));
+ const copying=g.bccInUrl?null:copyText(bccText(g.recipients,kind));
  if(kind==='gmail'){const tab=window.open(g.url,'_blank');if(!tab){draftNotice('The browser blocked the Gmail tab. Allow pop-ups for this site and try again.',true);return;}try{tab.opener=null;}catch{}}
  else{const a=document.createElement('a');a.href=g.url;a.rel='noopener';document.body.append(a);a.click();a.remove();}
  const opened=kind==='gmail'?'Gmail opened in a new tab':'A new Outlook message should now be open';
@@ -365,14 +388,15 @@ function launchCompose(){
  copying.then(()=>draftNotice(`${opened}. The ${g.recipients.length} BCC addresses are copied: click Bcc, paste them, check, then press Send.${fallback}`),
   ()=>draftNotice(`${opened}, but the BCC addresses could not be copied. Come back here, press Copy BCC addresses, then paste them into Bcc.${fallback}`,true));
 }
-$('sendConfirm').onclick=launchCompose;$('sendCancel').onclick=closeSend;$('sendClose').onclick=closeSend;
+$('sendConfirm').onclick=event=>{if(event.detail<2)launchCompose();}; // not the second half of a double-click on the button behind it
+$('sendCancel').onclick=closeSend;$('sendClose').onclick=closeSend;
 $('sendDialog').addEventListener('close',()=>{pendingCompose=null;});
 $('openGmail').onclick=()=>openCompose('gmail');
 $('openOutlook').onclick=()=>openCompose('outlook');
 $('copyBcc').onclick=()=>{
  if(waitForFile())return;
- const d=draftData();if(!d.recipients.length){draftNotice('Confirm at least one recipient first.',true);return;}
- copyText(bccText(d.recipients)).then(()=>draftNotice(`${d.recipients.length} BCC address${d.recipients.length===1?'':'es'} copied. Paste them into the Bcc line only, never To or Cc.`),()=>draftNotice('Could not copy. Your browser blocked the clipboard.',true));
+ const d=draftData(),n=d.recipients.length;if(!n||n>MAX_RECIPIENTS){draftNotice(draftProblem(d),true);return;}
+ copyText(bccText(d.recipients)).then(()=>draftNotice(`${n} BCC address${n===1?'':'es'} copied. Paste them into the Bcc line only, never To or Cc.${undecidedText()?` ${undecidedText()}.`:''}`),()=>draftNotice('Could not copy. Your browser blocked the clipboard.',true));
 };
 $('forgetSettings').onclick=()=>{const before=JSON.stringify([settings.groups,settings.dateOrder]);forgetSettings(store);settings=loadSettings(null);savedCopy=structuredClone(settings);fillDraft();renderDraftText();if(JSON.stringify([settings.groups,settings.dateOrder])!==before){invalidate();refreshScope(true);}draftNotice('Saved survey settings forgotten; defaults restored.');if($('draftDialog').open)dialogNotice('Saved survey settings forgotten; defaults restored.',false);};
 fillDraft();renderDraftText();

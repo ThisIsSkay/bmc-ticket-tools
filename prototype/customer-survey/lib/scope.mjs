@@ -7,6 +7,7 @@
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 const SLASH = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/;
+const ZONE = /\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)$/i;
 
 export const isResolved = (status) => String(status ?? '').trim().toLowerCase() === 'resolved';
 // Match complete team names only. A substring like NON_EUC must never qualify.
@@ -24,7 +25,8 @@ function day(y, m, d) {
  * 'YYYY-MM-DD' or null. Numbers are Excel serial dates (XLSX cells). Text may be
  * ISO, a slash/dot/dash date, or use a month name. order ('dmy' | 'mdy' | null)
  * settles slash dates whose day and month could be swapped; without it they are
- * unreadable rather than guessed.
+ * unreadable rather than guessed. A time with a time zone (...Z, +08:00) counts on
+ * the day it was on this computer's clock, as in the other two tools.
  */
 export function parseDay(value, order = null) {
   if (typeof value === 'number') {
@@ -35,7 +37,10 @@ export function parseDay(value, order = null) {
   const text = String(value ?? '').trim();
   if (!text) return null;
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(text);
-  if (m) return day(+m[1], +m[2], +m[3]);
+  if (m) {
+    const written = day(+m[1], +m[2], +m[3]);
+    return written && ZONE.test(text) ? parseDay(new Date(text.replace(' ', 'T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))) : written;
+  }
   m = SLASH.exec(text);
   if (m) {
     const a = +m[1], b = +m[2], y = +m[3];
@@ -69,14 +74,16 @@ export function detectDateOrder(values) {
  * Prepare the Resolved tickets of an imported table.
  * rows: table rows (objects); map: {status, resolved, group} column names;
  * resolvedValues[i]: the Resolved date of row i as read (number for XLSX dates);
- * dateOrder: 'auto' | 'dmy' | 'mdy'.
+ * dateOrder: 'auto' | 'dmy' | 'mdy'; otherDates: the other dates of the file as read,
+ * which prove the order when the Resolved dates do not (28/09/2026 is day first).
  */
-export function prepareScope(rows, map, resolvedValues = [], dateOrder = 'auto') {
+export function prepareScope(rows, map, resolvedValues = [], dateOrder = 'auto', otherDates = []) {
   if (!map.status || !map.resolved) return {ready: false, reason: 'Map Ticket status and Resolved date to choose survey tickets.'};
   const resolved = [];
   rows.forEach((row, index) => { if (isResolved(row[map.status])) resolved.push(index); });
   const valueOf = (index) => resolvedValues[index] ?? row(rows, index, map.resolved);
-  const detected = detectDateOrder(resolved.map(valueOf));
+  const own = detectDateOrder(resolved.map(valueOf)), file = own === 'ambiguous' ? detectDateOrder(otherDates) : own;
+  const detected = file === 'dmy' || file === 'mdy' ? file : own;
   // B26: dates that prove their own order win; a remembered choice only settles a file that proves nothing.
   const order = detected === 'dmy' || detected === 'mdy' ? detected : dateOrder === 'dmy' || dateOrder === 'mdy' ? dateOrder : null;
   const needsOrder = dateOrder === 'auto' && (detected === 'ambiguous' || detected === 'conflict');
