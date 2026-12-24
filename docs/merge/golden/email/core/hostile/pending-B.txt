@@ -21,7 +21,7 @@ EXAMPLE_EUC | 0 | 3 | 1 | 4
 EXAMPLE_SYSTEM | 1 | 1 | 0 | 2
 Unassigned | 0 | 1 | 0 | 1
 Type by priority
- | Critical | High | Medium | Low | (blank) | Total
+ | Critical | High | Medium | Low | — | Total
 Forward Schedule | 0 | 0 | 0 | 1 | 0 | 1
 Incident | 1 | 2 | 1 | 0 | 2 | 6
 Service Request | 0 | 0 | 1 | 0 | 0 | 1

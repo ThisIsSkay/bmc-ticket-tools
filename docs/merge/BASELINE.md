@@ -205,13 +205,17 @@ are byte-identical. Details: HANDOFF.md, "Surname not known".
   - Verified: the previous code's complete output for 507 combinations, with only these changes
     applied, equals the new output: 2,266 parts the same, 256 workbooks with only dates moved,
     13 questions, nothing else. In the storage record nothing else differs either.
-- **Batches 7 and 8, corrections after the independent review (2026-12-24, not published):** five
-  records changed, 21 fields in all; every other output is the same, also all images.
+- **Batches 7 and 8, corrections after the independent review (2026-12-24, not published):** every
+  other output is the same, also all images.
+  - `email/core/hostile/{pending,monthly}-*` (26 files) and the hashes of the 144 combinations with these
+    tickets: a ticket without a priority stands under "—" instead of "(blank)" in "Ticket type by
+    priority" (AGENTS.md: missing values render as —). Shown by applying only that replacement to the
+    published code's 2,535 outputs, with the parts of the .eml files decoded: 1,971 are identical, 560
+    then match exactly, and the remaining four are the next point.
   - `email/matrix.json`: the preview of the four combinations `contract-none-selected/hostile/daily`
     (themes A to D; never exported, because no contract is chosen). Later activity now counts for the
     whole file, so "Outstanding" is "Outstanding at export" and the footer says when those tickets are
-    counted. The complete text of all 2,535 outputs of the published code was compared: 2,531 are
-    identical, and these four differ in those two texts only.
+    counted. Compared as complete text; nothing else differs.
   - `storage/whatsapp.json`: feedback numbers saved without a date are not today's, so `loadFeedback`
     gives 0 instead of 2 and 1 in three cases.
   - `whatsapp/data/{hostile,hostile-csv}/inputs.json`: `mappingWithSavedMapping.summary` is
