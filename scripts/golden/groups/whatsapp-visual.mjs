@@ -26,10 +26,11 @@ function loadPlaywright() {
   throw new Error('Playwright is not installed. Install it or put it on NODE_PATH to run the visual goldens.');
 }
 
-const STORAGE = (teams, mapping) => ({
+// Feedback numbers belong to a day (B14), so they are saved with the day of the case.
+const STORAGE = (teams, mapping, day) => ({
   'bmc-report:config:v2': JSON.stringify({ teams, statuses: null, categories: null }),
   'bmc-report:column-mapping:v2': JSON.stringify(mapping),
-  'bmc-report:feedback:v1': JSON.stringify({ EUC: 2, System: 0, Network: 1 }),
+  'bmc-report:feedback:v1': JSON.stringify({ EUC: 2, System: 0, Network: 1, date: day }),
 });
 
 const CASES = [
@@ -79,7 +80,7 @@ export async function generate({ fixtures }) {
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.clock.setFixedTime(new Date(c.now));
-      const storage = { ...STORAGE(fixture.teams, fixture.mapping), 'bmc-report:theme:v1': c.theme };
+      const storage = { ...STORAGE(fixture.teams, fixture.mapping, c.now.slice(0, 10)), 'bmc-report:theme:v1': c.theme };
       await page.addInitScript((entries) => { if (!sessionStorage.getItem('golden-seeded')) { localStorage.clear(); for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v); sessionStorage.setItem('golden-seeded', '1'); } }, storage);
       await page.goto(origin + BASE + 'legacy/whatsapp/'); // the original WhatsApp page
       await page.locator('input[type="file"]').setInputFiles({ name: fixture.fileName, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: fixture.bytes });

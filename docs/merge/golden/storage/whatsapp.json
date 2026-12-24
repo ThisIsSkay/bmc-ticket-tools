@@ -108,8 +108,8 @@
     "loadFeedback": {
       "ok": true,
       "value": {
-        "EUC": 2,
-        "Network": 1,
+        "EUC": 0,
+        "Network": 0,
         "System": 0
       }
     },
@@ -877,8 +877,8 @@
     "loadFeedback": {
       "ok": true,
       "value": {
-        "EUC": 2,
-        "Network": 1,
+        "EUC": 0,
+        "Network": 0,
         "System": 0
       }
     },
@@ -1131,8 +1131,8 @@
     "loadFeedback": {
       "ok": true,
       "value": {
-        "EUC": 2,
-        "Network": 1,
+        "EUC": 0,
+        "Network": 0,
         "System": 0
       }
     },

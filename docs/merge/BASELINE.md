@@ -205,6 +205,21 @@ are byte-identical. Details: HANDOFF.md, "Surname not known".
   - Verified: the previous code's complete output for 507 combinations, with only these changes
     applied, equals the new output: 2,266 parts the same, 256 workbooks with only dates moved,
     13 questions, nothing else. In the storage record nothing else differs either.
+- **Batches 7 and 8, corrections after the independent review (2026-12-24, not published):** five
+  records changed, 21 fields in all; every other output is the same, also all images.
+  - `email/matrix.json`: the preview of the four combinations `contract-none-selected/hostile/daily`
+    (themes A to D; never exported, because no contract is chosen). Later activity now counts for the
+    whole file, so "Outstanding" is "Outstanding at export" and the footer says when those tickets are
+    counted. The complete text of all 2,535 outputs of the published code was compared: 2,531 are
+    identical, and these four differ in those two texts only.
+  - `storage/whatsapp.json`: feedback numbers saved without a date are not today's, so `loadFeedback`
+    gives 0 instead of 2 and 1 in three cases.
+  - `whatsapp/data/{hostile,hostile-csv}/inputs.json`: `mappingWithSavedMapping.summary` is
+    `Description` instead of `Customer Company`. A column chosen by hand no longer replaces a known
+    heading in another kind of file.
+  - `whatsapp/data/sample/explicit.json`: five created times end at the full minute instead of
+    `59.999` seconds, because day numbers are rounded to the second. No day changed.
+  - The image cases now save their feedback numbers with a date; the images are the same.
 
 - **Survey:**
   - CSV import: UTF-8 with quotes and multi-line values, UTF-8 BOM with
@@ -280,8 +295,8 @@ are byte-identical. Details: HANDOFF.md, "Surname not known".
       `parseWorkbookFile(new File(...))`;
     - the adversarial rows are also read as a `.csv`;
     - column detection is recorded with and without a saved mapping (one
-      saved entry still matches a header and wins; one names a removed
-      header and falls back to detection);
+      saved entry matches a header, but the known heading wins since
+      2026-12-24; one names a removed header and falls back to detection);
     - `parser-cases.json` records the parser's outcome for a wrong
       extension, an empty file, a corrupt file and an upper-case `.XLSX`;
     - the fixture's worksheet names are neutral (`1-Export` … `4-All
