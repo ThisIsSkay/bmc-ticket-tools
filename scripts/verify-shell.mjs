@@ -1,0 +1,114 @@
+// Browser check (independent review of 2026-12-24, batch 9): the bar and the frame around the three tools.
+// A section that does not arrive says so in time and can be tried again without losing work in the others, and
+// the reason for a "!" can be read on every screen.
+//   npm run build:gh-pages && npm run stage:pages
+//   NODE_PATH=<dir containing playwright> node scripts/verify-shell.mjs
+// Fictional data only.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { inParallel, openSite } from './lib/site.mjs';
+
+const XLSX = createRequire(import.meta.url)('xlsx');
+const NOW = '2026-12-22T10:00:00+08:00';
+const HEAD = ['Ticket ID', 'Submit Date', 'Resolved Date', 'Status', 'Assigned Engineer', 'Description', 'Assigned Group', 'Customer Name'];
+const tickets = (count) => Array.from({ length: count }, (_, i) => [`INC9000000${String(i + 1).padStart(2, '0')}`, '2026-12-22', '', 'Assigned', 'Alex Example', 'Fictional ticket', 'NCC_EUC', 'Jamie Example']);
+const xlsx = (sheets) => {
+  const book = XLSX.utils.book_new();
+  for (const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([HEAD, ...rows]), name);
+  return Buffer.from(XLSX.write(book, { type: 'array', bookType: 'xlsx' }));
+};
+const STORAGE = {
+  'bmc-report:config:v2': { teams: { EUC: ['Alex Example'], System: [], Network: [] }, statuses: null, categories: null },
+  'bmc-report:column-mapping:v2': { ticketId: 'Ticket ID', assignedTo: 'Assigned Engineer', status: 'Status', ticketType: '', summary: 'Description', createdDate: 'Submit Date', closedDate: 'Resolved Date', supportGroup: 'Assigned Group', contract: '' },
+};
+const site = await openSite();
+let checks = 0;
+const same = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks += 1; };
+const match = (text, pattern, message) => { assert.match(text, pattern, message); checks += 1; };
+
+const share = (page, name, buffer) => page.locator('.shared-file input[type="file"]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+const settled = (page, marks) => page.waitForFunction((want) => [...document.querySelectorAll('.tool-tab-badge')].map((b) => b.textContent).join('') === want, marks);
+const tab = (page, label) => page.locator('.tool-tab', { hasText: label }).click();
+const pane = (page, label) => page.locator(`.tool-pane[aria-label="${label}"]`);
+const reason = (page) => page.locator('.shared-file-status').innerText();
+
+const jobs = [];
+/** clock: the page's clock stands still at NOW and is moved by the test. */
+const job = (name, { clock = false, ...options }, action) => jobs.push([name, async () => {
+  const profile = await site.profile({ storage: STORAGE, viewport: { width: 1500, height: 1000 }, ...options });
+  if (clock) await profile.context.clock.install({ time: new Date(NOW) });
+  await action({ profile, open: (section) => profile.open(section, 'app', clock ? {} : { now: NOW }) });
+  await profile.close();
+}]);
+
+job('WhatsApp never arrives', { clock: true }, async ({ profile, open }) => {
+  let release;
+  const held = new Promise((go) => { release = go; });
+  await profile.context.route('**/assets/App-*.js', async (route) => { await held; await route.continue(); });
+  const { page } = await open('whatsapp');
+  match(await pane(page, 'WhatsApp Report').innerText(), /Loading WhatsApp Report/, 'at first it is loading');
+  await page.clock.fastForward(21_000);
+  match(await pane(page, 'WhatsApp Report').innerText(), /WhatsApp Report is taking too long to load/, 'after 20 seconds the section says so');
+  same(await pane(page, 'WhatsApp Report').getByRole('button').allInnerTexts(), ['Try again', 'Reload page'], 'and what can be done');
+  release();
+  await pane(page, 'WhatsApp Report').getByRole('button', { name: 'Try again' }).click();
+  await page.locator('.app-sidebar').waitFor();
+  same(await page.locator('.tool-error').count(), 0, 'then the report is there');
+});
+
+job('WhatsApp fails and is tried again', {}, async ({ profile, open }) => {
+  let broken = true;
+  await profile.context.route('**/assets/App-*.js', (route) => (broken ? route.abort() : route.continue()));
+  const { page, L } = await open('survey');
+  await L('#ticketSample').click(); await L('#directorySample').click();
+  await L('[data-group="NCC_EUC"]').check(); await L('#match').click();
+  await L('#reviewRows [data-action="confirm"]').first().click();
+  const confirmed = await L('#confirmed').innerText();
+  await tab(page, 'WhatsApp Report');
+  await page.locator('.tool-error').waitFor();
+  match(await page.locator('.tool-error').innerText(), /Reloading the page .* the files and decisions in every section are then gone/, 'the text says what a reload costs');
+  broken = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.locator('.app-sidebar').waitFor();
+  await tab(page, 'Customer Survey');
+  same(await L('#confirmed').innerText(), confirmed, 'WhatsApp works again and the Survey kept its decision');
+});
+
+job('the time limit counts from the first visit', { clock: true }, async ({ profile, open }) => {
+  await profile.context.route('**/daily-email/lib/mail.mjs', () => {}); // never answered
+  const page = await profile.context.newPage();
+  await page.goto(site.origin + site.base + '#/email');
+  await page.locator('iframe[title="Email Reports"]').waitFor({ state: 'attached' });
+  await page.clock.fastForward(15_000);
+  await tab(page, 'Customer Survey');
+  await page.clock.fastForward(6_000);
+  await tab(page, 'Email Reports');
+  match(await pane(page, 'Email Reports').innerText(), /Email Reports is taking too long to load/, 'opening another tab does not start the 20 seconds again');
+  void open;
+});
+
+for (const width of [390, 834, 1101, 1366, 1920]) job(`the reason for a "!" can be read at ${width} px`, { viewport: { width, height: 900 } }, async ({ open }) => {
+  const { page } = await open('whatsapp');
+  await share(page, 'AsiaPac All Tickets Report - Dynamic Preview.xlsx', xlsx({ Small: tickets(1), Tickets: tickets(20) }));
+  await settled(page, '✓✓✓');
+  match(await reason(page), /^Loaded in all three tabs · 22 Dec, 10:00/, 'a good file, with the day it was loaded');
+  const survey = page.frameLocator('iframe[title="Customer Survey"]');
+  await tab(page, width > 760 ? 'Customer Survey' : 'Survey');
+  await survey.locator('#ticketSettings').evaluate((d) => { d.open = true; });
+  await survey.locator('#ticketSheet').selectOption('Small');
+  await settled(page, '✓✓!');
+  match(await reason(page), /^Check Survey: 1 row read, 20 in another tab\. Check the worksheet\.$/, 'the reason');
+  const fits = await page.evaluate(() => { const whole = (e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight; const bar = document.querySelector('.tool-bar'), box = document.querySelector('.shared-file-button').getBoundingClientRect(), edge = bar.getBoundingClientRect(); return { reason: whole(document.querySelector('.shared-file-status')), insideBar: box.top >= edge.top && box.bottom <= edge.bottom, sideways: document.documentElement.scrollWidth > innerWidth }; });
+  same(fits, { reason: true, insideBar: true, sideways: false }, 'nothing of it is cut off');
+});
+
+job('two uploads in the same moment', {}, async ({ open }) => {
+  const { page } = await open('email'); // the clock stands still
+  await share(page, 'first.xlsx', xlsx({ Tickets: tickets(3) })); await settled(page, '✓✓✓');
+  await share(page, 'second.xlsx', xlsx({ Tickets: tickets(4) }));
+  await page.waitForFunction(() => [...document.querySelectorAll('.tool-tab-badge')].every((b) => /^second\.xlsx · 4 rows/.test(b.title)));
+  same(await page.locator('.shared-file-name').innerText(), 'second.xlsx', 'the newer one is in every tab');
+});
+
+try { await inParallel(jobs, 4); } finally { await site.close(); }
+console.log(`PASS: ${checks} checks of the bar and the frame around the tools`);
