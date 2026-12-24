@@ -14,8 +14,8 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | All | Ticket data stays in the browser. Real exports never enter the repository | 2026-09 | check:privacy, verify-unified |
 | All | Publish only after the owner approves that change | 2026-12-23 | deploy.yml (only `main`), otherwise judgement |
 | All | One upload feeds the three tabs; the contact list is uploaded each time | 2026-12-15 | verify-unified |
-| All | A ticket listed twice counts once: latest Last Modified Date, then the later row | 2026-12-23 * | reading-rules, report tests |
-| All | A date typed as text is day first unless the file proves otherwise; the Survey asks | 2026-12-23 * | verify-file-reading |
+| All | A ticket listed twice counts once: latest Last Modified Date, then the later row | 2026-12-23 * | readers-agree, reading-rules |
+| All | A date typed as text is day first unless the file proves otherwise; the Survey asks | 2026-12-23 * | readers-agree, verify-file-reading |
 | WhatsApp | A team is the engineers selected for it, never the group name | 2026-09 | aggregation, business-rules |
 | WhatsApp | New leaves out cancelled tickets; Closed needs a Resolved Date of today | 2026-10-08 | business-rules |
 | WhatsApp | The breakdown lines always add up to Pending; an unknown status is Pending | 2026-09-10 | business-rules |
@@ -27,6 +27,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | Email, Survey | No Classic Outlook .ps1: company PCs block downloaded scripts | 2026-12-17 | verify-export-scope, verify-survey |
 | Survey | Status exactly Resolved, Resolved date on one day, only ticked EUC groups | 2026-11-26, 2026-12-14 | scope checks |
 | Survey | Names only. A reordered name matches by itself only when the surname moved as a whole; if the surname is not known, three or more words need a check | 2026-12-23 | survey checks, verify-delivery |
+| Survey | A name without its middle part (First Last for First Middle Last) needs a check | 2026-12-24 * | recipients checks |
 | Survey | One unsent draft, customers in BCC only, at most 500. The tool never sends | 2026-11-26 | draft checks, verify-delivery |
 
 \* Recommended by Claude and built in; the owner has not confirmed it yet.
@@ -35,14 +36,16 @@ A decision changes only when the owner says so. "Checked by" names the test that
 
 | Mistake | Where it happened | What stops it |
 |---|---|---|
-| The same rule is written three times and drifts apart | Reading files, dates, duplicates (B06, B15, B17 to B19, B25, B26, B31) | verify-file-reading gives the same files to all three tabs |
+| The same rule is written three times and drifts apart | Reading files, dates, duplicates (B06, B15, B17 to B19, B25, B26, B31, and 11 more on 2026-12-24) | scripts/test/readers-agree.test.mjs gives 70 odd and 300 random files to the three readers of the pages |
 | Something from the previous file, day or window stays | B08, B10, B14, B24, B35 | verify-whatsapp-setup, verify-email-scope, verify-interface |
+| A correction brings a worse fault | B24 (two windows) let one window's customer into the other window's report; it was live for a day | Review by somebody else before publishing; verify-email-windows |
 | Success is shown without looking at the result | B01 (Outlook opened, nothing copied), B12 (Closed 0, "clear"), B28 ("…" for ever) | Browser checks read the clipboard, the downloads and the tab badges |
-| A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested | Failing test first |
+| A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested. Of 212 rules broken on purpose, 103 were noticed (2026-12-24) | Failing test first; `npm run prove` |
+| A test compares wording instead of behaviour | The deploy workflow and a settings window: a harmless change failed, a harmful one could pass | Tests run the rule. Text is compared only where the text is the rule |
 | Information is lost before the rule that needs it | Three rounds on names (B02): the import joined the name columns | verify-delivery follows contact lists from file to Bcc |
 | Checks that someone must remember to run | Browser checks before 2026-12-23; privacy scans | GitHub and the pre-push hook run them |
 | A default is widened without the owner | "new hire" as an Onboarding word | category-keywords test: new defaults may only take matches away |
-| A result depends on this machine | Fonts, browser version, speed | recorded-browser.mjs, `verify:slow`, GitHub's run on another machine |
+| A result depends on this machine | Fonts, browser version, speed, a short time limit in the unit tests | recorded-browser.mjs, `verify:slow`, GitHub's run on another machine |
 
 ## Methods that found real defects
 
@@ -55,3 +58,24 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **Deliberate errors** in a throwaway copy: a check that stays green is not a check.
 - **A slow computer:** `npm run verify:slow`.
 - **Reviewers who did not write the code**, with the requirement but without the explanation.
+
+## Known limits
+
+- **Not tested here:** real Outlook, Edge on Windows, Firefox, Safari, Gmail and WhatsApp themselves, real
+  phones, screen readers. The checks read the links, the clipboard and the .eml byte by byte in Chromium.
+- **Which customer a contract belongs to** is not known to the app. It shows the recipients and the scope;
+  the person checks that they fit.
+- **Contact list:** one sheet is used. The page says how many addresses stand only on other sheets.
+- **CSV:** the Survey needs Windows-1252 chosen by hand for older Windows files; the other two find it.
+- **Another spelling of a heading** than the known ones: WhatsApp and the Survey ask for the column, Email
+  refuses the file. The tools do not know the same spellings (`Create Date`, `Ticket Status` …).
+- **Open in Gmail** leaves the customers' addresses in the browser history of that computer. Outlook does not.
+
+## Technical debt
+
+| Debt | Cost today | What would remove it |
+|---|---|---|
+| Three readers of one file, three ways of saving settings | Every rule is corrected three times; tests keep them in step | One shared module for dates, headings and CSV; later for saving |
+| No Content-Security-Policy | "Nothing leaves the browser" is tested, not enforced | A strict policy; only Print needs a small change |
+| Code that only tests use: the old layout in `renderEmail`, `pendingDiagnostics`, `availableAssignees`, `mappingFingerprint` | Tests of it look like tests of the app | Remove with their tests, one commit |
+| Very long lines in the two `app.mjs` | Changes and reviews are harder | Split when a part changes anyway |

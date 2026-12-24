@@ -58,6 +58,8 @@ proven, your own corrections, risks, what is not verified, what remains, and the
 | No real data in files or commit messages | `check:privacy` before every push (scripts/hooks) and first on GitHub. With real exports at hand: `git config privacy.exports <folder>` |
 | Everything passes on the exact commit; nothing skipped counts as a pass | `npm run check`; GitHub runs `build` and `browser` on the development branch and before each deploy |
 | No test disappears | `atLeast` in scripts/check-all.mjs; every scripts/verify-*.mjs runs automatically |
+| Tests notice mistakes | `npm run prove`: one deliberate error per rule (scripts/test/deliberate-errors.mjs). Add one with every new rule |
+| The three tools read a file alike | scripts/test/readers-agree.test.mjs |
 | Outputs change only on purpose | `golden:check`. A changed file needs a field-by-field proof in docs/merge/BASELINE.md (judgement) |
 | Images are compared in the recorded browser | scripts/lib/recorded-browser.mjs |
 | Only `main` is published | deploy.yml, `deploy` job. When: the owner decides (judgement) |
@@ -70,6 +72,7 @@ proven, your own corrections, risks, what is not verified, what remains, and the
 ```sh
 npm run check          # the complete suite, about 1 minute; needs NODE_PATH=<dir containing playwright>
 npm run verify:slow    # browser checks as on a slow laptop
+npm run prove -- --only=survey    # do the tests notice deliberate errors? Works on throwaway copies
 npm run check:privacy -- --against=<folder of real exports, outside the project>
 ```
 

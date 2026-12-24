@@ -18,6 +18,7 @@
     "stage:pages": "node scripts/stage-pages.mjs",
     "check": "node scripts/check-all.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
+    "prove": "node scripts/prove-checks.mjs",
     "verify": "node scripts/verify-all.mjs",
     "verify:slow": "node scripts/verify-all.mjs --slow",
     "verify:delivery": "node scripts/verify-delivery.mjs",

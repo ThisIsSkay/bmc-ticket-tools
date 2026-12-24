@@ -29,6 +29,8 @@ export NODE_PATH=<dir containing playwright>
 npm run check                             # everything that guards a release, on the code as it is now (about 1 minute)
 npm run verify                            # only the browser checks, on the last build
 npm run verify:slow                       # the same as on a slow office laptop (about 3 minutes)
+npm run prove                             # breaks one rule at a time in throwaway copies; the tests must notice
+npm run prove -- --only=S09,browser:shell # by number, check or file
 ```
 
 `npm run check` names the revision it checked and ends with ALL PASSED only when every part ran completely. A skipped test, fewer tests than before (`atLeast` in `scripts/check-all.mjs`) and a machine that cannot give a verdict are named and count as not passed. The WhatsApp images are compared in the browser they were recorded with; the check finds it among Playwright's installed browsers, or uses `CHROMIUM_PATH`.
