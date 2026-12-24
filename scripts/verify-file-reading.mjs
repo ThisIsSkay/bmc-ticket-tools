@@ -84,7 +84,7 @@ job('B06 B18 one file in three tabs', ['app'], async ({ open }) => {
   await page.locator('.tool-tab', { hasText: 'WhatsApp Report' }).click();
   await page.locator('.sidebar-nav').getByRole('button', { name: 'Upload Data' }).click();
   await page.locator('.app-content select').selectOption('Small');
-  await page.locator('.app-content button').getByText('Continue to Column Mapping').click();
+  await page.locator('.app-content button').getByText('Continue to Dashboard').click();
   await settled('!✓✓');
   match((await badges())[0], /1 row read, 20 in another tab/, 'a WhatsApp section with fewer rows is marked too');
   ok(errors, [], 'page errors');
