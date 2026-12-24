@@ -115,6 +115,8 @@ describe('the same file in all three tools', () => {
     ['headings in capitals', READ, x([HEAD.map((h) => h.toUpperCase()), ...TICKETS])],
     ['headings with a line break, and a smaller sheet without', READ, x({ Main: [HEAD.map((h) => h.replace(' ', '\n')), ...TICKETS], Notes: [['Ticket ID', 'Status'], ['INC000000000009', 'Resolved']] })],
     ['headings with no-break spaces', READ, x([HEAD.map((h) => h.replace(' ', '\u00a0')), ...TICKETS])],
+    ['headings with _ or *, and a smaller sheet without', READ, x({ Main: [HEAD.map((h, i) => (i % 2 ? h.replace(' ', '_') : `${h} *`)), ...TICKETS], Notes: [['Ticket ID', 'Status'], ['INC000000000009', 'Resolved']] })],
+    ['a heading with a character that nobody sees', READ, x(heading('Ticket ID', 'Ticket ID\u200b'))],
     ['a heading twice', 'asks refused refused', x(beside('Status', () => 'Closed'))],
     ['no Status column', 'asks refused asks', x(heading('Status', 'Something else'))],
     ['commas', READ, c([ticket('INC000000000001')])],
