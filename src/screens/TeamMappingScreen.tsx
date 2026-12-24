@@ -1,10 +1,10 @@
 import { Download, Sparkles, Trash2, Upload, UserPlus, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { AppConfig, Team, TeamMapping, Ticket } from '../types'
 import { TEAMS } from '../types'
 import { inferTeamMappingFromTickets, normalizeText, validateTeamMapping } from '../lib/normalize'
 import { ListField } from '../components/ListField'
-import { readTeams } from '../lib/configImport'
+import { readTeams, teamCount } from '../lib/configImport'
 import { decodeCsv } from '../lib/csv'
 
 function downloadText(text: string, fileName: string, type: string) {
@@ -15,6 +15,28 @@ function downloadText(text: string, fileName: string, type: string) {
   link.download = fileName
   link.click()
   URL.revokeObjectURL(url)
+}
+
+/** Choosing a name adds nobody yet: with the arrow keys every name on the way is chosen for a moment. */
+function AddEngineer({ team, suggested, all, onAdd }: { team: Team; suggested: string[]; all: string[]; onAdd: (name: string) => void }) {
+  const [name, setName] = useState('')
+  const list = useRef<HTMLSelectElement>(null)
+  // A name leaves the list when it is in a team by now, or when the search box hides it.
+  const chosen = suggested.includes(name) || all.includes(name) ? name : ''
+  const add = () => { if (chosen) { onAdd(chosen); setName('') } else list.current?.focus() }
+  return (
+    <div>
+      <label className="label" htmlFor={`add-${team}`}>Add engineer</label>
+      <div className="flex gap-2">
+        <select ref={list} id={`add-${team}`} aria-label={`Add engineer to ${team}`} className="field" value={chosen} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && chosen) { e.preventDefault(); add() } }}>
+          <option value="">Select an engineer…</option>
+          {suggested.length > 0 && <optgroup label={`Suggested for ${team}`}>{suggested.map((option) => <option key={option} value={option}>{option}</option>)}</optgroup>}
+          {all.length > 0 && <optgroup label="Other imported engineers">{all.map((option) => <option key={option} value={option}>{option}</option>)}</optgroup>}
+        </select>
+        <button type="button" className="btn-secondary shrink-0" aria-label={`Add to ${team}`} onClick={add}>Add</button>
+      </div>
+    </div>
+  )
 }
 
 export function TeamMappingScreen({
@@ -84,8 +106,15 @@ export function TeamMappingScreen({
     setTeam(team, config.teams[team].filter((v) => normalizeText(v) !== key))
   }
 
-  const useSuggestions = () => onConfig({ ...config, teams: suggestions })
-  const clearAll = () => onConfig({ ...config, teams: { EUC: [], System: [], Network: [] } })
+  /** Replaces all three lists. Asks first when that removes names from the team they are in now. */
+  const replaceAll = (question: string, teams: TeamMapping) => {
+    const now = teamCount(config.teams)
+    const lost = TEAMS.flatMap((team) => config.teams[team].filter((name) => !teams[team].some((v) => normalizeText(v) === normalizeText(name)))).length
+    if (lost && !window.confirm(`${question} This removes ${lost === now ? 'all' : `${lost} of the`} ${now} engineer name(s) selected now from their team.`)) return
+    onConfig({ ...config, teams })
+  }
+  const useSuggestions = () => replaceAll('Use the BMC suggestions?', suggestions)
+  const clearAll = () => replaceAll('Clear the selection?', { EUC: [], System: [], Network: [] })
 
   const exportJson = () => downloadText(JSON.stringify(config.teams, null, 2), 'bmc-team-mapping.json', 'application/json')
   const exportCsv = () => {
@@ -151,14 +180,7 @@ export function TeamMappingScreen({
                 <div className="flex items-center justify-between"><h3 className="text-base font-bold">{team}</h3><span className="rounded bg-white/15 px-2 py-0.5 text-xs">{config.teams[team].length} selected</span></div>
               </div>
               <div className="space-y-4 p-4">
-                <div>
-                  <label className="label">Add engineer</label>
-                  <select className="field" value="" onChange={(e) => { if (e.target.value) assign(e.target.value, team) }}>
-                    <option value="">Select an engineer…</option>
-                    {choices.suggested.length > 0 && <optgroup label={`Suggested for ${team}`}>{choices.suggested.map((name) => <option key={`s-${name}`} value={name}>{name}</option>)}</optgroup>}
-                    {choices.all.length > 0 && <optgroup label="Other imported engineers">{choices.all.map((name) => <option key={`a-${name}`} value={name}>{name}</option>)}</optgroup>}
-                  </select>
-                </div>
+                <AddEngineer team={team} {...choices} onAdd={(name) => assign(name, team)} />
 
                 <div className="min-h-28 rounded-md border border-gray-200 bg-gray-50 p-2">
                   {config.teams[team].length === 0 ? <div className="p-2 text-xs text-gray-500">No engineer selected.</div> : (

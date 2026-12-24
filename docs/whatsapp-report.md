@@ -24,8 +24,8 @@ The BMC system is shared with teams this report does not cover (for example appl
 - An engineer can be selected for EUC, System, or Network.
 - Matching is case-insensitive and trims surrounding spaces.
 - One engineer/alias cannot belong to multiple teams.
-- The picker is populated from the names in the uploaded file.
-- **Use BMC suggestions** is an explicit, optional action: it proposes engineers based on their dominant EUC/System/Network **Assigned Group** during the latest 90 days present in the workbook. Nothing is selected automatically on import.
+- **Add engineer** lists the names in the uploaded file. Choosing a name adds nobody yet: press **Add**, or Enter in the list.
+- **Use BMC suggestions** is an explicit, optional action: it proposes engineers based on their dominant EUC/System/Network **Assigned Group** during the latest 90 days present in the workbook. Nothing is selected automatically on import. It and **Clear** ask first when they would remove names from the team they are in now, and say how many.
 - Every engineer you do not select stays **Review / Unassigned / out of scope** and is excluded from all three team totals. This is how other BMC teams are kept out of the report without naming them in code.
 - A blank Assigned Engineer is never auto-assigned from its Assigned Group; it stays out of scope.
 - Advanced aliases/spelling variations can still be edited (one name per line; a comma is part of the name) and imported/exported as JSON or CSV. A CSV needs the columns `team` and `alias`, in any order; other columns are ignored.

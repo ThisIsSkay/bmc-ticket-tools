@@ -96,7 +96,7 @@ breaks('W27', 'browser:whatsapp-setup', 'Importing a backup without engineers as
 breaks('W28', 'browser:whatsapp-setup', 'An import says what it left out (feedback of another day)', 'src/screens/ConfigScreen.tsx', "${settings.note ? ` ${settings.note}` : ''}");
 breaks('W29', 'browser:whatsapp-setup', 'The column a person picked is remembered', WHATSAPP, 'saveConfirmedMapping(columnMapping, headers)', 'saveColumnMapping(columnMapping)');
 breaks('W30', 'unit:setup-safety', 'Closed date is a required column', 'src/config/defaults.ts', `'summary', 'createdDate', 'closedDate'] as const`, `'summary', 'createdDate'] as const`);
-breaks('W31', 'browser:whatsapp-setup', 'Engineer Selection: "Add engineer" puts the engineer in the chosen team', 'src/screens/TeamMappingScreen.tsx', 'onChange={(e) => { if (e.target.value) assign(e.target.value, team) }}', `onChange={(e) => { if (e.target.value) assign(e.target.value, 'EUC') }}`);
+breaks('W31', 'browser:whatsapp-setup', 'Engineer Selection: "Add engineer" puts the engineer in the chosen team', 'src/screens/TeamMappingScreen.tsx', 'onAdd={(name) => assign(name, team)}', `onAdd={(name) => assign(name, 'EUC')}`);
 breaks('W32', 'browser:whatsapp-setup', 'Engineer Selection: the × takes an engineer out', 'src/screens/TeamMappingScreen.tsx', ' onClick={() => remove(name, team)}');
 breaks('W33', 'browser:interface', '"Copy image" says it when the copy fails', 'src/lib/export.ts', `  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])`, `  void navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).catch(() => undefined)`);
 breaks('W34', 'browser:interface', '"Copy image" copies the image', DASHBOARD, ` onClick={() => void run('Clipboard copy', copyReportToClipboard)}`);
@@ -128,6 +128,8 @@ breaks('W57', 'browser:whatsapp-interface', 'The bar hears nothing while WhatsAp
 breaks('W58', 'browser:whatsapp-interface', 'The bar names the file that failed and the one still in use', WHATSAPP, 'detail: failure || ', "detail: (failed?.reason ?? '') || ");
 breaks('W59', 'browser:whatsapp-interface', 'A new file starts at the top, where its notices are', WHATSAPP, 'window.scrollTo(0, 0) }, [screen, parsed])', 'window.scrollTo(0, 0) }, [screen])');
 breaks('W60', 'browser:whatsapp-interface', 'The reason of a failed upload is in view on a small phone', 'src/screens/UploadScreen.tsx', "reason.current?.scrollIntoView({ block: 'nearest' })");
+breaks('W61', 'browser:whatsapp-interface', 'Choosing in "Add engineer" adds nobody', 'src/screens/TeamMappingScreen.tsx', 'onChange={(e) => setName(e.target.value)} onKeyDown', 'onChange={(e) => { setName(e.target.value); onAdd(e.target.value) }} onKeyDown');
+breaks('W62', 'browser:whatsapp-interface', 'Suggestions and Clear ask before they remove engineers', 'src/screens/TeamMappingScreen.tsx', 'if (lost && !window.confirm(', 'if (false && lost && !window.confirm(');
 // ---- Email Reports ----
 breaks('E01', 'email', 'Created (Email) also counts cancelled tickets', CORE, 'const created=unique.filter(t=>t.created===reportDate);', 'const created=unique.filter(t=>t.created===reportDate&&!/^cancell?ed$/i.test(t.status));');
 breaks('E02', 'email', 'Closed (Email) = Closed or Resolved', CORE, `const completed = new Set(['closed','resolved']);`, `const completed = new Set(['closed']);`);

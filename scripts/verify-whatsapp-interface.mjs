@@ -230,6 +230,16 @@ job('Add engineer with the keyboard and the mouse', BOTH, async ({ page, L, load
   const chosen = await list('EUC').inputValue();
   await page.keyboard.press('Enter');
   ok([(await teams()).EUC, await page.evaluate(() => document.activeElement.id)], [[chosen], await list('EUC').getAttribute('id')], 'Enter adds the one that is shown, and the list keeps the focus');
+  // In the opened list Enter only chooses; the next one adds.
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement.matches(':open'));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement.value);
+  const second = await list('EUC').inputValue();
+  ok((await teams()).EUC, [chosen], 'Enter in the opened list adds nobody');
+  await page.keyboard.press('Enter');
+  ok((await teams()).EUC, [chosen, second].sort(), 'and the next Enter does');
   await list('System').selectOption('Sam Example');
   await L('.app-content').getByRole('button', { name: 'Add to System' }).click();
   ok([(await teams()).System, await list('System').inputValue()], [['Sam Example'], ''], 'the button does the same');
