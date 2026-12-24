@@ -1,5 +1,5 @@
-// What a report email contains with long links, many ticket types and line breaks in tickets (review of
-// 2026-12-24: F15, F16, F22d). The widths are measured by scripts/verify-email-content.mjs. Fictional data only.
+// What a report email contains with long links, many ticket types, blank values and line breaks in tickets
+// (review of 2026-12-24: F15, F16, F17, F22d). The widths are measured by scripts/verify-email-content.mjs. Fictional data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildPendingView} from '../lib/pending-report.mjs';
@@ -68,6 +68,25 @@ test('F16: with more types the six largest have a column and the others are adde
  assert.ok(workbookSheets(view).Summary.some(row=>row[0]==='Group by type'&&row.length===14),'the Excel details have a column for every type');
  const many=viewOf(Array.from({length:18},(_,i)=>ticket('INC90000000'+i,{priority:`Priority ${i%9}`})));
  assert.deepEqual(table(renderPendingEmail(many,BASE,'A'),'Ticket type by priority')[0].slice(-2),['Other priorities','Total'],'many priorities as well');
+});
+test('F17: a missing value reads "—" in the tables, and the caption names a chosen blank status',()=>{
+ const rows=[ticket('INC900000001',{status:'Pending'}),ticket('INC900000002',{status:''}),ticket('INC900000003',{status:'',priority:''})],report=reportOf(rows);
+ const chosen=statuses=>buildPendingView(report,{asAt:'2026-12-24',statuses}),view=chosen(['']);
+ assert.equal(view.total,2);
+ for(const variant of 'ABCD'){
+  const html=renderPendingEmail(view,BASE,variant);
+  assert.match(decode(html),/· Statuses: \(no status\) ·/,variant);
+  assert.deepEqual(table(html,'Ticket type by priority')[0],['Ticket type by priority','Low','—','Total'],variant);
+  assert.deepEqual(table(html,'Outstanding by status')[1],['—','2'],variant);
+  assert.doesNotMatch(html,/\(blank\)/,variant);
+ }
+ const plain=renderPendingPlainText(view,BASE),{Summary,Scope}=workbookSheets(view);
+ assert.match(plain,/· Statuses: \(no status\) ·/);assert.match(plain,/^ \| Low \| — \| Total$/m);
+ assert.deepEqual(Scope.find(row=>row[0]==='Raw statuses'),['Raw statuses','(no status)']);
+ assert.deepEqual(Summary.find(row=>row[0]==='Type by priority'),['Type by priority','Low','—','Total']);
+ assert.doesNotMatch(plain+JSON.stringify([Summary,Scope]),/\(blank\)/);
+ // The other captions stay as they are.
+ for(const [statuses,caption] of [[null,'All'],[[],'None'],[['Pending'],'Pending'],[['','Pending'],'(no status), Pending']])assert.ok(renderPendingPlainText(chosen(statuses),BASE).includes(`· Statuses: ${caption} ·`),caption);
 });
 test('F22d: one ticket is one line in every plain-text list',()=>{
  for(const end of ['\n','\r\n','\r','\n\n',' \n ']){
