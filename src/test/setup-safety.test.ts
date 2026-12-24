@@ -37,9 +37,9 @@ describe('B03 column detection', () => {
   })
   it('keeps a deliberate choice between two known names', () => {
     const both = ['Display ID', ...NORMAL]
-    expect(autoDetectColumns(both).ticketId).toBe('Display ID')
-    storage.saveConfirmedMapping({ ...autoDetectColumns(both), ticketId: 'Ticket ID' }, both)
-    expect(autoDetectColumns(both, storage.loadColumnChoices()).ticketId).toBe('Ticket ID')
+    expect(autoDetectColumns(both).ticketId).toBe('Ticket ID') // as in Email Reports
+    storage.saveConfirmedMapping({ ...autoDetectColumns(both), ticketId: 'Display ID' }, both)
+    expect(autoDetectColumns(both, storage.loadColumnChoices()).ticketId).toBe('Display ID')
   })
   it('does not trust a wrong column that an older version saved by itself', () => {
     store.setItem('bmc-report:column-mapping:v2', JSON.stringify({ ...defaultColumnMapping, ticketId: 'Contract ID+', closedDate: 'Closed Date', summary: 'Notes' }))

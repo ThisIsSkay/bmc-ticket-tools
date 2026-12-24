@@ -286,6 +286,33 @@ describe('the separator of a CSV', () => {
   })
 })
 
+describe('headings are read the same way in both tools', () => {
+  const marked = (name: string) => name.replace(' ', '_') + ' *'
+  it('Ticket ID counts, not Display ID, when a file has both', async () => {
+    // One request with two tickets: by Display ID they would count once.
+    for (const place of [0, HEAD.length]) {
+      const file = csv([HEAD, ticket('INC900000001'), ticket('SRV900000002', 'Resolved', '2026-12-01', '2026-12-02')].map((r, i) => [...r.slice(0, place), i ? 'REQ900000009' : 'Display ID', ...r.slice(place)]))
+      expect((await agree(file)).tickets.map((t) => t.id)).toEqual(['INC900000001', 'SRV900000002'])
+    }
+  })
+  it('capitals, line breaks, hidden characters and marks such as _ * : do not matter', async () => {
+    const heads = [HEAD.map(marked), HEAD.map((name) => `${name.toUpperCase()}:`), HEAD.map((name) => `"${name.replace(' ', '\n')}"`), HEAD.map((name) => name.replace(' ', '\u00a0') + '\u200b')]
+    for (const head of heads) expect((await agree(csv([head, ticket('INC900000001', 'Resolved', '2026-12-01', '2026-12-02', '2026-12-02 09:00'), ticket('INC900000001', 'Pending', '2026-12-01', '', '2026-12-01 09:00')]))).tickets).toEqual([{ id: 'INC900000001', created: '2026-12-01', resolved: '2026-12-02', status: 'Resolved', text: 'Fictional' }])
+  })
+  it('a heading that says more is another column', async () => {
+    expect(autoDetectColumns(['Status Reason', 'Created Date (UTC)', 'Ticket ID of parent'])).toMatchObject({ status: '', createdDate: '', ticketId: '' })
+  })
+  it('two headings that differ only in such marks are not guessed', async () => {
+    const { headers } = await whatsapp(csv([[...HEAD, 'Status *'], [...ticket('INC900000001'), 'Closed']]))
+    const core = await load('../../prototype/daily-email/lib/report-core.mjs')
+    expect([autoDetectColumns(headers).status, core.repeatedColumns(headers, core.detectColumns(headers))]).toEqual(['', ['Status']])
+  })
+  it('also in a workbook that counts days from 1904', async () => {
+    const days = (d: number) => (Date.UTC(2026, 11, d) - Date.UTC(1904, 0, 1)) / 86400000
+    expect((await agree(book({ Tickets: [HEAD.map(marked), ticket('INC900000001', 'Resolved', days(20), days(22))] }, { date1904: true }))).tickets[0]).toMatchObject({ created: '2026-12-20', resolved: '2026-12-22' })
+  })
+})
+
 describe('B31 headings, text codes and 1904 dates', () => {
   it('a repeated required heading is refused by Email and asked about by WhatsApp', async () => {
     const file = csv([[...HEAD, 'Status'], [...ticket('INC900000001', 'Assigned'), 'Closed']])
