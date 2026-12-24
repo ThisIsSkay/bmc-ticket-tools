@@ -89,7 +89,8 @@ export until you untick it or choose **Clear saved scope**, which returns to all
 types and statuses without monitoring (EVT) tickets and leaves the date alone. Multiple named report
 presets are deferred. Imported tickets are never stored in the settings file.
 Signatures and the header logo are saved as soon as you change them; everything else in Email settings
-is saved with **Save settings**.
+is saved with **Save settings**. The window closes with ×, Escape or a click outside it; what was typed
+without Save settings is then dropped. Every upload button also works with the keyboard (Tab, then Enter).
 
 ## Run
 
@@ -124,6 +125,7 @@ Both screens should share the normalized import data and configuration. The curr
 - A daily email for a date before the newest activity in the file (any contract or group, also Last Modified Date) says **Outstanding at export**, because that count is a current snapshot.
 - The file is read by the same rules as in the other tabs: docs/whatsapp-report.md, "How the file is read".
 - A file is refused, with the reason, when a column for Ticket ID, Submit Date, Status or Resolved Date is missing, when one of these or Contract, Assigned Group or Last Modified Date appears twice, or when it has no tickets. The report that is on screen stays.
+- Emptying **Report date** changes nothing in the report: the last one stays, and a note asks for a date.
 
 **Snapshot limitation:** a reopened ticket with a current status of Pending does not count as closed on an earlier date based on its old Resolved Date. Historical throughput requires BMC lifecycle audit data. Duplicate ordering can also be wrong if export rows aren't chronological and lack a modified timestamp; audit before operational use.
 
