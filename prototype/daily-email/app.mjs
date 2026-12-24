@@ -14,40 +14,58 @@ import {buildPendingView,pendingCaption,pendingColumns,pendingTicketValues,norma
 
 const $=id=>document.getElementById(id);
 const CONFIG_KEY='bmc-daily-email-report:settings:v1';
-const DEFAULTS={to:'',cc:'',bcc:'',subject:'Daily BMC Ticket Report – {date}',greeting:'Hi Team,',intro:'Please find below the daily BMC ticket activity report.',client:'classic',reportContent:'daily',showEngineer:false,pendingSubject:PENDING_SUBJECT,pendingIntro:PENDING_INTRO,emailVariant:'A',emailSender:{name:'',title:'',company:'',phone:''},signatureId:'',signatures:[{id:'support',name:'IT Support Team',content:'Best regards,\nIT Support Team'}]};
+const MONTHLY={monthlySubject:'Monthly pending tickets — {date}',monthlyIntro:'Please find below the monthly pending ticket report as at {date}.'};
+const DEFAULTS={...MONTHLY,to:'',cc:'',bcc:'',subject:'Daily BMC Ticket Report – {date}',greeting:'Hi Team,',intro:'Please find below the daily BMC ticket activity report.',client:'classic',reportContent:'daily',showEngineer:false,pendingSubject:PENDING_SUBJECT,pendingIntro:PENDING_INTRO,emailVariant:'A',emailSender:{name:'',title:'',company:'',phone:''},signatureId:'',signatures:[{id:'support',name:'IT Support Team',content:'Best regards,\nIT Support Team'}]};
 const state={contracts:null,groups:null,file:null,rows:[],tickets:[],mapping:{},date:'',report:null,pendingView:null,settings:loadSettings(),sourceInfo:'',dataErrors:[],dataWarnings:[]};
 // Read by the unified app for its "Leave this page?" warning (owner, 2026-12-15); true once a file is loaded.
 window.bmcHasData=()=>state.rows.length>0;
 function loadSettings(){try{return normalizeSettings(JSON.parse(localStorage.getItem(CONFIG_KEY)),DEFAULTS);}catch{return normalizeSettings(null,DEFAULTS)}}
-// B24 (2026-12-23): what this window last read or saved. Only settings changed here are written, and
-// shared ones changed in another window are taken over. What a window shows on screen stays its own.
+/** What this or another window saved last; null when nothing is stored. */
+function readStored(){try{const stored=JSON.parse(localStorage.getItem(CONFIG_KEY));return stored&&typeof stored==='object'?stored:null;}catch{return null;}}
+// Two open windows (B24, F1): the settings of a window change only through actions in that window, so a report
+// never gets the recipients of another customer. savedCopy is what this window last read or saved: only what
+// was changed here since then is written over what is stored now.
 let savedCopy=structuredClone(state.settings);
-const OWN_VIEW=['reportContent','asAt','monthlyAsAt','pendingOrder','pendingGroupBy','summaryOnly','showEngineer','dailySections','emailVariant','client','signatureId','reportSetup'];
-/** Throws when browser storage is full or blocked; the settings in use are then unchanged. */
-function writeSettings(candidate,{replace=false}={}){
- let stored=null;try{stored=JSON.parse(localStorage.getItem(CONFIG_KEY));}catch{}
- const merged=replace||!stored||typeof stored!=='object'?candidate:mergeSettings(stored,savedCopy,candidate);
- persistCandidate(localStorage,CONFIG_KEY,merged);
- const next=normalizeSettings(merged,DEFAULTS);
- for(const key of OWN_VIEW){if(candidate[key]===undefined)delete next[key];else next[key]=candidate[key];}
- state.settings=next;savedCopy=structuredClone(next);
+/** Throws when browser storage is full or blocked; the settings in use are then unchanged. saved: what a person saves just now (F2). */
+function writeSettings(candidate,{replace=false,saved=[]}={}){
+ persist(candidate,savedCopy,saved,replace?null:readStored());
+ state.settings=normalizeSettings(candidate,DEFAULTS);savedCopy=structuredClone(state.settings);otherWindowNotice();
 }
-function storeSettings(){try{writeSettings(state.settings);return true;}catch{toast('Cannot save settings: reduce logo size or back up other profiles.');return false;}}
-/** Another window saved: take over its shared settings unless they are being changed here. */
-function adoptSettings(raw){
- let stored=null;try{stored=JSON.parse(raw);}catch{}if(!stored||typeof stored!=='object')return;
- const next=normalizeSettings(stored,DEFAULTS);let changed=false;
- for(const key of Object.keys(next)){
-  if(OWN_VIEW.includes(key)||sameValue(next[key],savedCopy[key])||!sameValue(state.settings[key],savedCopy[key]))continue;
-  state.settings[key]=next[key];savedCopy[key]=structuredClone(next[key]);changed=true;
- }
- if(changed){updateSignatureSelector();refreshReport();toast('Email settings changed in another window are now used here too.');}
+function persist(candidate,base,saved,stored=readStored()){persistCandidate(localStorage,CONFIG_KEY,stored?mergeSettings(stored,base,candidate,saved):candidate);}
+const NOT_SAVED='Cannot save settings: reduce logo size or back up other profiles.';
+function storeSettings(saved){try{writeSettings(state.settings,{saved});return true;}catch{toast(NOT_SAVED);return false;}}
+// Email settings show what was saved last, also by another window; the report here keeps its own settings until
+// Save settings. box is what they show, boxStart what they were filled with (F6).
+let box=structuredClone(state.settings),boxStart=structuredClone(box);
+const readBox=()=>normalizeSettings(readStored()||structuredClone(state.settings),DEFAULTS);
+/** Saves Email settings and then uses these changes here. False, and nothing in use has changed, when that fails (F8). */
+function saveBox(candidate,changes={}){
+ try{persist(candidate,boxStart,Object.keys(changes));}catch{toast(NOT_SAVED);return false;}
+ box=candidate;boxStart=structuredClone(box);Object.assign(state.settings,structuredClone(changes));
+ Object.assign(savedCopy,structuredClone({...changes,signatures:state.settings.signatures}));otherWindowNotice();return true;
 }
-const signaturePersistence=createDebouncedSaver(storeSettings,400);
+/** Another window saved settings that this one does not use: a notice stays until they are the same again (F1). */
+function otherWindowNotice(){
+ const last=readBox(),differs=key=>!sameValue(last[key],state.settings[key])&&!sameValue(last[key],savedCopy[key]);
+ $('otherWindowNotice').hidden=!SHARED.some(differs);state.otherSetup=differs('reportSetup');scopeStatus();
+}
+/** Another window saved: open Email settings show it, except what is being edited here. */
+function otherWindowSaved(){
+ otherWindowNotice();if($('modal').hidden)return;
+ if(profileShown()!==profileStart)syncProfile();
+ const editing=()=>JSON.stringify(box.signatures.find(p=>p.id===editingProfileId)),was=editing(),logo=box.headerLogo,last=readBox();
+ box=mergeSettings(last,boxStart,box);boxStart=structuredClone(last);
+ fillForm();profileOptions(editing()===was);if(box.headerLogo!==logo)updateLogoPanel();
+}
+const signaturePersistence=createDebouncedSaver(()=>saveBox(box),400);
 function text(id,value){$(id).textContent=String(value??'');}
 function h(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-let toastTimer=0;
-function toast(msg,ms=4000){const box=$('toast');clearTimeout(toastTimer);box.textContent=msg;box.classList.add('show');toastTimer=setTimeout(()=>box.classList.remove('show'),ms);}
+/** A message stays its full time: a later one is added below it, so that a cancelled export is never missed (F11). */
+function toast(msg,ms=4000){
+ const list=$('toast'),line=document.createElement('div');line.textContent=msg;
+ for(const same of [...list.children])if(same.textContent===msg)same.remove();
+ list.append(line);list.classList.add('show');setTimeout(()=>{line.remove();list.classList.toggle('show',list.childElementCount>0);},ms);
+}
 function fileDownload(contents,name,mime='text/plain;charset=utf-8'){
  const blob=new Blob([contents],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
@@ -59,27 +77,27 @@ function makeTable(headers,rows,opts={}){
  return `<table class="report-table"><thead><tr>${names}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((val,i)=>`<td class="${opts.textCols?.includes(i)?'text wrap':''}">${h(val===undefined||val===null||val===''?'—':val)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function pivotRows(rows){return rows.map(r=>[r.group,r.created,r.closed,r.pending]);}
-// The settings boxes as they were when the window opened: a box nobody edited must not undo a change
-// saved in another window meanwhile (B24).
 const FORM={monthlySubjectInput:'monthlySubject',monthlyIntroInput:'monthlyIntro',toInput:'to',ccInput:'cc',bccInput:'bcc',subjectInput:'subject',pendingSubjectInput:'pendingSubject',pendingIntroInput:'pendingIntro',greetingInput:'greeting',introInput:'intro'};
 const SENDER={senderName:'name',senderTitle:'title',senderCompany:'company',senderPhone:'phone'};
+const SHARED=[...Object.values(FORM),'emailSender','signatures','headerLogo','headerLogoName']; // what Email settings hold
 let formStart={};
-function rememberForm(){formStart=Object.fromEntries([...Object.keys(FORM),...Object.keys(SENDER)].map(id=>[id,$(id).value]));}
-function refreshUneditedForm(){
- const edited=Object.entries(formStart).filter(([id,value])=>$(id).value!==value).map(([id])=>[id,$(id).value]);
- fillForm();rememberForm();for(const [id,value] of edited)$(id).value=value;
+/** Fills the boxes; one that was edited since they were opened stays as it is (F6). */
+function fillForm(){
+ const sender=normalizeSender(box.emailSender),values=[...Object.entries(FORM).map(([id,key])=>[id,box[key]||MONTHLY[key]||'']),...Object.entries(SENDER).map(([id,key])=>[id,sender[key]])];
+ for(const [id,value] of values)if(!(id in formStart)||$(id).value===formStart[id]){$(id).value=value;formStart[id]=$(id).value;}
+ text('settingsStatus',$('otherWindowNotice').hidden?'Changes are applied after saving.':'Another window saved these settings. Press Save settings to use them here.');
 }
-function saveLocalSettings(){refreshUneditedForm();state.settings={...state.settings,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,client:$('clientChoice').value,emailVariant:normalizeVariant($('emailVariant').value),emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};signaturePersistence.cancel();if(!storeSettings())return;updateSignatureSelector();refreshReport();$('modal').hidden=true;toast('Settings saved to this browser.');}
+function saveLocalSettings(){const candidate={...box,monthlySubject:$('monthlySubjectInput').value,monthlyIntro:$('monthlyIntroInput').value,to:$('toInput').value,cc:$('ccInput').value,bcc:$('bccInput').value,subject:$('subjectInput').value,pendingSubject:$('pendingSubjectInput').value.trim()||PENDING_SUBJECT,pendingIntro:$('pendingIntroInput').value.trim()||PENDING_INTRO,greeting:$('greetingInput').value,intro:$('introInput').value,emailSender:normalizeSender({name:$('senderName').value,title:$('senderTitle').value,company:$('senderCompany').value,phone:$('senderPhone').value})};if(!saveBox(candidate,Object.fromEntries(SHARED.map(key=>[key,candidate[key]]))))return;signaturePersistence.cancel();updateSignatureSelector();refreshReport();$('modal').hidden=true;toast('Settings saved to this browser.');}
 let editingProfileId='';
-function profileOptions(){
+function profileOptions(keepEditor=false){
  const list=$('profileList');
- list.innerHTML=state.settings.signatures.map(p=>'<option value="'+h(p.id)+'">'+h(p.name)+'</option>').join('');
- if(!state.settings.signatures.length){$('profileName').value='';$('profileEditor').innerHTML='';return;}
- if(!state.settings.signatures.some(p=>p.id===editingProfileId))editingProfileId=state.settings.signatures[0].id;
- list.value=editingProfileId;populateEditingProfile();
+ list.innerHTML=box.signatures.map(p=>'<option value="'+h(p.id)+'">'+h(p.name)+'</option>').join('');
+ if(!box.signatures.length){$('profileName').value='';$('profileEditor').innerHTML='';return;}
+ if(!box.signatures.some(p=>p.id===editingProfileId)){editingProfileId=box.signatures[0].id;keepEditor=false;}
+ list.value=editingProfileId;if(!keepEditor)populateEditingProfile();
 }
 function populateEditingProfile(){
- const profile=state.settings.signatures.find(p=>p.id===editingProfileId);
+ const profile=box.signatures.find(p=>p.id===editingProfileId);
  $('profileName').value=profile?.name||'';
  $('profileEditor').innerHTML=sanitizeSignatureHtml(profile?.html??plainToSignatureHtml(profile?.content||''));
  profileStart=profileShown();
@@ -87,12 +105,14 @@ function populateEditingProfile(){
 let profileStart='';
 const profileShown=()=>JSON.stringify([$('profileName').value,$('profileEditor').innerHTML]);
 function syncProfile(){
- const profile=state.settings.signatures.find(p=>p.id===editingProfileId);
+ const profile=box.signatures.find(p=>p.id===editingProfileId),used=state.settings.signatures;
  if(profile){
    profile.name=$('profileName').value.trim()||'Unnamed signature';
    profile.html=sanitizeSignatureHtml($('profileEditor').innerHTML);
    profile.content=$('profileEditor').innerText||'';
-   signaturePersistence.queue();updateSignatureSelector();refreshReport();
+   // The report here uses an edit at once; the other signatures stay as it has them (F1).
+   state.settings.signatures=used.some(p=>p.id===profile.id)?used.map(p=>p.id===profile.id?{...profile}:p):[...used,{...profile}];
+   profileStart=profileShown();signaturePersistence.queue();updateSignatureSelector();refreshReport();
  }
 }
 function editorSelection(){
@@ -142,17 +162,18 @@ async function handleSignaturePaste(event){
 function updateSignatureSelector(){const choice=$('signatureChoice');const previous=state.settings.signatureId;
  choice.innerHTML='<option value="">No signature / use email client signature</option>'+state.settings.signatures.map(p=>`<option value="${h(p.id)}">${h(p.name)}</option>`).join('');choice.value=state.settings.signatures.some(p=>p.id===previous)?previous:'';state.settings.signatureId=choice.value;}
 function updateLogoPanel(message='',error=false){
- const src=state.settings.headerLogo,size=logoDisplaySize(src),image=$('headerLogoThumbnail');
+ const src=box.headerLogo,size=logoDisplaySize(src),image=$('headerLogoThumbnail');
  image.hidden=!size;if(size){image.src=src;image.width=size.width;image.height=size.height;}else image.removeAttribute('src');
  const pixels=signatureImageSize(src);
- text('headerLogoInfo',size?`${state.settings.headerLogoName||'Saved logo'} · ${pixels.width} × ${pixels.height} pixels · ${(src.length/1024).toFixed(1)} KiB encoded`:'No header logo saved.');
+ text('headerLogoInfo',size?`${box.headerLogoName||'Saved logo'} · ${pixels.width} × ${pixels.height} pixels · ${(src.length/1024).toFixed(1)} KiB encoded`:'No header logo saved.');
  text('headerLogoWarning',logoWarning(src));text('headerLogoStatus',message);$('headerLogoStatus').style.color=error?'#b42318':'#176b3a';
  let used=0;try{used=(localStorage.getItem(CONFIG_KEY)||'').length*2/1024;}catch{text('settingsStorageUse','Browser storage is unavailable.');return;}
  text('settingsStorageUse',`Approximate saved settings size: ${used.toFixed(0)} KiB. Browser storage limits vary.${used>3072?' Consider exporting a settings backup and reducing image sizes.':''}`);
 }
-function commitSettings(candidate,options){try{writeSettings(candidate,options);return true;}catch{updateLogoPanel('Not saved: browser storage is full or unavailable. Previous logo and saved settings were kept.',true);return false;}}
-function showModal(){updateLogoPanel();fillForm();rememberForm();profileOptions();$('modal').hidden=false;}
-function fillForm(){const s=state.settings;$('monthlySubjectInput').value=s.monthlySubject||'Monthly pending tickets — {date}';$('monthlyIntroInput').value=s.monthlyIntro||'Please find below the monthly pending ticket report as at {date}.';$('toInput').value=s.to||'';$('ccInput').value=s.cc||'';$('bccInput').value=s.bcc||'';$('subjectInput').value=s.subject||'';$('pendingSubjectInput').value=s.pendingSubject;$('pendingIntroInput').value=s.pendingIntro;$('greetingInput').value=s.greeting||'';$('introInput').value=s.intro||'';const sender=normalizeSender(s.emailSender);$('senderName').value=sender.name;$('senderTitle').value=sender.title;$('senderCompany').value=sender.company;$('senderPhone').value=sender.phone;}
+const NOT_REPLACED='Not saved: browser storage is full or unavailable. Previous logo and saved settings were kept.';
+function commitSettings(candidate,options){try{writeSettings(candidate,options);return true;}catch{updateLogoPanel(NOT_REPLACED,true);toast(NOT_SAVED);return false;}}
+function saveLogo(logo){const done=saveBox({...box,...logo},logo);if(!done)updateLogoPanel(NOT_REPLACED,true);return done;}
+function showModal(){otherWindowNotice();box=readBox();boxStart=structuredClone(box);formStart={};updateLogoPanel();fillForm();profileOptions();$('modal').hidden=false;}
 // B09: a chosen group that this file does not have stays selected; the report must not turn into All groups.
 function fillSelect(id,options,label){const sel=$(id),was=sel.value,values=was==='All'||options.includes(was)?options:[...options,was];sel.innerHTML=`<option value="All">${label}</option>`+values.map(v=>`<option value="${h(v)}">${h(v)}${options.includes(v)?'':' (not in this export)'}</option>`).join('');sel.disabled=values.length===0;sel.value=was;}
 function importRows(headers,rows,filename,meta){state.file=filename;state.rows=rows;state.mapping=detectColumns(headers);state.dataErrors=mandatoryColumns.filter(k=>!state.mapping[k]);
@@ -303,7 +324,7 @@ async function loadDemo(){const seq=++importSeq;setReading('fictional-tickets.cs
 function validateAddresses(value){const parts=String(value||'').split(/[;,\n]+/).map(v=>v.trim()).filter(Boolean);return parts.every(v=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v));}
 function typeSelection(){return $('allPendingTypes').checked?null:[...$('pendingTypes').selectedOptions].map(o=>o.value);}
 function statusSelection(){return $('allPendingStatuses').checked?null:[...$('pendingStatuses').selectedOptions].map(o=>o.value);}
-function scopeStatus(){text('setupStatus',state.activeSetup&&JSON.stringify(state.activeSetup)!==JSON.stringify(state.settings.reportSetup?{groups:state.settings.reportSetup.groups,types:state.settings.reportSetup.types,statuses:state.settings.reportSetup.statuses,contracts:contractsFromSetup(state.settings.reportSetup),events:state.settings.reportSetup.events}:undefined)?'Unsaved scope changes':state.settings.reportSetup?'Saved setup':'All types/statuses (default scope)');}
+function scopeStatus(){text('setupStatus',state.otherSetup?'Another window changed the saved setup':state.activeSetup&&JSON.stringify(state.activeSetup)!==JSON.stringify(state.settings.reportSetup?{groups:state.settings.reportSetup.groups,types:state.settings.reportSetup.types,statuses:state.settings.reportSetup.statuses,contracts:contractsFromSetup(state.settings.reportSetup),events:state.settings.reportSetup.events}:undefined)?'Unsaved scope changes':state.settings.reportSetup?'Saved setup':'All types/statuses (default scope)');}
 function restoreReferenceDate(){const value=isMonthly()?state.settings.monthlyAsAt:state.settings.asAt;$('asAt').value=dayNumber(value)!==null?value:isMonthly()?dateDefault():'';}
 function readScope(){return {groups:selectedPendingGroups(),types:typeSelection(),statuses:statusSelection(),contracts:state.contracts===null?null:[...state.contracts],events:$('eventFilter').value};}
 function captureSetup(){state.settings.reportSetup=readScope();state.activeSetup=readScope();text('setupStatus','Setup saved');}
@@ -362,21 +383,21 @@ function init(){
  const saveReferenceDate=value=>{state.settings[isMonthly()?'monthlyAsAt':'asAt']=value;storeSettings();refreshReport();};
  $('asAt').addEventListener('change',()=>saveReferenceDate($('asAt').value));
  $('asAtToday').addEventListener('click',()=>{const today=dateDefault();$('asAt').value=today;saveReferenceDate(isMonthly()?'':today);}); // monthly follows today by itself
- $('saveReportSetup').addEventListener('click',()=>{const candidate={...state.settings,reportSetup:readScope()};if(commitSettings(candidate)){state.activeSetup=readScope();text('setupStatus','Setup saved');}});
- $('resetSetup').addEventListener('click',()=>{delete state.settings.reportSetup;delete state.activeSetup;state.groups=null;storeSettings();fillPendingGroups();state.contracts=null;fillContracts();refreshReport()});
+ $('saveReportSetup').addEventListener('click',()=>{const candidate={...state.settings,reportSetup:readScope()};if(commitSettings(candidate,{saved:['reportSetup']})){state.activeSetup=readScope();text('setupStatus','Setup saved');}});
+ $('resetSetup').addEventListener('click',()=>{delete state.settings.reportSetup;delete state.activeSetup;state.groups=null;storeSettings(['reportSetup']);fillPendingGroups();state.contracts=null;fillContracts();refreshReport()});
  $('summaryOnly').addEventListener('change',()=>{state.settings.summaryOnly=$('summaryOnly').checked;storeSettings();refreshReport()});
  $('pendingOrder').addEventListener('change',()=>{state.settings.pendingOrder=$('pendingOrder').value;storeSettings();refreshReport()});
  $('pendingGroupBy').addEventListener('change',()=>{state.settings.pendingGroupBy=$('pendingGroupBy').checked;storeSettings();refreshReport()});
  for(const id of ['dailyCreated','dailyClosed','dailyPending'])$(id).addEventListener('change',()=>{state.settings.dailySections={created:$('dailyCreated').checked,closed:$('dailyClosed').checked,pending:$('dailyPending').checked};storeSettings();refreshReport();});
  $('weeklySetup').addEventListener('click',()=>{state.settings.summaryOnly=true;$('allPendingTypes').checked=false;$('allPendingStatuses').checked=false;for(const [id,values] of [['pendingTypes',['Incident','Service Request']],['pendingStatuses',['Assigned','Pending']]]){for(const value of values)if(![...$(id).options].some(o=>o.value===value))$(id).add(new Option(value,value));for(const o of $(id).options)o.selected=values.includes(o.value);}captureActiveSetup();refreshReport();if(!$('asAt').value)toast('Choose an age reference date before exporting the weekly report.');});
  $('downloadWorkbook').addEventListener('click',async()=>{try{if(!await confirmScope())return;fileDownload(workbookBytes(),exportBase()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){toast(e.message)}});
- $('headerLogo').addEventListener('change',async event=>{const input=event.target,file=input.files[0];if(!file)return;input.disabled=true;$('clearHeaderLogo').disabled=true;$('importSettings').disabled=true;updateLogoPanel('Processing image…');try{const logo=await readHeaderLogo(file);if(commitSettings({...state.settings,headerLogo:logo,headerLogoName:file.name})){updateLogoPanel('Logo saved. It appears at the top of every report email.');refreshReport();}}catch(e){updateLogoPanel(e.message,true);}finally{input.value='';input.disabled=false;$('clearHeaderLogo').disabled=false;$('importSettings').disabled=false;}});
- $('clearHeaderLogo').addEventListener('click',()=>{if(commitSettings({...state.settings,headerLogo:'',headerLogoName:''})){updateLogoPanel('Header logo removed.');refreshReport();}});$('dateInput').value=dateDefault();$('clientChoice').value=state.settings.client||'classic';$('emailVariant').value=normalizeVariant(state.settings.emailVariant);syncReportControls();updateSignatureSelector();updateClientNotes();
+ $('headerLogo').addEventListener('change',async event=>{const input=event.target,file=input.files[0];if(!file)return;input.disabled=true;$('clearHeaderLogo').disabled=true;$('importSettings').disabled=true;updateLogoPanel('Processing image…');try{const logo={headerLogo:await readHeaderLogo(file),headerLogoName:file.name};if(saveLogo(logo)){updateLogoPanel('Logo saved. It appears at the top of every report email.');refreshReport();}}catch(e){updateLogoPanel(e.message,true);}finally{input.value='';input.disabled=false;$('clearHeaderLogo').disabled=false;$('importSettings').disabled=false;}});
+ $('clearHeaderLogo').addEventListener('click',()=>{if(saveLogo({headerLogo:'',headerLogoName:''})){updateLogoPanel('Header logo removed.');refreshReport();}});$('dateInput').value=dateDefault();$('clientChoice').value=state.settings.client||'classic';$('emailVariant').value=normalizeVariant(state.settings.emailVariant);syncReportControls();updateSignatureSelector();updateClientNotes();
  $('settingsBtn').addEventListener('click',showModal);$('modalClose').addEventListener('click',()=>{signaturePersistence.flush();$('modal').hidden=true});
  $('modal').addEventListener('click',e=>{if(e.target===$('modal')){signaturePersistence.flush();$('modal').hidden=true;}});
- window.addEventListener('storage',event=>{if(event.key===CONFIG_KEY&&event.newValue)adoptSettings(event.newValue);}); // B24
+ window.addEventListener('storage',event=>{if(event.key===CONFIG_KEY)otherWindowSaved();});
  window.addEventListener('pagehide',()=>signaturePersistence.flush());
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();else otherWindowSaved();}); // a sleeping tab may have missed it
  $('saveSettings').addEventListener('click',()=>{if(!['toInput','ccInput','bccInput'].every(k=>validateAddresses($(k).value))){text('settingsStatus','Check email address format, then save.');return;}if(profileShown()!==profileStart)syncProfile();saveLocalSettings();});
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
  $('profileName').addEventListener('change',syncProfile);
@@ -396,8 +417,8 @@ function init(){
    const url=prompt('Enter https:// or mailto: link');
    if(url&&/^(https?:\/\/|mailto:)/i.test(url)){$('profileEditor').focus();document.execCommand('createLink',false,url);syncProfile();}
  });
- $('addSignature').addEventListener('click',()=>{const id='sig-'+Math.random().toString(36).slice(2,10);state.settings.signatures.push({id,name:'New signature',content:''});editingProfileId=id;profileOptions();$('profileName').focus();});
- $('removeSignature').addEventListener('click',()=>{state.settings.signatures=state.settings.signatures.filter(s=>s.id!==editingProfileId);if(state.settings.signatureId===editingProfileId)state.settings.signatureId='';profileOptions();updateSignatureSelector();storeSettings();refreshReport();});
+ $('addSignature').addEventListener('click',()=>{const id='sig-'+Math.random().toString(36).slice(2,10);box.signatures.push({id,name:'New signature',content:''});editingProfileId=id;profileOptions();$('profileName').focus();});
+ $('removeSignature').addEventListener('click',()=>{const others=list=>list.filter(s=>s.id!==editingProfileId);if(!saveBox({...box,signatures:others(box.signatures)},{signatures:others(state.settings.signatures)}))return;profileOptions();updateSignatureSelector();refreshReport();});
  $('exportSettings').addEventListener('click',()=>{if(state.tickets.length)captureSetup();storeSettings();fileDownload(JSON.stringify({version:1,settings:state.settings},null,2),'bmc-daily-email-settings.json','application/json');});
  $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());const settings=data.settings;if(!settings||typeof settings!=='object'||!Array.isArray(settings.signatures))throw Error('Invalid settings file');if(settings.headerLogo&&!validHeaderLogo(settings.headerLogo))throw Error('Invalid or oversized header logo in settings file. Previous settings kept.');const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))},DEFAULTS);if(candidate.reportContent==='monthly'&&candidate.monthlyAsAt===undefined)candidate.monthlyAsAt=candidate.asAt||'';if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){updateLogoPanel(ex.message,true);toast(ex.message)}e.target.value='';});
  $('demoBtn').addEventListener('click',()=>loadDemo().catch(e=>toast(e.message)));
