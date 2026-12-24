@@ -118,6 +118,14 @@ This timeline is built from the git history (180 commits on `main`) and the proj
 - **Batches 2 to 5, published at the owner's request before their review** (`30cad27`, `32ad22f`, `c46ced1`, `3ef6afe`): the other 30 findings. The three tabs read a file by the same rules, saved choices change only when someone changes them, and problems are shown instead of passing silently.
 - **Publishing:** a change now goes live only when the owner says so, normally after their review.
 
+### 24 Dec: a working method, and reviews by others than the author
+
+- **How we work:** the owner asked for the pstack method: failing test first, independent reviewers, proof instead of statements, 13 gates before a task is done. It is in `AGENTS.md`; decisions and repeated mistakes are in `docs/engineering-record.md`.
+- **Independent reviews of the live version:** six reviewers found what the author had missed. Most serious: with two Email Reports windows open, one customer's report could open addressed to another customer. The correction of the day before had caused it.
+- **Batches 6 to 9, on the development branch, not published:** about 80 corrections in all three tools and in the bar around them.
+- **Tests that are tested:** 212 rules were broken on purpose; the tests noticed 103. `npm run prove` now repeats this for 151 rules.
+- **A guard against real data:** every push compares the files and commits with the real exports on the machine that has them. On its first day it stopped a push: a made-up name in a test was a real one.
+
 ## Who did the work
 
 - **September – October:** commits under the owner's GitHub account. The history does not record which tools were used.

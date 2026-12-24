@@ -32,6 +32,15 @@ to 5 below are still open too.
 - Outlook gets the copied Bcc list with semicolons, Gmail with commas.
 - An imported settings file with an unknown or damaged value is refused as a whole.
 
+**The audit's small points that nobody had verified (2026-12-23), now all checked:**
+
+| Tool | Confirmed and corrected | Confirmed, left as it is | Not a defect |
+|---|---|---|---|
+| Email | Clear saved scope kept two options; a message about a cancelled export vanished; imported recipients were not checked; full browser storage; more than seven ticket types; signatures from Outlook | | "Review the groups" could not be satisfied (closed in batch 2) |
+| Survey | Bcc copied with commas; unknown placeholders went out as typed; contacts stayed in memory after Clear; messages cut at 5,000 characters; the page now says when a contact stands only on another sheet | Some name forms (Bte and Binte, Mohd) find no suggestion: 2 of 391 real requesters | |
+| WhatsApp | A comma split a name in the Advanced box; "export completed" stayed | | Contract 000123 keeps its zeros |
+| All | Small grey text; upload buttons that the keyboard could not reach | | |
+
 ## Bug fix batches 2 to 5 — 2026-12-23 (Claude), live before the owner's review
 
 Owner: "can you fix all of them for me?", then "make it go live, before i review it, then i will
