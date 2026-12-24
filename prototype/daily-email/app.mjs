@@ -326,6 +326,11 @@ function typeSelection(){return $('allPendingTypes').checked?null:[...$('pending
 function statusSelection(){return $('allPendingStatuses').checked?null:[...$('pendingStatuses').selectedOptions].map(o=>o.value);}
 function scopeStatus(){text('setupStatus',state.otherSetup?'Another window changed the saved setup':state.activeSetup&&JSON.stringify(state.activeSetup)!==JSON.stringify(state.settings.reportSetup?{groups:state.settings.reportSetup.groups,types:state.settings.reportSetup.types,statuses:state.settings.reportSetup.statuses,contracts:contractsFromSetup(state.settings.reportSetup),events:state.settings.reportSetup.events}:undefined)?'Unsaved scope changes':state.settings.reportSetup?'Saved setup':'All types/statuses (default scope)');}
 function restoreReferenceDate(){const value=isMonthly()?state.settings.monthlyAsAt:state.settings.asAt;$('asAt').value=dayNumber(value)!==null?value:isMonthly()?dateDefault():'';}
+/** F9: Monthly follows the day also while the page stays open. True when the report has just moved on to today. */
+function followToday(){
+ if(!isMonthly()||dayNumber(state.settings.monthlyAsAt)!==null||$('asAt').value===dateDefault()){updateDateNote();return false;}
+ restoreReferenceDate();refreshReport();return true;
+}
 function readScope(){return {groups:selectedPendingGroups(),types:typeSelection(),statuses:statusSelection(),contracts:state.contracts===null?null:[...state.contracts],events:$('eventFilter').value};}
 function captureSetup(){state.settings.reportSetup=readScope();state.activeSetup=readScope();text('setupStatus','Setup saved');}
 function captureActiveSetup(){state.activeSetup=readScope();scopeStatus();}
@@ -349,8 +354,10 @@ function askScope(question){
  return new Promise(resolve=>{answerScope=answer=>{answerScope=null;dialog.close();resolve(answer);};dialog.showModal();$('scopeOk').focus();});
 }
 function cancelScopeQuestion(reason){if(answerScope){answerScope(false);toast(reason,12000);}}
-/** Resolves to true when the export may run. */
-async function confirmScope(){
+/** Resolves to true when the export may run: never a report that was not on screen (F9). */
+async function confirmScope(){return !dayPassed()&&await scopeConfirmed()&&!dayPassed();}
+function dayPassed(){const moved=followToday();if(moved)toast(`The monthly report is now as at ${$('asAt').value}, today’s date. Nothing was exported: check the report, then export again.`,12000);return moved;}
+async function scopeConfirmed(){
  // RD-01: one safeguard for every export path and every report mode (lib/export-guard.mjs).
  const mode=isMonthly()?'monthly':isPending()?'pending':'daily';
  const counts=isPending()?(state.pendingView?{total:state.pendingView.total}:null):(state.report?state.report.counts:null);
@@ -368,7 +375,6 @@ function init(){
    else state.contracts=[...$('contractChoices').querySelectorAll('input:checked')].map(input=>input.value);
    updateContractSelection();captureActiveSetup();refreshReport();
  });
- if(state.settings.monthlyAsAt===undefined&&isMonthly())state.settings.monthlyAsAt=state.settings.asAt||'';
  for(const [id,all] of [['pendingTypes','allPendingTypes'],['pendingStatuses','allPendingStatuses']]){
  $(id).addEventListener('change',()=>{$(all).checked=false;});
  $(all).addEventListener('change',()=>{if($(all).checked)for(const option of $(id).options)option.selected=true;captureActiveSetup();refreshReport();});}
@@ -397,7 +403,7 @@ function init(){
  $('modal').addEventListener('click',e=>{if(e.target===$('modal')){signaturePersistence.flush();$('modal').hidden=true;}});
  window.addEventListener('storage',event=>{if(event.key===CONFIG_KEY)otherWindowSaved();});
  window.addEventListener('pagehide',()=>signaturePersistence.flush());
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();else otherWindowSaved();}); // a sleeping tab may have missed it
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')signaturePersistence.flush();else{otherWindowSaved();followToday();}}); // a sleeping tab may have missed both
  $('saveSettings').addEventListener('click',()=>{if(!['toInput','ccInput','bccInput'].every(k=>validateAddresses($(k).value))){text('settingsStatus','Check email address format, then save.');return;}if(profileShown()!==profileStart)syncProfile();saveLocalSettings();});
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
  $('profileName').addEventListener('change',syncProfile);
@@ -420,7 +426,7 @@ function init(){
  $('addSignature').addEventListener('click',()=>{const id='sig-'+Math.random().toString(36).slice(2,10);box.signatures.push({id,name:'New signature',content:''});editingProfileId=id;profileOptions();$('profileName').focus();});
  $('removeSignature').addEventListener('click',()=>{const others=list=>list.filter(s=>s.id!==editingProfileId);if(!saveBox({...box,signatures:others(box.signatures)},{signatures:others(state.settings.signatures)}))return;profileOptions();updateSignatureSelector();refreshReport();});
  $('exportSettings').addEventListener('click',()=>{if(state.tickets.length)captureSetup();storeSettings();fileDownload(JSON.stringify({version:1,settings:state.settings},null,2),'bmc-daily-email-settings.json','application/json');});
- $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());const settings=data.settings;if(!settings||typeof settings!=='object'||!Array.isArray(settings.signatures))throw Error('Invalid settings file');if(settings.headerLogo&&!validHeaderLogo(settings.headerLogo))throw Error('Invalid or oversized header logo in settings file. Previous settings kept.');const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))},DEFAULTS);if(candidate.reportContent==='monthly'&&candidate.monthlyAsAt===undefined)candidate.monthlyAsAt=candidate.asAt||'';if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){updateLogoPanel(ex.message,true);toast(ex.message)}e.target.value='';});
+ $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());const settings=data.settings;if(!settings||typeof settings!=='object'||!Array.isArray(settings.signatures))throw Error('Invalid settings file');if(settings.headerLogo&&!validHeaderLogo(settings.headerLogo))throw Error('Invalid or oversized header logo in settings file. Previous settings kept.');const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))},DEFAULTS);if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){updateLogoPanel(ex.message,true);toast(ex.message)}e.target.value='';});
  $('demoBtn').addEventListener('click',()=>loadDemo().catch(e=>toast(e.message)));
  $('fileInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)await importFile(f);e.target.value='';});
  ['dateInput','groupFilter','eventFilter'].forEach(k=>$(k).addEventListener('change',refreshReport));

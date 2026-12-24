@@ -122,6 +122,12 @@ export function dedupeTickets(tickets) {
 const completed = new Set(['closed','resolved']);
 const terminal=new Set(['closed','resolved','cancelled','canceled']);
 const knownStatuses=new Set([...terminal,'new','assigned','created','pending','work in progress','in progress','wip','waiting user reply','awaiting user','pending user','waiting for user','on hold','hold']);
+/** B20, F3: true when any row of the file is later than the report date, whatever the scope of the report:
+ * then its Outstanding figure is the one of the export, not of that date. */
+export function hasLaterActivity(allTickets,reportDate) {
+  const [y,m,d]=String(reportDate).split('-').map(Number),nextDay=new Date(y,m-1,d+1).getTime()/86400000;
+  return allTickets.some(t=>t.created>reportDate||t.resolved>reportDate||t.modifiedRank>=nextDay);
+}
 export function generateReport(allTickets,options) {
   const {reportDate, groupFilter='All',contractFilter='All',excludeEvents=true} = options;
   const deduped=dedupeTickets(allTickets);
@@ -134,8 +140,7 @@ export function generateReport(allTickets,options) {
   const pending=unique.filter(t=>!terminal.has(t.status.toLowerCase()));
   // B19: these tickets cannot be counted on any day, so the page says how many there are.
   const missingDates={resolved:unique.filter(t=>completed.has(t.status.toLowerCase())&&!t.resolved).length,created:unique.filter(t=>!t.created).length};
-  // B20: true when the export has newer activity, so pending is not the figure of the report date.
-  const laterActivity=unique.some(t=>t.created>reportDate||t.resolved>reportDate);
+  const laterActivity=hasLaterActivity(allTickets,reportDate);
   // Unknown statuses retain the existing pending-count behaviour but are now visible.
   const unknownByName=new Map();
   for(const ticket of unique){

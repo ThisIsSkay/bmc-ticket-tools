@@ -10,7 +10,8 @@ Choose **Monthly pending tickets** under Report content, upload that day's raw
 export and confirm **Reporting / export date**. This includes older outstanding
 tickets, subject to your selected scope; it does not filter to tickets created
 that month. Monthly subject and introduction are separate fields in Email settings.
-The date is today unless you choose another one. A date you chose earlier is kept and named, with a **Use today** button.
+The date is today unless you choose another one, also when the page stays open overnight: the first export of the new day
+shows you the report as at today instead of exporting it. A date you chose earlier is kept and named, with a **Use today** button.
 The outstanding/monthly ticket list is **newest submitted first** by default (same day: higher Ticket ID first; no submit date last). **Ticket list order** switches to oldest first, and **Group tickets by assigned group** lists each group together (A to Z) with a heading row such as "NCC_EUC · 12 tickets" in the email and plain text. The dashboard, email, plain text and Excel all use the same order; totals and summaries do not change. Both choices are remembered. Use **All ticket types** / **All outstanding statuses** to include new values on later uploads. Selecting a list narrows scope; excluded values are shown with counts. Use **Save report setup** to persist scope. The monthly reporting date is preserved across uploads and is separate from the weekly age reference date. Manual scope edits remain active across
 uploads. The header logo panel supports square PNGs as well as wide logos and is
 visible at the top of every report (daily, outstanding, monthly) in every theme: in theme C's logo slot, otherwise in a row above the greeting.
@@ -111,7 +112,7 @@ Both screens should share the normalized import data and configuration. The curr
 - Ticket IDs deduplicate by Last Modified Date, then last row order in exported file.
 - EVT events excluded by default; can be included.
 - A completed ticket without a readable Resolved Date, or any ticket without a readable Submit Date, is in no daily figure; a notice says how many there are.
-- A daily email for a date before the newest activity says **Outstanding at export**, because that count is a current snapshot.
+- A daily email for a date before the newest activity in the file (any contract or group, also Last Modified Date) says **Outstanding at export**, because that count is a current snapshot.
 - The file is read by the same rules as in the other tabs: docs/whatsapp-report.md, "How the file is read".
 - If the Resolved Date column is missing, reporting is blocked rather than showing an incorrect zero.
 

@@ -1,4 +1,4 @@
-import {dedupeTickets, generateReport} from './report-core.mjs';
+import {dedupeTickets, generateReport, hasLaterActivity} from './report-core.mjs';
 
 /** null means All (including future contracts); [] means an explicit empty scope. */
 export function contractsFromSetup(setup) {
@@ -19,5 +19,5 @@ export function generateContractReport(tickets, options, contracts=null) {
   if(contracts===null)return generateReport(tickets,{...options,contractFilter:'All'});
   const unique=dedupeTickets(tickets);
   const report=generateReport(unique.filter(ticket=>contracts.includes(ticket.contract)),{...options,contractFilter:'All'});
-  return {...report,rawCount:tickets.length,duplicateCount:tickets.length-unique.length};
+  return {...report,rawCount:tickets.length,duplicateCount:tickets.length-unique.length,laterActivity:hasLaterActivity(tickets,options.reportDate)};
 }
