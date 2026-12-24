@@ -50,8 +50,9 @@ job('WhatsApp never arrives', { clock: true }, async ({ profile, open }) => {
   await page.clock.fastForward(21_000);
   match(await pane(page, 'WhatsApp Report').innerText(), /WhatsApp Report is taking too long to load/, 'after 20 seconds the section says so');
   same(await pane(page, 'WhatsApp Report').getByRole('button').allInnerTexts(), ['Try again', 'Reload page'], 'and what can be done');
-  release();
   await pane(page, 'WhatsApp Report').getByRole('button', { name: 'Try again' }).click();
+  match(await pane(page, 'WhatsApp Report').innerText(), /Loading WhatsApp Report/, 'Try again waits again');
+  release();
   await page.locator('.app-sidebar').waitFor();
   same(await page.locator('.tool-error').count(), 0, 'then the report is there');
 });
@@ -87,7 +88,7 @@ job('the time limit counts from the first visit', { clock: true }, async ({ prof
   void open;
 });
 
-for (const width of [390, 834, 1101, 1366, 1920]) job(`the reason for a "!" can be read at ${width} px`, { viewport: { width, height: 900 } }, async ({ open }) => {
+for (const width of [390, 834, 1101, 1181, 1280, 1366, 1920]) job(`the reason for a "!" can be read at ${width} px`, { viewport: { width, height: 900 } }, async ({ open }) => {
   const { page } = await open('whatsapp');
   await share(page, 'AsiaPac All Tickets Report - Dynamic Preview.xlsx', xlsx({ Small: tickets(1), Tickets: tickets(20) }));
   await settled(page, '✓✓✓');
@@ -98,8 +99,8 @@ for (const width of [390, 834, 1101, 1366, 1920]) job(`the reason for a "!" can 
   await survey.locator('#ticketSheet').selectOption('Small');
   await settled(page, '✓✓!');
   match(await reason(page), /^Check Survey: 1 row read, 20 in another tab\. Check the worksheet\.$/, 'the reason');
-  const fits = await page.evaluate(() => { const whole = (e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight; const bar = document.querySelector('.tool-bar'), box = document.querySelector('.shared-file-button').getBoundingClientRect(), edge = bar.getBoundingClientRect(); return { reason: whole(document.querySelector('.shared-file-status')), insideBar: box.top >= edge.top && box.bottom <= edge.bottom, sideways: document.documentElement.scrollWidth > innerWidth }; });
-  same(fits, { reason: true, insideBar: true, sideways: false }, 'nothing of it is cut off');
+  const fits = await page.evaluate(() => { const whole = (e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight; const bar = document.querySelector('.tool-bar'), box = document.querySelector('.shared-file-button').getBoundingClientRect(), edge = bar.getBoundingClientRect(); const oneLine = [...document.querySelectorAll('.tool-tab')].every((tab) => [...tab.querySelectorAll('span')].every((e) => e.offsetHeight < 30)); return { reason: whole(document.querySelector('.shared-file-status')), tabNames: oneLine, insideBar: box.top >= edge.top && box.bottom <= edge.bottom, sideways: document.documentElement.scrollWidth > innerWidth }; });
+  same(fits, { reason: true, tabNames: true, insideBar: true, sideways: false }, 'nothing of it is cut off');
 });
 
 job('two uploads in the same moment', {}, async ({ open }) => {

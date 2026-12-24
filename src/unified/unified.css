@@ -19,12 +19,13 @@
   border-bottom: 1px solid var(--app-line);
   box-shadow: var(--elev-sm);
 }
-.tool-brand { display: flex; align-items: center; gap: 10px; min-width: 226px; }
+.tool-brand { display: flex; align-items: center; gap: 10px; min-width: 226px; flex-shrink: 0; }
 .tool-brand .brand-mark { width: 32px; height: 32px; flex-basis: 32px; font-size: 15px; }
 .tool-brand .brand-title { font-size: 15px; font-weight: 700; color: var(--app-ink); line-height: 1.15; }
-.tool-brand .brand-subtitle { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--app-ink-soft); opacity: .7; }
+.tool-brand .brand-subtitle { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--app-ink-soft); }
 
-.tool-tabs { display: flex; align-items: center; gap: 4px; }
+/* Only the file box gives way when the bar gets narrow; a tab name never breaks into two lines. */
+.tool-tabs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .tool-tab {
   display: inline-flex;
   align-items: center;
@@ -36,13 +37,14 @@
   color: var(--app-nav-text);
   font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 .tool-tab:hover { background: var(--app-nav-hover); }
 .tool-tab-short { display: none; }
 .tool-tab-active, .tool-tab-active:hover { background: var(--nav-active-bg); color: var(--nav-active-fg); box-shadow: var(--elev-sm); }
 
-.tool-bar-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.tool-bar-actions { margin-left: auto; flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
 .tool-privacy { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--app-secondary-text); }
 .tool-privacy-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--sage-500); }
 
@@ -52,10 +54,14 @@
 /* One BMC export for every tab (owner, 2026-12-15). */
 .shared-file { flex: 0 1 260px; min-width: 0; }
 .shared-file-button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 4px 12px; border: 1px dashed var(--app-control-border); border-radius: var(--radius-control); background: var(--app-control-bg); color: var(--app-ink); cursor: pointer; text-align: left; }
+.shared-file-button svg { flex-shrink: 0; }
 .shared-file-button:hover { border-color: var(--accent-400); background: var(--accent-50); }
 .shared-file-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .shared-file-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shared-file-status { font-size: 11px; color: var(--app-secondary-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The reason for a "!" has to be readable without a mouse: more room, and two lines. */
+.shared-file-warn { flex-basis: 480px; }
+.shared-file-warn .shared-file-status { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 13px; }
 .tool-tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1; }
 .tool-tab-badge-ok { background: var(--sage-100); color: var(--sage-700); }
 .tool-tab-badge-warn { background: #fff1db; color: #7a4300; }
@@ -63,6 +69,7 @@ html[data-theme="dark"] .tool-tab-badge-warn { background: #3a2c12; color: #f4d5
 .tool-tab-badge-busy { background: var(--app-nav-hover); color: var(--app-secondary-text); }
 .tool-tab-active .tool-tab-badge-ok { background: var(--sage-100); }
 @media (max-width: 1440px) { .tool-privacy { display: none; } }
+@media (max-width: 1300px) { .tool-brand { min-width: 0; } }
 
 /* The native WhatsApp section sits below the tool bar. */
 .unified-app .app-shell { min-height: calc(100vh - var(--tool-bar-h)); }
@@ -80,6 +87,7 @@ html[data-theme="dark"] .tool-tab-badge-warn { background: #3a2c12; color: #f4d5
 .tool-error p { margin: 0 0 12px; color: var(--app-secondary-text); font-size: 14px; }
 .tool-error .tool-error-detail { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--app-ink-soft); }
 .tool-frame-missing { display: none; }
+.tool-error-actions { display: flex; gap: 10px; }
 .tool-error code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 
 /* The WhatsApp page's global CSS gives body a 1180px minimum (a desktop layout).
@@ -91,7 +99,7 @@ html[data-tool="email"] body, html[data-tool="survey"] body { min-width: 0; }
 /* Phones and narrow windows, every section: two tool-bar rows (brand and theme
    toggle, then the tabs with short labels) instead of one 1180px-wide line.
    --tool-bar-h follows, so the frames still fill the screen exactly. */
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   /* Tablets and half-width windows, Email and Survey: one line has no room left for the file name (B29).
      The WhatsApp section keeps its 1180px desktop layout down to 760px. */
   html:is([data-tool="email"], [data-tool="survey"]) { --tool-bar-h: 112px; }
@@ -123,6 +131,6 @@ html[data-tool="email"] body, html[data-tool="survey"] body { min-width: 0; }
   html[data-tool] .tool-brand .brand-title { display: none; }
   /* Room for the label and its ✓/! badge in a third of a phone screen. */
   html[data-tool] .tool-tab { gap: 5px; }
-  html[data-tool] .tool-tab svg { display: none; }
+  html[data-tool] :is(.tool-tab, .shared-file-button) svg { display: none; }
   html[data-tool] .tool-tab-badge { min-width: 16px; height: 16px; font-size: 10px; }
 }

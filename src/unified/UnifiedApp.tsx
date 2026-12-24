@@ -3,13 +3,13 @@ import { FileImage, FileSpreadsheet, Mail, Moon, Sun, Users } from 'lucide-react
 import { loadTheme, saveTheme } from '../lib/storage'
 import type { AppTheme } from '../lib/storage'
 import { frameHasPage, guardFileDrops, themeFrame } from './frameTheme'
-import { SectionBoundary } from './SectionBoundary'
+import { SectionBoundary, SectionProblem } from './SectionBoundary'
 import { TOOLS, toolFromHash } from './tools'
 import { fileSignature } from '../lib/fileSignature'
 import type { ToolId } from './tools'
 
-// The live WhatsApp report app, unchanged, loaded only when its section opens.
-const WhatsAppReport = lazy(() => import('../App'))
+// The live WhatsApp report app, unchanged, loaded only when its section opens. Each attempt asks for it anew.
+const loadWhatsApp = () => lazy(() => import('../App'))
 
 const ICONS: Record<ToolId, typeof FileImage> = { whatsapp: FileImage, email: Mail, survey: Users }
 
@@ -25,6 +25,7 @@ export function UnifiedApp() {
   const [problems, setProblems] = useState<Partial<Record<ToolId, string>>>({})
   const setProblem = useCallback((id: ToolId, text = '') => setProblems((state) => ((state[id] ?? '') === text ? state : { ...state, [id]: text })), [])
   const [attempts, setAttempts] = useState<Partial<Record<ToolId, number>>>({})
+  const [WhatsAppReport, setWhatsAppReport] = useState(loadWhatsApp)
 
   useEffect(() => { guardFileDrops(window) }, [])
 
@@ -42,6 +43,7 @@ export function UnifiedApp() {
   const delivered = useRef(new WeakMap<Document, number>())
   const loaded = useRef<Partial<Record<ToolId, boolean>>>({})
   const sharedInput = useRef<HTMLInputElement | null>(null)
+  const uploads = useRef(0)
   const deliver = useCallback((id: ToolId, file: SharedFile | null) => {
     if (!file || !loaded.current[id]) return
     try {
@@ -55,7 +57,7 @@ export function UnifiedApp() {
   }, [])
   const chooseShared = (file: File | undefined) => {
     if (!file) return
-    const next: SharedFile = { file, id: Date.now(), at: new Date() }
+    const next: SharedFile = { file, id: uploads.current += 1, at: new Date() }
     setShared(next)
     // CX-15: the content fingerprint arrives a moment later; until then names are compared.
     void fileSignature(file).then((sig) => setShared((current) => (current && current.id === next.id ? { ...current, sig } : current)))
@@ -138,15 +140,19 @@ export function UnifiedApp() {
     loaded.current[id] = works
     deliver(id, sharedRef.current) // no-op if its 'bmc-ready' already got the file
   }, [theme, deliver, setProblem])
-  // A file that never arrives reports nothing at all, so waiting ends after a while. A known problem stays as it is.
+  // A file that never arrives reports nothing at all, so waiting ends a while after the section was opened (not after
+  // the latest one was). A known problem stays as it is.
+  const waitingSince = useRef<Partial<Record<ToolId, number>>>({})
   useEffect(() => {
     const timers = visited.filter((id) => !loaded.current[id]).map((id) => window.setTimeout(() => {
       if (!loaded.current[id]) setProblems((state) => (state[id] ? state : { ...state, [id]: `${TOOLS.find((item) => item.id === id)?.label} is taking too long to load` }))
-    }, LOAD_LIMIT_MS))
+    }, (waitingSince.current[id] ??= Date.now()) + LOAD_LIMIT_MS - Date.now()))
     return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [visited, attempts])
   const retry = (id: ToolId) => {
     loaded.current[id] = false
+    delete waitingSince.current[id]
+    if (id === 'whatsapp') setWhatsAppReport(loadWhatsApp())
     setProblem(id)
     setThemed((state) => ({ ...state, [id]: false }))
     setAttempts((state) => ({ ...state, [id]: (state[id] ?? 0) + 1 }))
@@ -176,12 +182,12 @@ export function UnifiedApp() {
           })}
         </nav>
         <div
-          className="shared-file"
+          className={states && Object.values(states).some((state) => state.kind === 'warn') ? 'shared-file shared-file-warn' : 'shared-file'}
           onDragOver={(event) => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault() }}
           onDrop={(event) => { const file = event.dataTransfer?.files?.[0]; if (file) { event.preventDefault(); chooseShared(file) } }}
         >
           <input ref={sharedInput} type="file" accept=".xlsx,.csv" hidden aria-label="BMC export for all tabs" onChange={(event) => { chooseShared(event.target.files?.[0]); event.target.value = '' }} />
-          <button type="button" className="shared-file-button" onClick={() => sharedInput.current?.click()} title={shared ? `Choose another BMC export for all three tabs (now ${shared.file.name})` : 'Choose or drop the BMC export once; WhatsApp, Email and Survey all load it'}>
+          <button type="button" className="shared-file-button" onClick={() => sharedInput.current?.click()} title={shared ? `${summary(shared, states)}\nChoose another BMC export for all three tabs (now ${shared.file.name})` : 'Choose or drop the BMC export once; WhatsApp, Email and Survey all load it'}>
             <FileSpreadsheet size={16} strokeWidth={2.3} aria-hidden="true" />
             <span className="shared-file-text">
               <span className="shared-file-name">{shared ? shared.file.name : 'Load BMC export'}</span>
@@ -201,8 +207,8 @@ export function UnifiedApp() {
       <div className="tool-panes">
         {visited.includes('whatsapp') && (
           <section className="tool-pane tool-pane-native" hidden={tool !== 'whatsapp'} aria-label="WhatsApp Report">
-            <SectionBoundary name="WhatsApp Report" onError={onWhatsAppError}>
-              <Suspense fallback={<div className="tool-loading">Loading WhatsApp Report…</div>}>
+            <SectionBoundary key={attempts.whatsapp ?? 0} name="WhatsApp Report" problem={problems.whatsapp} onError={onWhatsAppError} onRetry={() => retry('whatsapp')}>
+              <Suspense fallback={problems.whatsapp ? <SectionProblem title={problems.whatsapp} onRetry={() => retry('whatsapp')} /> : <div className="tool-loading">Loading WhatsApp Report…</div>}>
                 <WhatsAppReport theme={theme} onThemeChange={setTheme} onDataChange={onWhatsAppData} sharedFile={shared} onFileStatus={onWhatsAppStatus} />
               </Suspense>
             </SectionBoundary>
@@ -274,7 +280,8 @@ function summary(shared: SharedFile | null, states: Record<ToolId, TabState> | n
   const warn = all.find((item) => item.kind === 'warn')
   if (warn) return `Check ${LABELS[warn.id]}: ${warn.text}`
   if (all.some((item) => item.kind === 'busy')) return 'Loading into all three tabs…'
-  return `Loaded in all three tabs · ${shared.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+  // With the day: the page may stay open overnight, and every export has the same name.
+  return `Loaded in all three tabs · ${shared.at.toLocaleString('en-SG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}`
 }
 
 function TabBadge({ state }: { state: TabState }) {
