@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mergeEntries, parseEntries } from '../components/ListField'
 import { defaultColumnMapping, defaultConfig, requiredColumnKeys } from '../config/defaults'
 import { autoDetectColumns } from '../lib/import'
-import { normalizeRows } from '../lib/normalize'
+import { normalizeRows, normalizeStatus, wordsWithoutEffect } from '../lib/normalize'
 import * as report from '../lib/report'
 import * as storage from '../lib/storage'
 import type { AppConfig, ColumnMapping, RawRow } from '../types'
@@ -114,6 +114,21 @@ describe('B13 one Closed rule for both figures', () => {
     const metrics = report.aggregateTickets(normalizeRows([...rows, row('INC900000003', 'Cancelled', TODAY)], columns, withTeams({ statuses })), TODAY)
     expect([metrics.summaryBuckets.EUC.pending, metrics.pendingClosed.EUC.closed]).toEqual([1, 1])
   })
+  it('a word in Closed counts as Closed, also when another box holds it', () => {
+    for (const box of ['New', 'Pending', 'Work in Progress', 'Cancelled'] as const) {
+      const statuses = { ...defaultConfig.statuses, [box]: [...defaultConfig.statuses[box], 'completed'], Closed: ['closed', 'resolved', 'completed'] }
+      expect([box, normalizeStatus('Completed', statuses)]).toEqual([box, 'Closed'])
+    }
+  })
+  it('the Rules screen names every word that has no effect where it stands', () => {
+    expect(wordsWithoutEffect(defaultConfig)).toEqual([])
+    const statuses = { ...defaultConfig.statuses, New: ['new', 'Created'], Pending: ['pending', 'completed', 'resolved'], Closed: ['closed', 'completed', 'created', 'cancelled'] }
+    const categories = { ...defaultConfig.categories, Onboarding: ['laptop'], Offboarding: ['return laptop', 'leaver'], Schedule: ['Leaver'], Incident: ['laptop'] }
+    expect(wordsWithoutEffect({ ...withTeams(), statuses, categories })).toEqual([
+      '“Created” in New counts as Closed.', '“completed” in Pending counts as Closed.', '“resolved” in Pending counts as Closed.', '“cancelled” in Closed counts as Cancelled.',
+      '“return laptop” in Offboarding counts as Onboarding.', '“Leaver” in Schedule counts as Offboarding.',
+    ])
+  })
   it('the ticket list shows the same tickets as the figure', () => {
     const tickets = normalizeRows(rows, columns, withTeams({ statuses: { ...defaultConfig.statuses, Closed: ['completed'] } }))
     expect(report.closedOnReportDateTickets(tickets, TODAY).map((t) => t.id)).toEqual(['INC900000001', 'INC900000002'])
@@ -141,9 +156,17 @@ describe('B14 feedback numbers belong to one day', () => {
     expect(storage.loadFeedback(TODAY)).toEqual({ EUC: 2, System: 0, Network: 1 })
     expect(storage.loadFeedback('2026-12-24')).toEqual({ EUC: 0, System: 0, Network: 0 })
   })
-  it('numbers saved by the older version, without a date, are still read once', () => {
+  it('numbers without a date are not today’s, neither saved ones nor those in a settings file', async () => {
     store.setItem('bmc-report:feedback:v1', JSON.stringify({ EUC: 5, System: 1, Network: 0 }))
-    expect(storage.loadFeedback(TODAY)).toEqual({ EUC: 5, System: 1, Network: 0 })
+    expect(storage.loadFeedback(TODAY)).toEqual({ EUC: 0, System: 0, Network: 0 })
+    const { readConfiguration } = await import('../lib/configImport')
+    const file = (extra: object) => readConfiguration(JSON.stringify({ statuses: { Pending: ['pending'] }, feedback: { EUC: 5 }, ...extra }), defaultConfig, TODAY)
+    for (const extra of [{}, { exportedAt: 'yesterday' }, { exportedAt: 5 }]) {
+      const { feedback, imported, note } = file(extra)
+      expect([feedback, imported]).toEqual([undefined, ['status rules']])
+      expect(note).toMatch(/feedback numbers .* left out/)
+    }
+    expect(file({ exportedAt: new Date(2026, 11, 23, 23, 59).toISOString() }).feedback).toEqual({ EUC: 5 })
   })
 })
 

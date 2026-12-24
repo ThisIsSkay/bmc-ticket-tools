@@ -182,6 +182,21 @@ job('B04 typing in the rules and alias boxes', async ({ L, load, box, config, na
   ok((await counts()).slice(0, 3), [0, 2, 1], 'B04: the team keeps its tickets');
 });
 
+job('a word that stands in two boxes of the Rules screen', async ({ L, load, nav, box, counts }) => {
+  await load(csv([row('INC900000001', 'Completed', '2026-12-23'), row('INC900000002', 'Assigned', '', 'Sam Example')]));
+  const warnings = () => L('.rule-warning').allInnerTexts();
+  await nav('Rules').click();
+  await box('Pending').fill('pending\ncompleted');
+  await box('Pending').blur();
+  ok([(await counts())[2], (await counts())[1]], [0, 1], 'completed was added to Pending');
+  await nav('Rules').click();
+  ok(await warnings(), [], 'nothing to say yet');
+  await box('Closed').fill('closed\nresolved\ncompleted');
+  await box('Closed').blur();
+  match((await warnings()).join(), /“completed” in Pending counts as Closed\./, 'then to Closed as well: the screen names the word and what counts');
+  ok([(await counts())[2], (await counts())[1]], [1, 0], 'and it counts as Closed');
+});
+
 job('text typed in a box is kept and saved, whatever happens to the box', async ({ L, page, load, upload, slowReads, box, config, nav, reload, profile, target }) => {
   const type = async (label, text) => { await box(label).focus(); await box(label).press('Control+End'); await box(label).pressSequentially(text); };
   // What a browser does when another window or program comes to the front: the box gets blur and focusout, and keeps the cursor.
@@ -392,6 +407,12 @@ job('B14 details of the last report', async ({ L, page, load, counts, setNow, re
   await load(GOOD);
   await nav('Dashboard').click();
   ok(await feedback(), ['0', '3', '0'], 'B14: and is remembered that day');
+  // As the version before B14 saved them: without a date.
+  await page.evaluate(() => localStorage.setItem('bmc-report:feedback:v1', JSON.stringify({ EUC: 2, System: 0, Network: 1 })));
+  await reload();
+  await load(GOOD);
+  await nav('Dashboard').click();
+  ok(await feedback(), ['0', '0', '0'], 'B14: numbers without a date are not taken for those of today');
 });
 
 job('B16 engineers without tickets, and an older export', async ({ load, counts, notices, setNow }) => {
