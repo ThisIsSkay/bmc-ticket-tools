@@ -51,8 +51,8 @@ breaks('S77', 'survey', 'the same headings again need no check', FILE, 'found.le
 breaks('S78', 'survey', 'a person called Email is not a row of headings', FILE, 'found.length>1&&found.some', 'found.some');
 breaks('S75', 'browser:survey-recipients', 'a workbook in which another sheet can be used is loaded', APP, 'return at&&!problem(at);', 'return false;');
 breaks('S76', 'browser:survey-recipients', 'a list of statuses beside the tickets is not another sheet of tickets', APP, 'findTickets({[sheet]:sheets[sheet]},2)', 'findTickets({[sheet]:sheets[sheet]})');
-breaks('S79', 'browser:survey-recipients', 'people below a second row of headings need a check', APP, 'flagOtherHeadings(entries,sources.directory.table.rowNumbers,headingsBelow());');
-breaks('S80', 'browser:survey-recipients', 'people above it do not', MATCH, 'if(rowNumbers[e.row]>row)e.warnings', 'e.warnings');
+breaks('S79', 'browser:survey-recipients', 'people below a second row of headings need a check', APP, 'flagOtherHeadings(entries,headingsBelow());');
+breaks('S80', 'browser:survey-recipients', 'people above it do not', MATCH, 'if(e.row>row)e.warnings', 'e.warnings');
 // ---- Customer Survey: the draft ----
 breaks('S20', 'survey', 'customers are in Bcc only (.eml)', DRAFT, "...addressHeader('Bcc', recipients),", "...addressHeader('Cc', recipients),");
 breaks('S21', 'survey', 'customers are in Bcc only (Gmail)', DRAFT, "'&bcc=' + enc(recipients.join(','))", "'&cc=' + enc(recipients.join(','))");
