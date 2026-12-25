@@ -1,5 +1,6 @@
 import {contractsFromSetup,contractLabel,missingContracts,generateContractReport} from './lib/contract-scope.mjs';
 import {exportGuard,EMPTY_SCOPE_MESSAGE} from './lib/export-guard.mjs';
+import {confirmPairs,newRecipients} from './lib/known-pairs.mjs';
 import {readHeaderLogo,logoDisplaySize,logoWarning,persistCandidate} from './lib/header-logo.mjs';
 import {buildWorkbook} from './lib/workbook.mjs';
 import {dayNumber} from './lib/ageing.mjs';
@@ -14,6 +15,7 @@ import {buildPendingView,pendingCaption,pendingColumns,pendingTicketValues,norma
 
 const $=id=>document.getElementById(id);
 const CONFIG_KEY='bmc-daily-email-report:settings:v1';
+const store=(()=>{try{return window.localStorage;}catch{return null;}})();
 const MONTHLY={monthlySubject:'Monthly pending tickets — {date}',monthlyIntro:'Please find below the monthly pending ticket report as at {date}.'};
 const DEFAULTS={...MONTHLY,to:'',cc:'',bcc:'',subject:'Daily BMC Ticket Report – {date}',greeting:'Hi Team,',intro:'Please find below the daily BMC ticket activity report.',client:'classic',reportContent:'daily',showEngineer:false,pendingSubject:PENDING_SUBJECT,pendingIntro:PENDING_INTRO,emailVariant:'A',emailSender:{name:'',title:'',company:'',phone:''},signatureId:'',signatures:[{id:'support',name:'IT Support Team',content:'Best regards,\nIT Support Team'}]};
 const state={contracts:null,groups:null,file:null,rows:[],tickets:[],mapping:{},date:'',report:null,pendingView:null,settings:loadSettings(),sourceInfo:'',dataWarnings:[]};
@@ -390,9 +392,11 @@ async function scopeConfirmed(){
  // RD-01: one safeguard for every export path and every report mode (lib/export-guard.mjs).
  const mode=isMonthly()?'monthly':isPending()?'pending':'daily';
  const counts=isPending()?(state.pendingView?{total:state.pendingView.total}:null):(state.report?state.report.counts:null);
- const guard=exportGuard({tickets:state.tickets,contracts:state.contracts,hasContractColumn:Boolean(state.mapping.contract),mode,asAt:$('asAt').value,scopeError:state.scopeError,to:state.settings.to,cc:state.settings.cc,bcc:state.settings.bcc,reportDate:isPending()?($('asAt').value||'current snapshot'):(state.report?.reportDate||''),counts});
+ const one=Boolean(state.mapping.contract)&&state.contracts!==null,people=ADDRESS_BOXES.flatMap(([,,key])=>recipients(state.settings[key]));
+ const guard=exportGuard({newPeople:one?newRecipients(store,state.contracts,people):[],tickets:state.tickets,contracts:state.contracts,hasContractColumn:Boolean(state.mapping.contract),mode,asAt:$('asAt').value,scopeError:state.scopeError,to:state.settings.to,cc:state.settings.cc,bcc:state.settings.bcc,reportDate:isPending()?($('asAt').value||'current snapshot'):(state.report?.reportDate||''),counts});
  if(guard.block){toast(guard.block);return false;}
- return guard.confirm?askScope(guard.confirm):true;
+ if(!guard.confirm)return true;
+ const yes=await askScope(guard.confirm);if(yes&&one)confirmPairs(store,state.contracts,people);return yes;
 }
 function workbookBytes(){if(dayNumber($('asAt').value)===null)throw Error('Choose an age reference date before exporting Excel.');return buildWorkbook(state.pendingView,state.settings.showEngineer,globalThis.XLSX);}
 function init(){

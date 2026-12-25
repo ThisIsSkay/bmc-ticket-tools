@@ -22,6 +22,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | WhatsApp | Feedback numbers start at 0 each day | 2026-12-23 * | verify-whatsapp-setup |
 | WhatsApp | A file without activity today gives a warning, not a block | 2026-12-23 * | verify-whatsapp-setup |
 | Email | All contracts, or a file without contracts, asks before every export; no contract blocks | 2026-11-26 | verify-export-scope |
+| Email | With chosen contracts, the page asks when somebody in To, Cc or Bcc was not confirmed for them in this browser before; after OK not again | 2026-12-25 * | known-pairs tests, verify-email-windows |
 | Email | Outstanding lists are newest first, optionally grouped by assigned group | 2026-11-27 | verify-pending-order |
 | Email | Outstanding = every status except Closed, Resolved and Cancelled, as at the export | 2026-11-18 | report tests |
 | Email, Survey | No Classic Outlook .ps1: company PCs block downloaded scripts | 2026-12-17 | verify-export-scope, verify-survey |
@@ -99,5 +100,5 @@ A decision changes only when the owner says so. "Checked by" names the test that
 |---|---|---|
 | Is a requester without the middle name of a contact (First Last for First Middle Last) only a suggestion? | One more Confirm for 1 of 391 real requesters; the other way round, another person could be confirmed in bulk | Yes, as built |
 | The four choices of batches 2 to 5 marked * above | They are live | Keep |
-| May Email ask once when the recipients and the contract have not been exported together before? | Recipients and scope are saved separately. Customer A's saved scope and customer B's address, saved last, meet at the next visit, and with one contract chosen no question is asked | Yes |
+| May Email ask the first time somebody gets the tickets of a contract? | Recipients and scope are saved separately: customer A's saved scope and customer B's address can meet at the next visit. Everybody is asked once per contract and recipient after the update | Yes, as built. The commit stands alone |
 | Should Open in Gmail stop putting the customers' addresses into the link? | They stay in the browser history of that computer | Keep on a personal computer; copy the list instead on a shared one |

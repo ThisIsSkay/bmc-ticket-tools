@@ -19,7 +19,7 @@ Works in Edge or Chrome, on a computer or a phone. Nothing to install.
 ## Privacy
 
 - Ticket files are read in your browser only. There is no server and nothing is uploaded; closing or reloading the tab clears them.
-- The browser remembers settings only: column choices, engineer teams, rules, feedback counts and the theme (WhatsApp); recipients, wording, sender details, signatures and the logo (Email); the draft text, survey link, To line, group ticks and date order (Survey). Never ticket rows, contact lists or survey decisions.
+- The browser remembers settings only: column choices, engineer teams, rules, feedback counts and the theme (WhatsApp); recipients, wording, sender details, signatures, the logo and a code for each recipient you confirmed for a contract (Email); the draft text, survey link, To line, group ticks and date order (Survey). Never ticket rows, contact lists or survey decisions.
 - Nothing is sent for you. Every email opens as an unsent draft that you check and send yourself.
 - The app makes no requests outside this site (fonts are bundled or system fonts). The only hand-offs are the ones you click: opening Outlook or Gmail with a draft.
 - The app is hosted on public GitHub Pages. Your files are still read only in your browser, but check your organization's rules before using real customer information.

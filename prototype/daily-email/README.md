@@ -59,7 +59,9 @@ Group and contract choices stay when a new file is loaded. A chosen group or con
 the file does not have is named and stops the export until you untick it; tickets in groups
 you have not ticked are listed. When all contracts are selected, with the box or one by one,
 every export first asks you to check the customer; the question names the scope and every
-recipient (To, Cc and Bcc), and starts on **Cancel**. The scope notice is a
+recipient (To, Cc and Bcc), and starts on **Cancel**. With one or more contracts chosen, the
+same question comes only when somebody in To, Cc or Bcc was not confirmed for that contract in
+this browser before; after **OK** it does not come again for them. The scope notice is a
 reminder to check the intended customer; a contract is not assumed to identify a
 customer automatically. Drafts remain unsent until reviewed and sent in your client.
 
