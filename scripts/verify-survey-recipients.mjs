@@ -459,6 +459,21 @@ job('texts forgotten in one window do not come back from another', BOTH, { setti
   same((await two.stored()).draft, ['old@example.com', 'New subject', 'https://forms.example.com/new', standard], 'also a text written again on purpose');
   await one.L('#editDraft').click(); await one.L('#draftDialog .use-other-draft').click(); await one.L('#draftDone').click();
   same(await one.draft(), ['old@example.com', 'New subject', 'https://forms.example.com/new', standard], 'the first window can use them');
+  // Forgotten and written again in the same moment: when the other window hears of it, something is saved again.
+  await one.F().evaluate(() => { document.getElementById('forgetSettings').click(); const box = document.getElementById('draftSubject'); box.value = 'Fresh start'; box.dispatchEvent(new Event('input', { bubbles: true })); });
+  await two.page.waitForTimeout(200);
+  await two.type('draftSubject', 'Second window');
+  same((await two.stored()).draft, ['', 'Second window', '', standard], 'the old address and link do not come back');
+  // Windows that share one process: when this one hears that the texts were removed, something new is stored already.
+  await two.type('draftLink', 'https://forms.example.com/shared');
+  await two.F().evaluate((key) => { dispatchEvent(new StorageEvent('storage', { key, newValue: null })); }, SETTINGS);
+  await two.type('draftSubject', 'Shared process');
+  same((await two.stored()).draft, ['', 'Shared process', '', standard], 'the same for windows in one process');
+  // A window that was asleep when the texts were forgotten hears of it when it is shown again.
+  await two.type('draftLink', 'https://forms.example.com/asleep');
+  await two.F().evaluate((key) => { localStorage.removeItem(key); document.dispatchEvent(new Event('visibilitychange')); }, SETTINGS);
+  await two.type('draftSubject', 'Awake again');
+  same((await two.stored()).draft, ['', 'Awake again', '', standard], 'after sleeping');
 });
 
 // WhatsApp says the same: sheetNotice in src/lib/import.ts. The sheet with the most rows is used (B18), which can be an old one.

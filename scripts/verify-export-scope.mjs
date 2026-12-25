@@ -42,7 +42,9 @@ let checks = 0;
 async function run(browser, target) {
   const ctx = await browser.newContext({ acceptDownloads: true, timezoneId: 'Asia/Singapore', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route((u) => !u.href.startsWith(origin) && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), (route) => route.abort());
-  const page = await ctx.newPage();
+  await ctx.addInitScript(() => { window.checkMade = 0; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.checkMade += 1; click.call(this); }; });
+  const page = await ctx.newPage(), files = [];
+  page.on('download', (d) => files.push(d));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   let answer = 'dismiss';
@@ -66,10 +68,13 @@ async function run(browser, target) {
   const deliver = async (kind) => {
     if (kind === 'eml') await L('#clientChoice').selectOption('new');
     const sel = { copy: '#copyHtml', html: '#downloadHtml', eml: '#downloadEml', xlsx: '#downloadWorkbook' }[kind];
-    const dl = page.waitForEvent('download', { timeout: 1500 }).catch(() => null);
+    const before = files.length;
     const dialog = await clickExport(L, sel, { accept: answer === 'accept' });
-    const download = await dl;
     await page.waitForTimeout(200);
+    // The page itself says whether it made a file, however slow the computer is.
+    const made = await F().evaluate(() => window.checkMade);
+    for (let i = 0; files.length < made && i < 300; i += 1) await page.waitForTimeout(50);
+    const download = made > before ? files[made - 1] : null;
     return { download, dialog, text: download ? readFileSync(await download.path(), 'utf8') : '' };
   };
   const pickContracts = async (values) => {
