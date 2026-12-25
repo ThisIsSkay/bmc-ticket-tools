@@ -2,6 +2,37 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
+## Batch 10: a second independent release review of bb4fbe0 — 2026-12-25 (Claude), not published yet
+
+The owner had the live version reviewed by another tool (Codex). It reported 21 findings. Each was repeated on
+`bb4fbe0` and on `e59b60e` before anything was changed.
+
+| | Finding | Since | Result |
+|---|---|---|---|
+| 01 | Email: customer A's contract saved again beside customer B's recipients; the next visit exported without a question | batch 8 | Asks before somebody gets the tickets of a contract for the first time in this browser. **Visible change, own commit, for the owner to confirm** |
+| 02 | Survey: a refused customer address in To was saved and used for the next survey | before | Never saved; leaves with its contact list |
+| 03 | Survey: contacts came from a hidden sheet although a visible one had another address | before | Visible sheets first; another address for the same name needs a check |
+| 04 | Survey: a short name in the Name column matches without a check | before | Kept: the list itself calls the person so. The notes said "every layout", which was wrong |
+| 05 | All: times were rounded to the second, so the older row of a ticket could win and 23:59:59.7 became the next day | batch 7 | Read as written; only the few thousandths a program loses are corrected |
+| 06 | Survey: forgotten texts came back from another window | batch 6 | Stay forgotten |
+| 07 | Survey: a ticket that was cancelled later could still be confirmed by hand | before | Kept (every row can be reviewed), but it now names the status of the other row |
+| 08 | Survey: a contact list with a damaged table deleted the confirmations | before | Changes nothing now. The claim in batch 6 was too wide |
+| 09 | All: a date that does not exist (01/32/2026) decided how the others are read | before | Ignored as a proof |
+| 10 | Survey: the chosen date order is used for the next file | before | Kept: the owner's choice of 2026-11-26 |
+| 11 | All: the day follows the time zone of the computer | before | Kept: the owner's rule. Known limit |
+| 12 | Email: a heading that stands twice made it choose another sheet | before | Corrected |
+| 13 | WhatsApp: an old column choice is gone after the update | batch 7 | Known and on purpose, see below |
+| 14 | WhatsApp: an image in the first second after midnight had the day before on it | before | One clock, checked again at the export |
+| 15, 16 | Email: a signature typed when none was left, or a new name still in its box, was lost | before | Saved while typing |
+| 17 | Survey: an apostrophe in an address blocked another mailbox | batch 6 | Corrected |
+| 18 | Two description headings give different text | before | Known limit |
+| 19 | A CSV renamed to .xlsx: only WhatsApp reads it | before | Kept. The review said that only Email refuses it; the Survey does too |
+| 20 | A unit test failed with `CHROMIUM_PATH` set | batch 9 | Corrected |
+| 21 | Survey: a quick second tap in the question was ignored without a word | batch 6 | The page says what to do |
+
+**One expectation changed:** verify-survey wanted a refused To address to be remembered after a reload. It now wants
+it not to be; everything else in that test is kept.
+
 ## Independent review of the live version, and batches 6 to 9 — 2026-12-24 (Claude), published 2026-12-25
 
 Batches 2 to 5 went live before anybody else had looked at them. Six reviewers who did not write the code
@@ -19,13 +50,13 @@ correction for B24 of the day before had caused it.
 
 | Batch | What it corrects |
 |---|---|
-| 6 Survey | Who may become a recipient without a check: equal letters with other word ends, characters nobody sees, a name without its middle part; contact lists without headings, with an empty first column or a second sheet; addresses in To; unfilled placeholders; texts at their limit; a file that cannot be used changes nothing |
+| 6 Survey | Who may become a recipient without a check: equal letters with other word ends, characters nobody sees, a name without its middle part; contact lists without headings, with an empty first column or a second sheet; addresses in To; unfilled placeholders; texts at their limit; a file that cannot be used changes nothing (one case was missed: batch 10, 08) |
 | 7 WhatsApp | No report while a column is missing or an engineer is in two teams, by any road; a column picked once no longer replaces the right one later; settings files apply completely or not at all; typed rules are kept; which sheet is used; tickets whose date cannot be read are named |
 | 8 Email | Two windows (above); saving the scope; "at export" when any row of the file is later; the question names To, Cc and Bcc and starts on Cancel; the monthly date after midnight; settings files; signatures from Outlook |
 | 9 All | A section that does not arrive says so after 20 seconds and can be tried again; the reason for a "!" is readable at every width; first screen 69 KB of scripts instead of 200; Email reads workbooks with the library the page already loads; only the deploy job may publish, and never an older commit |
 
 **For the owner to confirm:** a contact with a middle name (Muhammad Hafiz Bin Ismail) and a requester
-without it (Muhammad Ismail) are only a suggestion now, in every layout of the contact list. In the real
+without it (Muhammad Ismail) are only a suggestion now, unless the Name column itself holds the short name. In the real
 files this adds one Confirm for 1 of 391 requesters. The commit stands alone. The four choices of batches 2
 to 5 below are still open too.
 

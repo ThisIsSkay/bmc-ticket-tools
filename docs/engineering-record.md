@@ -46,8 +46,9 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | Success is shown without looking at the result | B01 (Outlook opened, nothing copied), B12 (Closed 0, "clear"), B28 ("…" for ever) | Browser checks read the clipboard, the downloads and the tab badges |
 | A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested. Of 212 deliberate errors, 104 were noticed, 98 were real gaps and 10 harmless (2026-12-24) | Failing test first; `npm run prove` |
 | A test compares wording instead of behaviour | The deploy workflow and a settings window: a harmless change failed, a harmful one could pass | Tests run the rule. Text is compared only where the text is the rule |
-| Information is lost before the rule that needs it | Three rounds on names (B02): the import joined the name columns | verify-delivery follows contact lists from file to Bcc |
-| A check looks before the page is ready | Charts, a message that comes after another one ("Reading …" before "Could not read …"), old .eml downloads: fails once in many runs, and looks like a fault | Wait for the thing itself, never for time. `verify:slow` and `npm run prove` (three copies at once) bring it out |
+| Information is lost before the rule that needs it | Three rounds on names (B02): the import joined the name columns. Rounding times to the second made the older of two rows win (2026-12-24, live for a few hours) | verify-delivery follows contact lists from file to Bcc; reading-rules: a value is corrected by a few thousandths of a second or not at all |
+| Something the page refuses is kept, and used later | A customer's address in To (Survey) was refused, but saved; the next survey used it. A contact list that could not be used took the confirmations with it | verify-survey-recipients: refuse first, then reload or load the next file, and read the draft |
+| A check looks before the page is ready | Charts, a message that comes after another one ("Reading …" before "Could not read …"), .eml downloads (twice): fails once in many runs, and looks like a fault | Wait for the thing itself, never for time. `verify:slow` and `npm run prove` (three copies at once) bring it out |
 | Checks that someone must remember to run | Browser checks before 2026-12-23; privacy scans | GitHub and the pre-push hook run them |
 | A default is widened without the owner | "new hire" as an Onboarding word | category-keywords test: new defaults may only take matches away |
 | A result depends on this machine | Fonts, browser version, speed, a short time limit in the unit tests. On 2026-12-24 only GitHub's run (Chromium 153, other fonts) showed that Try again failed and a text was cut off | recorded-browser.mjs, `verify:slow`, GitHub's run on the development branch: look at it before calling a batch done |
@@ -78,8 +79,14 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **Summary and Description** both in one file: WhatsApp shows the Summary, Email the Description. The figures
   are the same.
 - **Survey:** another group tick or day clears the decisions made so far. The page says so, but does not ask.
-- **A new day:** a WhatsApp image exported in the first second after midnight, or after the computer wakes, can still
-  carry the date or the feedback numbers of the day before. Two clocks, up to a second apart, change them.
+- **Days follow the clock of the computer** (owner's rule). On a computer set to another time zone, "today" and the
+  days of an ISO time with a zone are those of that place.
+- **Text dates in the Survey:** the chosen order (day or month first) is remembered for the next file. The page
+  shows it, and dates that prove another order are named.
+- **A contact whose Name column holds the short name** (John Tan, with Middle Name Wei beside it) matches John Tan
+  without a check: the list itself calls the person so. In the real list no row is like that.
+- **A ticket listed twice in the Survey** with another status later stays in the review, because every row does. It
+  names the other row and its status, and Confirm all leaves it out.
 - **Email on a phone:** the message at the bottom touches the left edge of the screen.
 - **Engineer Selection by keyboard:** a name that waits for Enter is not added when the page is reloaded or a new
   file is dropped. The page says "press Enter to add", but a screen reader does not read it out. A mouse press

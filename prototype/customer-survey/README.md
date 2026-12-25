@@ -20,7 +20,8 @@ To start from a blank file, choose **Download CSV template** (headers
 2. Select worksheet and header row. Map BMC Customer Name to Name, not Submitter
    or assigned engineer. Verify that it identifies the actual requester in your
    export. Map directory Name and Email. The page names the sheet it uses when that sheet is hidden
-   in the file or when another one has tickets too.
+   in the file or when another one has tickets too. Contacts come from a visible sheet when there is one;
+   a person who has another address on another sheet needs a check of their own.
 3. Survey tickets: status **Resolved** only (Closed, Cancelled and open tickets
    are left out) with a Resolved date on the chosen day, which starts on the
    latest Resolved date in the export. Under **EUC assigned groups**, tick the groups you want.
@@ -48,7 +49,7 @@ To start from a blank file, choose **Download CSV template** (headers
 7. Survey draft: set the subject, survey link and message (`{link}` is replaced
    by the link; without it the link goes at the end) and an optional To line such
    as your team mailbox. To can never hold an address from the loaded customer
-   contact file, whatever its column or sheet (customers go in BCC only); leave To empty if your mailbox is in it.
+   contact file, whatever its column or sheet (customers go in BCC only), and such an address is not saved; leave To empty if your mailbox is in it.
    Any other placeholder, such as `{name}`, stops the draft, because nothing would fill it in. Use the **Survey draft** button in the top corner at any
    time, even before loading files; its badge says Ready or Link needed, and the
    text is saved in this browser as you type. With two Survey windows, each keeps its own draft: when the
@@ -72,7 +73,8 @@ A file that cannot be used (wrong type, locked or broken workbook, over 20 MiB,
    "Still using …".
 8. Clear all data when done; it asks first if you have decided anything. Reload also discards files and decisions. The To line,
    subject, link, message, group ticks and date order are remembered in this browser
-   (key `bmc-customer-survey:settings:v1`); "Forget saved survey settings" removes them.
+   (key `bmc-customer-survey:settings:v1`); "Forget saved survey settings" removes them. Another
+   Survey window keeps its texts on screen, but saves them only after you change them there.
 
 ## Matching rules and limits
 
