@@ -24,7 +24,7 @@ export async function parseXlsx(buffer,XLSX=globalThis.XLSX){
     return {name,headers,rows:data.map(r=>{const row=rowObject(headers,r.map(v=>typeof v==='string'?v.replace(/\r\n/g,'\n'):v));delete row[''];return row;})};
   });
   // The same rule in all three tools (B18): the sheet with the most ticket headings, then the most rows.
-  const known=s=>s.headers.filter(h=>TICKET_HEADINGS.includes(keyify(h))).length;
+  const known=s=>{const names=s.headers.map(keyify);return TICKET_HEADINGS.filter(heading=>names.includes(heading)).length;};
   const selected=[...sheets].sort((a,b)=>known(b)-known(a)||b.rows.length-a.rows.length)[0];
   // Workbooks from older Macs count days from 1904: 1,462 days later than the usual count.
   if(book.Workbook?.WBProps?.date1904){

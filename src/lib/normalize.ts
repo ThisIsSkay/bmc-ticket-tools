@@ -10,6 +10,7 @@ import type {
   TicketCategory,
   TicketKind,
 } from '../types'
+import { asWritten } from './clock'
 
 export const normalizeText = (value: unknown): string =>
   String(value ?? '')
@@ -197,9 +198,13 @@ const modifiedColumn = (rows: RawRow[]): string => {
   return MODIFIED_COLUMNS.map((name) => headers.find((header) => headingKey(header) === name)).find(Boolean) ?? ''
 }
 
+/** A date that does not exist, such as 01/32/2026, must not decide how the others are read. */
+const exists = (year: string, month: string, day: string): boolean =>
+  buildLocalDate(Number(year) + (year.length === 2 ? 2000 : 0), Number(month), Number(day)) !== null
+
 /**
- * How text dates such as 10/11/2026 are read in this file. A date whose first or second number is
- * above 12 proves the order for the whole file. Without proof the day comes first, as BMC exports in
+ * How text dates such as 10/11/2026 are read in this file. A date that exists in one order only, such as
+ * 25/11/2026, proves the order for the whole file. Without proof the day comes first, as BMC exports in
  * Singapore write it, and unproven gives an example for the notice on screen.
  */
 export function dateReading(rows: RawRow[], mapping: ColumnMapping): { order: SlashOrder; unproven: string } {
@@ -211,9 +216,12 @@ export function dateReading(rows: RawRow[], mapping: ColumnMapping): { order: Sl
       if (typeof row[column] !== 'string') continue
       const match = SLASH.exec((row[column] as string).trim())
       if (!match) continue
-      if (Number(match[1]) > 12) dayFirst = true
-      else if (Number(match[2]) > 12) monthFirst = true
-      else if (!example && match[1] !== match[2]) example = match[0]
+      const [text, a, b, year] = match
+      const byDay = exists(year, b, a)
+      const byMonth = exists(year, a, b)
+      if (byDay && !byMonth) dayFirst = true
+      else if (byMonth && !byDay) monthFirst = true
+      else if (byDay && !example && a !== b) example = text
     }
   }
   return { order: monthFirst && !dayFirst ? 'mdy' : 'dmy', unproven: dayFirst !== monthFirst ? '' : example }
@@ -275,14 +283,13 @@ function readDateText(text: string, order: SlashOrder): Date | null {
 
 /** order settles a slash date that could be read both ways. Without proof of another order the day comes first (owner's rule). */
 export function parseFlexibleDate(value: unknown, order: SlashOrder = 'dmy'): Date | null {
-  // Some programs write midnight a hair below the whole day number. To the nearest second it is the day that Excel shows.
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : new Date(Math.round(value.getTime() / 1000) * 1000)
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : new Date(asWritten(value.getTime()))
   if (typeof value === 'number') {
     // Read the calendar parts in UTC, then build the local time. Counting from 1899 in local time moved
     // dates by 1 h 4 min 35 s in Singapore, whose clock was different then (B17).
-    const parts = new Date(Date.UTC(1899, 11, 30) + Math.round(value * 86400) * 1000)
+    const parts = new Date(Date.UTC(1899, 11, 30) + asWritten(value * 86400000))
     if (Number.isNaN(parts.getTime())) return null
-    return new Date(parts.getUTCFullYear(), parts.getUTCMonth(), parts.getUTCDate(), parts.getUTCHours(), parts.getUTCMinutes(), parts.getUTCSeconds())
+    return new Date(parts.getUTCFullYear(), parts.getUTCMonth(), parts.getUTCDate(), parts.getUTCHours(), parts.getUTCMinutes(), parts.getUTCSeconds(), parts.getUTCMilliseconds())
   }
   const text = String(value ?? '').trim()
   // Five digits are an Excel day number, as a CSV shows a date cell without a format.

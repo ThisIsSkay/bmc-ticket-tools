@@ -39,14 +39,15 @@ export function fileProblem(headers,rows) {
 const SLASH=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})(?!\d)/;
 /**
  * How text dates such as 10/11/2026 are read in this file; the same rule as the WhatsApp Report
- * (src/lib/normalize.ts). A first or second number above 12 proves the order for the whole file.
+ * (src/lib/normalize.ts). A date that exists in one order only, such as 25/11/2026, proves the order for the whole file.
  * Without proof the day comes first, and unproven gives an example for the notice on screen.
  */
 export function dateReading(rows,mapping) {
   let dayFirst=false,monthFirst=false,example='';
   for(const column of [mapping.created,mapping.resolved,mapping.modified].filter(Boolean))for(const row of rows){
     const match=typeof row[column]==='string'&&SLASH.exec(row[column].trim());if(!match)continue;
-    if(+match[1]>12)dayFirst=true;else if(+match[2]>12)monthFirst=true;else if(!example&&match[1]!==match[2])example=match[0];
+    const [text,a,b,year]=match,full=+year+(year.length===2?2000:0),byDay=midnightOf(full,+b,+a),byMonth=midnightOf(full,+a,+b);
+    if(byDay&&!byMonth)dayFirst=true;else if(byMonth&&!byDay)monthFirst=true;else if(byDay&&!example&&a!==b)example=text;
   }
   return {order:monthFirst&&!dayFirst?'mdy':'dmy',unproven:dayFirst!==monthFirst?'':example};
 }
@@ -87,13 +88,14 @@ function readDateText(text,order) {
   if(!time)return midnight; // when only the time cannot be read, the day still counts
   return time.ahead===null?new Date(year,month-1,day,...time.clock):new Date(Date.UTC(year,month-1,day,...time.clock)-time.ahead*60000);
 }
+/** Milliseconds as they were written: a day number loses a few thousandths of a second, more than that is meant (as in src/lib/clock.ts). */
+const asWritten=ms=>{const second=Math.round(ms/1000)*1000;return Math.abs(ms-second)<=5?second:Math.round(ms);};
 /** Any kind of cell in local time, or null. order settles a slash date that could be read both ways. */
 function momentOf(value,order) {
-  // Some programs write midnight a hair below the whole day number. To the nearest second it is the day that Excel shows.
-  if(value instanceof Date)return Number.isNaN(+value)?null:new Date(Math.round(+value/1000)*1000);
+  if(value instanceof Date)return Number.isNaN(+value)?null:new Date(asWritten(+value));
   if(typeof value==='number') {
-    const at=new Date(Date.UTC(1899,11,30)+Math.round(value*86400)*1000);
-    return Number.isNaN(+at)?null:new Date(at.getUTCFullYear(),at.getUTCMonth(),at.getUTCDate(),at.getUTCHours(),at.getUTCMinutes(),at.getUTCSeconds());
+    const at=new Date(Date.UTC(1899,11,30)+asWritten(value*86400000));
+    return Number.isNaN(+at)?null:new Date(at.getUTCFullYear(),at.getUTCMonth(),at.getUTCDate(),at.getUTCHours(),at.getUTCMinutes(),at.getUTCSeconds(),at.getUTCMilliseconds());
   }
   const text=String(value??'').trim();
   // Five digits are an Excel day number, as a CSV shows a date cell without a format.

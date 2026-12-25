@@ -18,10 +18,20 @@ const localAsUtc = (date: Date): number => Date.UTC(date.getFullYear(), date.get
 export const formatLocalDate = (date: Date): string => DATE.format(localAsUtc(date))
 export const formatLocalTime = (date: Date): string => TIME.format(localAsUtc(date))
 
-/** A cell of the export as text. Dates are shown to the nearest second, as they are read (normalize.ts parseFlexibleDate). */
+/**
+ * Milliseconds as they were written. Programs lose a few thousandths of a second when they store a time as a day
+ * number, so midnight can be a hair below the whole day. More than that is meant: 23:59:59.7 is still that day, and
+ * the later of two rows counts, also within one second.
+ */
+export const asWritten = (ms: number): number => {
+  const second = Math.round(ms / 1000) * 1000
+  return Math.abs(ms - second) <= 5 ? second : Math.round(ms)
+}
+
+/** A cell of the export as text, with dates as they are read (normalize.ts parseFlexibleDate). */
 export function cellText(value: unknown): string {
   if (!(value instanceof Date) || Number.isNaN(value.getTime())) return String(value ?? '')
-  const at = new Date(Math.round(value.getTime() / 1000) * 1000)
+  const at = new Date(asWritten(value.getTime()))
   return `${formatLocalDate(at)}, ${formatLocalTime(at)}`
 }
 

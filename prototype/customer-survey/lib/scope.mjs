@@ -35,6 +35,12 @@ function localDay(y, m, d, after) {
   return parseDay(new Date(Date.parse(written) + (clock * 60 + +minute - ahead) * 60000));
 }
 
+/** Milliseconds as they were written: a day number loses a few thousandths of a second, more than that is meant (as in src/lib/clock.ts). */
+function asWritten(ms) {
+  const second = Math.round(ms / 1000) * 1000;
+  return Math.abs(ms - second) <= 5 ? second : Math.round(ms);
+}
+
 /**
  * 'YYYY-MM-DD' or null. Numbers are Excel serial dates (XLSX cells). Text may be
  * ISO, a slash/dot/dash date, or use a month name. order ('dmy' | 'mdy' | null)
@@ -44,8 +50,7 @@ function localDay(y, m, d, after) {
 export function parseDay(value, order = null) {
   if (typeof value === 'number') {
     if (!Number.isFinite(value) || value < 1 || value > 2958465) return null;
-    // To the nearest second: some programs write midnight a hair below the whole day.
-    return new Date(EXCEL_EPOCH + Math.round(value * 86400) * 1000).toISOString().slice(0, 10);
+    return new Date(EXCEL_EPOCH + asWritten(value * 86400000)).toISOString().slice(0, 10);
   }
   if (value instanceof Date) return Number.isNaN(+value) ? null : day(value.getFullYear(), value.getMonth() + 1, value.getDate());
   const text = String(value ?? '').trim();
@@ -68,16 +73,17 @@ export function parseDay(value, order = null) {
   return first.length === 4 ? localDay(+first, month, +last, after) : localDay(+last, month, +first, after);
 }
 
-/** Day/month order of the slash dates in a column: none, dmy, mdy, ambiguous or conflict. */
+/** Day/month order of the slash dates in a column: none, dmy, mdy, ambiguous or conflict. A date that does not exist (01/32/2026) says nothing. */
 export function detectDateOrder(values) {
   let dmy = false, mdy = false, slash = false;
   for (const value of values) {
     if (typeof value !== 'string') continue;
     const m = SLASH.exec(value.trim());
-    if (!m) continue;
+    const byDay = m && day(+m[3], +m[2], +m[1]), byMonth = m && day(+m[3], +m[1], +m[2]);
+    if (!byDay && !byMonth) continue;
     slash = true;
-    if (+m[1] > 12) dmy = true;
-    if (+m[2] > 12) mdy = true;
+    if (!byMonth) dmy = true;
+    if (!byDay) mdy = true;
   }
   if (!slash) return 'none';
   return dmy && mdy ? 'conflict' : dmy ? 'dmy' : mdy ? 'mdy' : 'ambiguous';
