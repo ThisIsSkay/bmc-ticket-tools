@@ -63,25 +63,35 @@ export function sheetNote(sheets,used,hidden=[]){
  const also=others.slice(0,3).map(({sheet,count})=>`“${sheet}” (${(count-1).toLocaleString('en-US')} ${count===2?'row':'rows'})`).join(', ')+(others.length>3?` and ${others.length-3} more`:'');
  return ` from sheet “${used}”${unseen?', which is hidden in the file':''}.${others.length?` ${also} also ${others.length===1?'has':'have'} ticket columns; choose the sheet in File settings and columns.`:''}`;
 }
-const isAddress=value=>validEmail(normaliseEmail(value));
-/**
- * Where a contact list starts: {sheet, header} with the 1-based heading row, or null. Cover sheets and title rows are
- * skipped, and a sheet that is hidden in the file is used only when no other one has contacts: nobody would notice an
- * old list. Headings for a name and an address count before a list of addresses only. A row with an address in it is
- * never the heading row: it is about somebody, such as the contact person above the table (Name: … Email: hr@…).
- */
-export function findContacts(sheets,fields,hidden=[]){
- const headingRow=(rows,test)=>{const at=rows.slice(0,30).findIndex(row=>{const names=new Set(row.map(headingKey));return !row.some(isAddress)&&test(key=>(fields[key]||[]).some(name=>names.has(headingKey(name))));});return at>=0&&at+1<rows.length?at+1:0;};
- const all=Object.keys(sheets);
- for(const group of [all.filter(name=>!hidden.includes(name)),all.filter(name=>hidden.includes(name))])for(const test of [has=>has('email')&&(has('name')||has('first')||has('last')),has=>has('email')])for(const sheet of group){
-  const header=headingRow(sheets[sheet],test);if(header)return {sheet,header};
- }
- return null;
-}
-const cell=value=>String(value??'').trim();
+const cell=value=>String(value??'').trim(),isAddress=value=>validEmail(normaliseEmail(value));
 /** Every heading of the file that belongs to a field, the best name first (fields: {key: [names]}), or ''. */
 export function chooseColumns(headers,fields){
  return Object.fromEntries(Object.entries(fields).map(([key,names])=>[key,names.map(name=>headers.find(h=>headingKey(h)===headingKey(name))).find(Boolean)||'']));
+}
+/**
+ * The rows that can be the heading row of a contact list. Sure is one with an address right below its heading for the
+ * address. That tells it from a line about somebody above the table (Name: HR desk, Email: hr@…), below which stands a
+ * heading or nothing. Without a sure row the usual headings count too: the first person may have no address.
+ */
+function headingRows(rows,fields){
+ const found=rows.slice(0,30).flatMap((row,at)=>{
+  const heading=chooseColumns(row,{email:fields.email}).email;if(!heading)return [];
+  const column=row.indexOf(heading),below=rows.slice(at+1).find(next=>cell(next[column])),has=(key,same)=>(fields[key]||[]).some(name=>row.some(value=>same(value)===same(name)));
+  const usual=has('email',exact),same=usual?exact:headingKey;
+  return [{at,usual,sure:Boolean(below)&&cell(below[column]).includes('@'),named:['name','first','last'].some(key=>has(key,same)),plain:!row.some(value=>cell(value).includes('@'))&&at+1<rows.length}];
+ });
+ return found.some(row=>row.sure)?found.filter(row=>row.sure):found.filter(row=>row.usual&&row.plain);
+}
+/**
+ * Where a contact list starts: {sheet, header} with the 1-based heading row, or null. Cover sheets and title rows are
+ * skipped, and a sheet that is hidden in the file is used only when no other one has contacts: nobody would notice an
+ * old list. The usual headings count before those with marks such as Email_Address, a name with an address before an
+ * address only. firstLine: in a CSV the first line is the heading row whenever it is sure.
+ */
+export function findContacts(sheets,fields,hidden=[],firstLine=false){
+ const all=Object.entries(sheets).flatMap(([sheet,rows])=>headingRows(rows,fields).map(row=>({...row,sheet,seen:!hidden.includes(sheet)})));
+ const best=(firstLine&&all.find(row=>row.at===0&&row.sure))||all.sort((a,b)=>b.seen-a.seen||b.usual-a.usual||b.named-a.named)[0];
+ return best?{sheet:best.sheet,header:best.at+1}:null;
 }
 /**
  * A contact list whose first row is already a person gets headings, so that nobody is taken for one: Email where
@@ -89,8 +99,8 @@ export function chooseColumns(headers,fields){
  * with headings (emailNames), also below a title, is returned as it is.
  */
 export function withHeadings(rows,emailNames=['Email']){
- const filled=rows.filter(row=>row.some(cell)),known=new Set(emailNames.map(headingKey));
- if(!filled[0]?.some(isAddress)||filled.slice(0,30).some(row=>!row.some(isAddress)&&row.some(value=>known.has(headingKey(value)))))return rows;
+ const filled=rows.filter(row=>row.some(cell));
+ if(!filled[0]?.some(isAddress)||headingRows(filled,{email:emailNames}).length)return rows;
  if(filled.every(row=>row.filter(cell).length===1))return [['Email'],...filled.map(row=>[cell(row.find(cell))])];
  const used=[],found=[];
  for(const row of filled)row.forEach((value,n)=>{if(cell(value))used[n]=(used[n]||0)+1;if(isAddress(value))found[n]=(found[n]||0)+1;});

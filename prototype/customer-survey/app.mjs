@@ -107,8 +107,8 @@ function peopleElsewhere(source){
 }
 const filled=row=>row.filter(value=>String(value??'').trim()).length;
 /** Where the data of a file starts: {sheet, header}, and known: whether its headings are ones that this page knows. */
-function startOf(kind,sheets,hidden=[]){
- const found=kind==='ticket'?findTickets(sheets):findContacts(sheets,fields.directory,hidden);if(found)return {...found,known:true};
+function startOf(kind,name,sheets,hidden){
+ const found=kind==='ticket'?findTickets(sheets):findContacts(sheets,fields.directory,hidden,!/\.(xlsx|xlxs)$/i.test(name));if(found)return {...found,known:true};
  const names=Object.keys(sheets),sheet=names.find(n=>sheets[n].filter(filled).length>1&&sheets[n].some(row=>filled(row)>=2))||names.find(n=>sheets[n].some(filled))||names[0];
  return {sheet,header:1,known:false};
 }
@@ -117,11 +117,11 @@ function addHeadings(kind,sheets){if(kind==='directory')for(const sheet of Objec
  * While another file is in use, one whose headings are known but whose table cannot be read is refused, so it changes
  * nothing. When another sheet of it can be read, or no heading is known, it is loaded and a person chooses.
  */
-function checkReplacement(kind,sheets,hidden=[]){
+function checkReplacement(kind,name,sheets,hidden=[]){
  if(!sources[kind]?.table)return;
  addHeadings(kind,sheets);
  const problem=({sheet,header})=>{try{tableFromRows(sheets[sheet],header-1,kind==='directory'?1:2);return '';}catch(e){return e.message;}};
- const start=startOf(kind,sheets,hidden),why=start.known&&problem(start);if(!why)return;
+ const start=startOf(kind,name,sheets,hidden),why=start.known&&problem(start);if(!why)return;
  const other=sheet=>kind==='ticket'?findTickets({[sheet]:sheets[sheet]},2):findContacts({[sheet]:sheets[sheet]},fields.directory);
  if(Object.keys(sheets).some(sheet=>{const at=!hidden.includes(sheet)&&other(sheet);return at&&!problem(at);}))return;
  throw Error(why.replace(/^Choose .* with /,'Its heading row needs '));
@@ -135,7 +135,7 @@ function leaveCustomers(kind){
  return ` Removed from To: ${gone.join(', ')}, ${gone.length===1?'a customer':'customers'} of the previous contact list.`;
 }
 function load(kind,name,sheets,raw=null,hidden=[]){
- addHeadings(kind,sheets);const {sheet,header}=startOf(kind,sheets,hidden);
+ addHeadings(kind,sheets);const {sheet,header}=startOf(kind,name,sheets,hidden);
  sources[kind]={name,sheets,raw,hidden};$(kind+'Sheet').innerHTML=Object.keys(sheets).map(s=>`<option value="${escape(s)}">${escape(s)}</option>`).join('');$(kind+'Sheet').value=sheet;$(kind+'Sheet').disabled=Object.keys(sheets).length<2;$(kind+'Header').value=String(header);
  // Now it is known who is a customer: not even a To line saved earlier may keep one.
  if(kind==='directory'){const clean=to=>withoutCustomers(to,directoryEmails());cleanSavedTo(store,clean);savedCopy.draft.to=clean(savedCopy.draft.to);otherDraft();}
@@ -170,7 +170,7 @@ async function importFile(kind,file){
    sheets={CSV:csvRows(decodeCsv(buffer,$(kind+'Encoding').value))};
   }else throw Error('Choose a CSV, TXT or Excel Workbook (.xlsx).');
   const problem=unusable(kind,sheets);if(problem)throw Error(problem);
-  checkReplacement(kind,sheets,hidden);
+  checkReplacement(kind,file.name,sheets,hidden);
   // Accepted: now replace the current file.
   if(isCsv)rawSources[kind]={name:file.name,buffer,sig};else delete rawSources[kind];
   const gone=leaveCustomers(kind);
@@ -229,7 +229,7 @@ for(const kind of ['ticket','directory']){
  });
  $(kind+'Encoding').addEventListener('change',()=>{const raw=rawSources[kind];if(!raw||/\.xlsx$/i.test(raw.name))return;cancelPendingSend();versions[kind]++;syncDelivery();let sheets;
   // Decode first; a failed retry keeps whatever is loaded now.
-  try{sheets={CSV:csvRows(decodeCsv(raw.buffer,$(kind+'Encoding').value))};const problem=unusable(kind,sheets);if(problem)throw Error(problem);checkReplacement(kind,sheets);}catch(e){const still=sources[kind]?.name?' Still using '+sources[kind].name+'.':'';$(kind+'Info').textContent=raw.name+' — '+e.message+still;message(e.message+still,true);return;}
+  try{sheets={CSV:csvRows(decodeCsv(raw.buffer,$(kind+'Encoding').value))};const problem=unusable(kind,sheets);if(problem)throw Error(problem);checkReplacement(kind,raw.name,sheets);}catch(e){const still=sources[kind]?.name?' Still using '+sources[kind].name+'.':'';$(kind+'Info').textContent=raw.name+' — '+e.message+still;message(e.message+still,true);return;}
   leaveCustomers(kind);delete sources[kind];invalidate();fileSig[kind]=raw.sig||'';load(kind,raw.name,sheets);}); // CX-16: the retried file keeps its own fingerprint
  $(kind+'Sheet').addEventListener('change',()=>setTable(kind));$(kind+'Header').addEventListener('change',()=>setTable(kind));$(kind+'Map').addEventListener('change',()=>{invalidate();syncSettings(kind);if(kind==='ticket'){refreshScope(true);reportTicketFile();}message('Mapping changed. Run matching again; previous decisions were cleared.');});
 }
