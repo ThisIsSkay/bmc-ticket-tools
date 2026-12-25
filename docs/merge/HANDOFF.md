@@ -48,6 +48,17 @@ than the live version for recipients, days or figures. Their findings, each repe
 | E5 | Email: tickets without a contract count as one contract in the question | Known limit, for the owner to know |
 | | Text typed in Email settings is dropped without Save settings | As the README says |
 
+**Last verdicts:** Email, WhatsApp and the shell GO after round 3 (c1d0fea), on the condition that the owner confirms the
+new question in Email (01). Survey and dates GO after round 7 (2e0a53b); the only code after it is one line that the
+reviewer proposed and tested.
+
+**Checked on 22538fa:** the complete suite (278 WhatsApp and script tests, 82 Survey, 196 Email, 5 recorded outputs with the
+images in Chromium 153, 22 browser checks, no real data), the 22 browser checks at the speed of a slow laptop, and GitHub's
+run 51789143476 (build and browser checks). Every new or changed rule has a deliberate error that the tests notice.
+Real exports, counts only: the WhatsApp and Email figures are equal to the live version on all 2,216 dates of seven files
+(566ae5d; the code that calculates them has not changed since), and the contact list is read from the same sheet and row.
+Not checked: see Known limits in docs/engineering-record.md (real Outlook, Edge on Windows, phones).
+
 **One expectation changed:** verify-survey wanted a refused To address to be remembered after a reload. It now wants
 it not to be; everything else in that test is kept.
 
