@@ -46,8 +46,9 @@ breaks('S69', 'browser:survey-recipients', 'a second tap that is not taken is ex
 breaks('S71', 'survey', 'the sheet of a contact list is found by the headings that name its columns', FILE, 'new Set(row.map(headingKey))', 'new Set(row.map(exact))');
 breaks('S72', 'survey', 'a list with a marked heading keeps it', FILE, 'known.has(headingKey(value))', 'known.has(exact(value))');
 breaks('S73', 'survey', 'joined or reordered names on another sheet need a check too', MATCH, 'k.compact,...surnameMoved(k.tokens)', '...surnameMoved(k.tokens)');
-breaks('S74', 'browser:survey-recipients', 'a list with a marked heading that cannot be used changes nothing', APP, 'headingKey(alias)===headingKey(value)', 'alias===value');
-breaks('S75', 'browser:survey-recipients', 'a workbook in which another sheet can be used is loaded', APP, 'return other.known&&!problem(other);', 'return false;');
+breaks('S74', 'survey', 'a row with an address in it is never the heading row', FILE, 'return !row.some(isAddress)&&test(', 'return test(');
+breaks('S75', 'browser:survey-recipients', 'a workbook in which another sheet can be used is loaded', APP, 'return at&&!problem(at);', 'return false;');
+breaks('S76', 'browser:survey-recipients', 'a list of statuses beside the tickets is not another sheet of tickets', APP, 'findTickets({[sheet]:sheets[sheet]},2)', 'findTickets({[sheet]:sheets[sheet]})');
 // ---- Customer Survey: the draft ----
 breaks('S20', 'survey', 'customers are in Bcc only (.eml)', DRAFT, "...addressHeader('Bcc', recipients),", "...addressHeader('Cc', recipients),");
 breaks('S21', 'survey', 'customers are in Bcc only (Gmail)', DRAFT, "'&bcc=' + enc(recipients.join(','))", "'&cc=' + enc(recipients.join(','))");

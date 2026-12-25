@@ -39,7 +39,7 @@ export function readWorkbook(XLSX,buffer){
 }
 const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
 /** Headings are compared as in the other two tools: capitals, spaces, line breaks and marks such as _ * : do not matter. */
-export const headingKey=value=>exact(value).replace(/\s*[^a-z\d+ ]+\s*/g,' ').trim();
+const headingKey=value=>exact(value).replace(/\s*[^a-z\d+ ]+\s*/g,' ').trim();
 function ticketSheets(sheets){
  const text=value=>String(value??'').trim();
  return Object.entries(sheets).map(([sheet,rows])=>{
@@ -50,9 +50,10 @@ function ticketSheets(sheets){
 /**
  * Where the tickets are: {sheet, header} with the 1-based heading row, or null when no sheet has a known
  * heading. The same rule in all three tools (B18): the sheet with the most ticket headings, then the most rows.
+ * least: how many of them it needs; a list of statuses or engineers beside the tickets has one.
  */
-export function findTickets(sheets){
- const best=ticketSheets(sheets)[0];return best?{sheet:best.sheet,header:best.header}:null;
+export function findTickets(sheets,least=1){
+ const best=ticketSheets(sheets).find(({known})=>known>=least);return best?{sheet:best.sheet,header:best.header}:null;
 }
 /** Names the sheet in use when another one holds tickets as well or when it is hidden: nobody would notice a wrong one. As sheetNotice in src/lib/import.ts. */
 export function sheetNote(sheets,used,hidden=[]){
@@ -62,13 +63,15 @@ export function sheetNote(sheets,used,hidden=[]){
  const also=others.slice(0,3).map(({sheet,count})=>`“${sheet}” (${(count-1).toLocaleString('en-US')} ${count===2?'row':'rows'})`).join(', ')+(others.length>3?` and ${others.length-3} more`:'');
  return ` from sheet “${used}”${unseen?', which is hidden in the file':''}.${others.length?` ${also} also ${others.length===1?'has':'have'} ticket columns; choose the sheet in File settings and columns.`:''}`;
 }
+const isAddress=value=>validEmail(normaliseEmail(value));
 /**
  * Where a contact list starts: {sheet, header} with the 1-based heading row, or null. Cover sheets and title rows are
  * skipped, and a sheet that is hidden in the file is used only when no other one has contacts: nobody would notice an
- * old list. Headings for a name and an address count before a list of addresses only.
+ * old list. Headings for a name and an address count before a list of addresses only. A row with an address in it is
+ * never the heading row: it is about somebody, such as the contact person above the table (Name: … Email: hr@…).
  */
 export function findContacts(sheets,fields,hidden=[]){
- const headingRow=(rows,test)=>{const at=rows.slice(0,30).findIndex(row=>{const names=new Set(row.map(headingKey));return test(key=>(fields[key]||[]).some(name=>names.has(headingKey(name))));});return at>=0&&at+1<rows.length?at+1:0;};
+ const headingRow=(rows,test)=>{const at=rows.slice(0,30).findIndex(row=>{const names=new Set(row.map(headingKey));return !row.some(isAddress)&&test(key=>(fields[key]||[]).some(name=>names.has(headingKey(name))));});return at>=0&&at+1<rows.length?at+1:0;};
  const all=Object.keys(sheets);
  for(const group of [all.filter(name=>!hidden.includes(name)),all.filter(name=>hidden.includes(name))])for(const test of [has=>has('email')&&(has('name')||has('first')||has('last')),has=>has('email')])for(const sheet of group){
   const header=headingRow(sheets[sheet],test);if(header)return {sheet,header};
@@ -86,8 +89,8 @@ export function chooseColumns(headers,fields){
  * with headings (emailNames), also below a title, is returned as it is.
  */
 export function withHeadings(rows,emailNames=['Email']){
- const isAddress=value=>validEmail(normaliseEmail(value)),filled=rows.filter(row=>row.some(cell)),known=new Set(emailNames.map(headingKey));
- if(!filled[0]?.some(isAddress)||filled.slice(0,30).some(row=>row.some(value=>known.has(headingKey(value)))))return rows;
+ const filled=rows.filter(row=>row.some(cell)),known=new Set(emailNames.map(headingKey));
+ if(!filled[0]?.some(isAddress)||filled.slice(0,30).some(row=>!row.some(isAddress)&&row.some(value=>known.has(headingKey(value)))))return rows;
  if(filled.every(row=>row.filter(cell).length===1))return [['Email'],...filled.map(row=>[cell(row.find(cell))])];
  const used=[],found=[];
  for(const row of filled)row.forEach((value,n)=>{if(cell(value))used[n]=(used[n]||0)+1;if(isAddress(value))found[n]=(found[n]||0)+1;});

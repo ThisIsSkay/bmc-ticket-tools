@@ -30,6 +30,21 @@ The owner had the live version reviewed by another tool (Codex). It reported 21 
 | 20 | A unit test failed with `CHROMIUM_PATH` set | batch 9 | Corrected |
 | 21 | Survey: a quick second tap in the question was ignored without a word | batch 6 | The page says what to do |
 
+**Independent review** (two reviewers who had not seen the work, on commit 566ae5d; both CONDITIONAL GO). Nothing worse
+than the live version for recipients, days or figures. Their findings, each repeated before it was corrected:
+
+| | Finding | Result |
+|---|---|---|
+| F1, F3 | Survey: with headings such as `Email_Address` the hidden old sheet still won (03), and an unusable list still deleted the confirmations (08) | Sheet and columns are found by the same rule |
+| F4, F5 | Survey: a workbook with one bad and one good sheet was refused; "Weiming Tan" on another sheet did not disturb "Wei Ming Tan" | Corrected |
+| R1 | Survey: the correction of F1 took a contact person above the table (`Name: … Email: hr@…`) for the headings, and a manager's address went into Bcc. Found in round 2, never published | A row with an address in it is never the heading row, in workbooks and CSV files. Without the colons this was wrong in the live version too |
+| R2 | Survey: a list of statuses beside unusable tickets counted as another sheet of tickets | Corrected |
+| E1 | WhatsApp: a feedback number typed in the first second after midnight took yesterday's numbers into the new day | Saved with the day on screen |
+| E2 | Email: Outlook took the recipients after the copy; with a slow clipboard those of a report chosen in between | Taken before the copy |
+| E3, E4 | Email: with full browser storage the new question came before every export; a wrong OK could not be taken back | The answer counts for the visit; Clear saved scope takes it back |
+| E5 | Email: tickets without a contract count as one contract in the question | Known limit, for the owner to know |
+| | Text typed in Email settings is dropped without Save settings | As the README says |
+
 **One expectation changed:** verify-survey wanted a refused To address to be remembered after a reload. It now wants
 it not to be; everything else in that test is kept.
 

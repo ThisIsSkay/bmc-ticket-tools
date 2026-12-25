@@ -85,8 +85,12 @@ A decision changes only when the owner says so. "Checked by" names the test that
   the day is the one that stands there.
 - **Text dates in the Survey:** the chosen order (day or month first) is remembered. It is used, and shown, when the
   dates of the next file prove no order or contradict each other. Dates that prove one order are read that way.
-- **A customer in To that no loaded list knows** (Survey): saved by the version before 2026-12-25, or typed in a window
+- **A customer in To that no loaded list knows** (Survey): saved by an earlier version, or typed in a window
   without a contact list, the address stays until a list with that person is loaded. The last question shows To.
+- **A WhatsApp column chosen before 2026-12-24** although the app had found another one must be chosen once more.
+  The app does not say so; the old choice replaced the right column of other files.
+- **Tickets without a contract** count as one contract in Email's question about recipients: after OK, those of the next
+  file go to the same people without a question. In the real exports 8 of 100 tickets have none.
 - **A contact whose Name column holds the short name** (John Tan, with Middle Name Wei beside it) matches John Tan
   without a check: the list itself calls the person so. In the real list no row is like that.
 - **A ticket listed twice in the Survey** with another status later stays in the review, because every row does. It
