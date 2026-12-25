@@ -1,7 +1,7 @@
 // Independent review of 2026-12-24 (batch 6): the right person, or a check by a person; nobody left out or shown to
 // others without a word. Each test failed on the code before its correction. Fictional names and addresses only.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {chooseColumns,findContacts,otherHeadings,tableFromRows,withHeadings} from '../lib/import.mjs';
+import {chooseColumns,contactSheets,findContacts,otherHeadings,tableFromRows,withHeadings} from '../lib/import.mjs';
 import {directory,flagOtherAddresses,matchRequester,noteOtherRows,requestsFromRows} from '../lib/match.mjs';
 import {parseDay,prepareScope,scopeProblem} from '../lib/scope.mjs';
 import {LIMITS,addressesIn,bccText,draftProblem,gmailComposeUrl,mailtoComposeUrl,messageHtml,messageText,withoutCustomers} from '../lib/draft.mjs';
@@ -147,6 +147,12 @@ test('the contacts come from a sheet that people see, unless every one is hidden
  assert.deepEqual(findContacts(marked,CONTACT_FIELDS,['Archive']),{sheet:'Current',header:1});
  assert.deepEqual(findContacts({Archive:sheets.Archive,Current:marked.Current},CONTACT_FIELDS,['Archive']),{sheet:'Current',header:1},'before a hidden sheet with the usual headings');
  assert.deepEqual(findContacts({Marked:marked.Current,Usual:sheets.Archive},CONTACT_FIELDS),{sheet:'Usual',header:1},'but not before one that people see');
+ // A person chooses, instead of a hidden or a later sheet taking the place of one with contacts.
+ const titled=[['Contacts',''],...marked.Current],unknown=[['Contact','Mailbox'],['Alex Example','current@example.com']];
+ for(const Archive of [sheets.Archive,marked.Archive]){const book={Archive,Current:titled};assert.equal(findContacts(book,CONTACT_FIELDS,['Archive']),null);assert.deepEqual(contactSheets(book,CONTACT_FIELDS,['Archive']),['Current']);}
+ assert.equal(findContacts({Current:unknown,Before:marked.Archive},CONTACT_FIELDS),null,'a later sheet with marked headings');
+ assert.equal(findContacts({Current:unknown,Archive:marked.Archive},CONTACT_FIELDS,['Archive']),null);
+ assert.deepEqual(findContacts({Meaning:[['Email','Meaning'],['x','sent']],Archive:sheets.Archive},CONTACT_FIELDS,['Archive']),{sheet:'Archive',header:1},'a sheet without addresses is no contact list');
 });
 // Where a list starts is not guessed anew: three attempts to do it better each read some lists worse (2026-12-25).
 test('a list starts where it always did, and a second row of headings with other columns asks for a check',()=>{
@@ -163,6 +169,10 @@ test('a list starts where it always did, and a second row of headings with other
  }
  assert.equal(again([usual,...people,['Name','Site','Email'],['Sam Example','North','sam@example.com']],1),4,'also far below');
  assert.equal(again([usual,['Email','team@example.com',''],['Name','','']],1),0,'a row of the list itself');
+ const notify=[['First Name','Last Name','Email','Notify by'],['Kim','Last','kim@example.com','Email'],['Alex','Example','alex@example.com','Email']];
+ assert.equal(again(notify,1),0,'a person called Last who is notified by Email');
+ assert.equal(again([['Name','HR desk','Email','ext. 1234'],['Customer Name','Email','Manager Email',''],...people],1),2,'the name heading need not be known');
+ assert.equal(again([usual,...people,['Questions','Name','Email'],['','HR desk','']],1),0,'a line below the people concerns nobody');
 });
 test('another address for the same name on another sheet needs a check',()=>{
  const people=(...rows)=>directory(rows.map(([Name,Email])=>({Name,Email})),{name:'Name',email:'Email'}).entries;

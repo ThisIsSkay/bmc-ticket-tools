@@ -434,6 +434,18 @@ job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
   const marked = (...rows) => [['Name', 'Email_Address'], ...rows];
   await s.load('directory', workbook({ Archive: marked(['Alex Example', 'past@example.com']), Current: marked(['Alex Example', 'current@example.com']) }, { hidden: ['Archive'] }), 'marked.xlsx');
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'also with headings such as Email_Address');
+  // Where the page cannot find the row or the column of the first sheet, a person chooses. No other sheet takes its place.
+  const current = ['Alex Example', 'current@example.com'], past = [['Alex Example', 'past@example.com']];
+  for (const Archive of [list(...past), marked(...past)]) {
+    await s.load('directory', workbook({ Archive, Current: [['Contacts', ''], ...marked(current)] }, { hidden: ['Archive'] }), 'titled.xlsx');
+    match(await s.text('directoryInfo'), /^titled\.xlsx — Row 2 has more values than the header/, 'not the hidden sheet'); await s.L('#directoryHeader').fill('2'); await s.L('#directoryHeader').dispatchEvent('change'); await s.find();
+    same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'the row can be chosen');
+  }
+  await s.load('directory', workbook({ Current: [['Contact', 'Mailbox'], current], Before: marked(...past) }), 'unknown.xlsx');
+  same([await s.L('#directorySheet').inputValue(), await s.L('#directory-email').inputValue()], ['Current', ''], 'not a later sheet either: the page asks for the column');
+  // A hidden list is used when no other sheet has one. With addresses on a sheet that people see, each person needs a check.
+  await s.load('directory', workbook({ Archive: list(...past), Cover: [['Fictional list'], ['Questions to', 'desk@example.com']] }, { hidden: ['Archive'] }), 'cover.xlsx'); await s.find();
+  same(await s.row(1), ['Review required', 'Alex Example — past@example.com'], 'the hidden list, with a check'); match(await s.L('#reviewRows tr').first().innerText(), /Sheet “Archive” is hidden in the file/, 'and why');
   await s.load('directory', workbook({ List: list(['Alex Example', 'alex@example.com'], ['Jamie Example', 'jamie@example.com']), Moved: list(['Example, Alex', 'alex.new@example.com']) }), 'moved.xlsx');
   await s.find();
   same([await s.row(1), await s.row(2)], [['Review required', 'Alex Example — alex@example.com'], ['Unique proposal', 'Jamie Example — jamie@example.com']], 'two addresses for one name: a person looks at it');
@@ -447,7 +459,7 @@ job('a contact list that cannot be used changes nothing', BOTH, {}, async (s) =>
   await s.load('ticket', EXPORT); await s.load('directory', CONTACTS, 'first.csv'); await s.find(); await s.confirmAll();
   const before = await s.confirmed(); same(before.length, 2, 'two people confirmed');
   const twice = [['Name', 'Email', 'Email'], ['Alex Example', 'alex@example.com', 'abc@example.com']], marked = [['Name', 'E-mail:', 'E-mail:'], twice[1]], longer = 'Name,Email\nAlex Example,alex@example.com,more\n';
-  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['marked.csv', csv(...marked), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
+  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['marked.csv', csv(...marked), /unique, nonblank column names/], ['title.csv', csv(['Contacts', '', ''], ...twice), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
     await s.load('directory', body, name);
     match(await s.text('directoryInfo'), reason, `${name}: the reason`); match(await s.text('directoryInfo'), /Still using first\.csv\.$/, `${name}: what is still used`);
     same(await s.confirmed(), before, `${name}: every decision stays`);
@@ -459,6 +471,11 @@ job('a contact list that cannot be used changes nothing', BOTH, {}, async (s) =>
   // A list whose headings nobody can know is still loaded, so that a person can choose the row.
   await s.load('directory', 'Fictional list,,\nWho,Where,E-mail address of the person\nAlex Example,Here,alex@example.com\n', 'other.csv');
   same((await s.confirmed()).length, 0, 'the new list replaces the old one'); same(await s.L('#directorySettings').evaluate((d) => d.open), true, 'and the settings are open');
+  // So is one in which another row of headings can be used: here a contact person stands above the list.
+  await s.load('directory', CONTACTS, 'first.csv');
+  await s.load('directory', csv(['Name', 'Email'], ['HR desk', 'hr@example.com'], ['Name', 'Email', 'Site'], ['Alex Example', 'alex@example.com', 'North']), 'above.csv');
+  match(await s.text('directoryInfo'), /^above\.csv — Row 3 has more values than the header/, 'the page says what is wrong with the first row'); await s.L('#directoryHeader').fill('3'); await s.L('#directoryHeader').dispatchEvent('change');
+  match(await s.text('directoryInfo'), /^above\.csv · 1 rows/, 'and the other one can be chosen');
   // So is a workbook in which another sheet can be used.
   await s.load('directory', CONTACTS, 'first.csv');
   await s.load('directory', xlsx({ All: twice, Clean: [['Name', 'Email'], ['Alex Example', 'alex@example.com']] }), 'choose.xlsx');
