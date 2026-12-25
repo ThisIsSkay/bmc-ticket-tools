@@ -450,6 +450,21 @@ job('an image made just after midnight', async ({ L, page, load, counts }) => {
   ok(made, ['BMC_Ticket_Report_2026-12-24.png'], 'the next one is for today');
 });
 
+job('a feedback number typed just after midnight', async ({ L, page, load, counts }) => {
+  await load(GOOD); await counts();
+  await L('.feedback-control input').first().fill('4');
+  // The page has not noticed the new day yet: yesterday's numbers must not be saved as today's.
+  await page.evaluate(() => {
+    const Clock = Date, later = +new Clock('2026-12-24T00:00:01+08:00');
+    window.Date = class extends Clock { constructor(...given) { super(...(given.length ? given : [later])); } static now() { return later; } };
+    const box = document.querySelectorAll('.feedback-control input')[1];
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, '3'); box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await L('.report-image-header').getByText('Report Date: 24 Dec 2026').waitFor();
+  await L('.feedback-control input').first().and(L('[value="0"]')).waitFor();
+  ok(await L('.feedback-control input').evaluateAll((all) => all.map((i) => i.value)), ['0', '0', '0'], 'every number starts at 0 on the new day');
+});
+
 job('the message about an export belongs to the report on screen', async ({ L, page, load, counts, setNow }) => {
   const message = async () => (await L('.dashboard-message').count() ? L('.dashboard-message').innerText() : '');
   const save = async () => { await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]); await L('.dashboard-message').getByText('PNG export completed.').waitFor(); };

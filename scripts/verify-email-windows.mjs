@@ -185,6 +185,32 @@ job('01 recipients and contract that were never used together', { ...customer('A
   ok(await draft(next), `${b} gets CN-EXAMPLE-B`, 'the right contract needs no question: it was confirmed before');
 }, { 'CN-EXAMPLE-C': ['somebody@example.com'] });
 
+// Independent review of 2026-12-25: the answer counts as long as the page is open, can be taken back, and Outlook opens for
+// the people who were asked about, however long the clipboard takes.
+job('01 the answer to the question', { ...customer('A'), client: 'new', reportContent: 'pending', asAt: '2026-12-22' }, async (first, second) => {
+  const { L, F, page } = first, a = 'to@customer-A.example', b = 'to@customer-B.example';
+  const press = async (tab, question) => {
+    const file = question ? null : tab.page.waitForEvent('download'); await tab.L('#downloadEml').click(); await file;
+    ok(Boolean(await tab.question()), question, question ? 'the page asks' : 'the page does not ask');
+  };
+  const yes = async (tab) => { await Promise.all([tab.page.waitForEvent('download'), tab.L('#scopeOk').click()]); };
+  await first.load(); await second.load(); await first.contract('CN-EXAMPLE-A'); await second.contract('CN-EXAMPLE-A');
+  await F().evaluate(() => { window.checkSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await press(first, true); await yes(first); await press(first, false);
+  await F().evaluate(() => { Storage.prototype.setItem = window.checkSet; });
+  await press(second, true); await yes(second); await press(second, false);
+  // A wrong OK is taken back with Clear saved scope, for both windows.
+  await L('#resetSetup').click(); match(await L('#toast').innerText(), /asks again who may get the tickets of a contract\.$/, 'Clear saved scope says so');
+  await first.contract('CN-EXAMPLE-A'); await press(first, true); await L('#scopeCancel').click(); await press(second, true); await yes(second);
+  await second.contract('CN-EXAMPLE-B'); await second.save({ toInput: b, ccInput: '', bccInput: '' }); await press(second, true); await yes(second);
+  // While the report is being copied for customer A, somebody goes on with customer B.
+  await F().evaluate(() => { window.checkOut = []; Clipboard.prototype.write = () => new Promise((done) => { window.checkCopied = done; }); });
+  await L('#openOutlook').click(); await F().waitForFunction(() => window.checkCopied);
+  await first.contract('CN-EXAMPLE-B'); await first.save({ toInput: b, ccInput: '', bccInput: '' });
+  await F().evaluate(() => window.checkCopied());
+  match(await F().waitForFunction(() => window.checkOut[0]).then((handle) => handle.jsonValue()), new RegExp(`^mailto:${a}\\?`), 'the copied tickets of customer A open a message to customer A');
+}, { 'CN-EXAMPLE-C': ['somebody@example.com'] });
+
 job('Clear saved scope', { ...customer('A'), reportContent: 'pending' }, async (first, second) => {
   await first.load(); await second.load();
   await first.contract('CN-EXAMPLE-B');

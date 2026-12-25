@@ -1,7 +1,7 @@
 // Answers the Email Reports customer-scope question (#scopeDialog) in the browser checks.
 // It is part of the page (B01, 2026-12-23), so Playwright's page.on('dialog') never sees it.
 
-import { PAIRS_KEY, confirmPairs } from '../prototype/daily-email/lib/known-pairs.mjs';
+import { PAIRS_KEY, knownPairs } from '../prototype/daily-email/lib/known-pairs.mjs';
 
 /**
  * Click an export button and, if the page asks about the customer scope, answer with a real click.
@@ -23,6 +23,7 @@ export async function clickExport(locate, selector, { accept = true, tap = false
  */
 export function confirmedBefore(pairs) {
   let kept = null;
-  for (const [contract, people] of Object.entries(pairs)) confirmPairs({ getItem: () => kept, setItem: (_, value) => { kept = value; } }, [contract], people);
+  const known = knownPairs({ getItem: () => kept, setItem: (_, value) => { kept = value; } });
+  for (const [contract, people] of Object.entries(pairs)) known.confirm([contract], people);
   return { [PAIRS_KEY]: JSON.parse(kept) };
 }
