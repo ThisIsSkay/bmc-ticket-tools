@@ -30,7 +30,7 @@ breaks('S55', 'browser:survey-phone', 'example texts can be read in the dark the
 // Release review of 2026-12-25 (bb4fbe0).
 breaks('S56', 'survey', 'the last half second of a day belongs to that day', SCOPE, '<= 5 ? second', '<= 500 ? second');
 breaks('S57', 'survey', 'a date that does not exist proves no order', SCOPE, 'if (!byDay && !byMonth) continue;', 'if (!m) continue;');
-breaks('S58', 'survey', 'contacts come from a sheet that people see', FILE, 'b.seen-a.seen||');
+breaks('S58', 'survey', 'contacts come from a sheet that people see', FILE, 'for(const group of [all.filter(name=>!hidden.includes(name)),all.filter(name=>hidden.includes(name))])', 'for(const group of [all])');
 breaks('S59', 'browser:survey-recipients', 'another address for the same name on another sheet needs a check', APP, 'flagOtherAddresses(entries,peopleElsewhere(sources.directory));');
 breaks('S70', 'browser:survey-recipients', 'a hidden archive does not disturb the list in use', APP, '&&(source.hidden.includes(used)||!source.hidden.includes(sheet))');
 breaks('S60', 'browser:survey-recipients', "a customer's address in To is not saved", APP, 'draft.to=withoutCustomers(draft.to,directoryEmails());');
@@ -43,14 +43,16 @@ breaks('S66', 'survey', 'a repeated ticket names the status of its other rows', 
 breaks('S67', 'browser:survey-recipients', 'a contact list that cannot be used changes nothing', APP, 'checkReplacement(kind,file.name,sheets,hidden);');
 breaks('S68', 'survey', 'an apostrophe inside an address does not make a second one', DRAFT, 'word.match(inside ?', 'word.match(false ?');
 breaks('S69', 'browser:survey-recipients', 'a second tap that is not taken is explained', APP, "$('sendNote').textContent+=again;", ';');
-breaks('S71', 'survey', 'the sheet of a contact list is found by the headings that name its columns', FILE, 'found.filter(row=>row.sure):', 'found.filter(row=>row.sure&&row.usual):');
-breaks('S72', 'survey', 'a person with an address is not a heading row', FILE, 'found.filter(row=>row.usual&&row.plain)', 'found.filter(row=>row.usual)');
+breaks('S71', 'survey', 'the usual headings count before those with marks', FILE, '[[exact,workbook?30:1],[headingKey,1]]', '[[headingKey,workbook?30:1]]');
+breaks('S72', 'survey', 'headings with marks count in the first row', FILE, ',[headingKey,1]]', ']');
 breaks('S73', 'survey', 'joined or reordered names on another sheet need a check too', MATCH, 'k.compact,...surnameMoved(k.tokens)', '...surnameMoved(k.tokens)');
-breaks('S74', 'survey', 'an address stands right below the heading row, not below a line about somebody', FILE, "sure:Boolean(below)&&cell(below[column]).includes('@')", 'sure:Boolean(below)');
-breaks('S77', 'survey', 'the usual headings count before those with marks', FILE, 'b.usual-a.usual||');
-breaks('S78', 'browser:survey-recipients', 'a CSV starts in its first line when that is a heading row', FILE, '(firstLine&&all.find(row=>row.at===0&&row.sure))||');
+breaks('S74', 'survey', 'a CSV starts in its first row', FILE, '[exact,workbook?30:1]', '[exact,30]');
+breaks('S77', 'survey', 'the same headings again need no check', FILE, 'found.length>1&&found.some(([key,column])=>column!==used[key])', 'found.length>1');
+breaks('S78', 'survey', 'a person called Email is not a row of headings', FILE, 'found.length>1&&found.some', 'found.some');
 breaks('S75', 'browser:survey-recipients', 'a workbook in which another sheet can be used is loaded', APP, 'return at&&!problem(at);', 'return false;');
 breaks('S76', 'browser:survey-recipients', 'a list of statuses beside the tickets is not another sheet of tickets', APP, 'findTickets({[sheet]:sheets[sheet]},2)', 'findTickets({[sheet]:sheets[sheet]})');
+breaks('S79', 'browser:survey-recipients', 'people below a second row of headings need a check', APP, 'flagOtherHeadings(entries,sources.directory.table.rowNumbers,headingsBelow());');
+breaks('S80', 'browser:survey-recipients', 'people above it do not', MATCH, 'if(rowNumbers[e.row]>row)e.warnings', 'e.warnings');
 // ---- Customer Survey: the draft ----
 breaks('S20', 'survey', 'customers are in Bcc only (.eml)', DRAFT, "...addressHeader('Bcc', recipients),", "...addressHeader('Cc', recipients),");
 breaks('S21', 'survey', 'customers are in Bcc only (Gmail)', DRAFT, "'&bcc=' + enc(recipients.join(','))", "'&cc=' + enc(recipients.join(','))");
