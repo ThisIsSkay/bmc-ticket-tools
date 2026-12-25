@@ -173,6 +173,7 @@ test('a list starts where it always did, and a second row of headings with other
  const notify=[['First Name','Last Name','Email','Notify by'],['Kim','Last','kim@example.com','Email'],['Alex','Example','alex@example.com','Email']];
  assert.equal(again(notify,1),0,'a person called Last who is notified by Email');
  assert.equal(again([['Name','Email','Preferred contact'],['Alex Example','alex@example.com','Email'],['Jamie Example','jamie@example.com','private@example.com']],1),0,'a person who prefers Email, above one with a second address');
+ assert.equal(again([['Name','Email','Remarks'],['Alex Example','','Email'],['Jamie Example','jamie@example.com','cc boss@example.com']],1),0,'an address inside a remark');
  assert.equal(again([['Name','HR desk','Email','ext. 1234'],['Customer Name','Email','Manager Email',''],...people],1),2,'the name heading need not be known');
  assert.equal(again([usual,...people,['Questions','Name','Email'],['','HR desk','']],1),0,'a line below the people concerns nobody');
 });
