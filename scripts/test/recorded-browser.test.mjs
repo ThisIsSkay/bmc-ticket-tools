@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environmentProblem } from '../golden/groups/whatsapp-visual.mjs';
 import { RECORDED_CHROMIUM, launchRecorded } from '../lib/recorded-browser.mjs';
 
@@ -12,6 +12,7 @@ beforeAll(() => {
   for (const file of ['chromium-1/linux/chrome', 'kept/chrome-headless-shell', 'kept/readme.txt', 'broken/chrome']) { mkdirSync(join(folder, file, '..'), { recursive: true }); writeFileSync(join(folder, file), ''); }
 });
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
+beforeEach(() => vi.stubEnv('CHROMIUM_PATH', '')); // whoever runs the suite may have set it
 afterEach(() => vi.unstubAllEnvs());
 
 /** Playwright's chromium, with a version per program. */

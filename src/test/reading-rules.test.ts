@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { withDimension } from '../../scripts/fixtures/dimension-a1.mjs'
 import { defaultConfig, defaultFilters } from '../config/defaults'
-import { localDateKey } from '../lib/clock'
+import { cellText, localDateKey } from '../lib/clock'
 import { autoDetectColumns, parseWorkbookFile, readWorksheet, recommendWorksheet, sheetNotice } from '../lib/import'
 import { dateReading, normalizeRows, parseFlexibleDate } from '../lib/normalize'
 import * as report from '../lib/report'
@@ -263,6 +263,10 @@ describe('parts of a second', () => {
   })
   it('the last second of a day belongs to that day', async () => {
     for (const ms of [0, 300, 700, 990]) for (const format of ['', 'dd/mm/yyyy hh:mm']) expect((await agree(book({ Tickets: [HEAD, ticket('INC900000001', 'Resolved', at(23, 59, 59, ms), at(23, 59, 59, ms))] }, {}, format))).tickets[0]).toMatchObject({ created: '2026-12-21', resolved: '2026-12-21' })
+  })
+  it('Ticket Data shows the same moment', () => {
+    expect(cellText(new Date(2026, 11, 21, 23, 59, 59, 700))).toBe('21 Dec 2026, 23:59:59')
+    expect(cellText(new Date(2026, 11, 21, 23, 59, 59, 998))).toBe('22 Dec 2026, 00:00:00')
   })
   it('a number with seven decimals still means the second that was written', () => {
     expect(+parseFlexibleDate(Number(at(9, 20, 0, 0).toFixed(7)))!).toBe(+new Date(2026, 11, 21, 9, 20, 0))

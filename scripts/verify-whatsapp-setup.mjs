@@ -427,6 +427,29 @@ job('B14 details of the last report', async ({ L, page, load, counts, setNow, re
   ok(await feedback(), ['0', '0', '0'], 'B14: numbers without a date are not taken for those of today');
 });
 
+// Release review of 2026-12-25 (bb4fbe0), finding 14: two clocks, up to a second apart, and an image of the day before.
+job('an image made just after midnight', async ({ L, page, load, counts }) => {
+  await load(GOOD);
+  await counts();
+  await L('.feedback-control input').first().fill('4');
+  const made = []; page.on('download', (d) => made.push(d.suggestedFilename()));
+  // It is midnight, or the computer wakes up, and the button is pressed before the page has noticed.
+  await page.evaluate(() => {
+    const Clock = Date, later = +new Clock('2026-12-24T00:00:01+08:00');
+    window.Date = class extends Clock { constructor(...given) { super(...(given.length ? given : [later])); } static now() { return later; } };
+    [...document.querySelectorAll('.dashboard-actions button')].find((b) => /PNG/.test(b.textContent)).click();
+  });
+  await L('.dashboard-message').getByText('A new day has started, so nothing was exported.').waitFor();
+  await L('.report-image-header').getByText('Report Date: 24 Dec 2026').waitFor();
+  ok(await L('.feedback-control input').evaluateAll((all) => all.map((i) => i.value)), ['0', '0', '0'], 'the report on screen is for the new day');
+  await page.waitForTimeout(1200); // the clock of the page has ticked
+  match(await L('.dashboard-message').innerText(), /check it, then export again/, 'the reason stays on screen');
+  ok(made, [], 'no image of yesterday');
+  await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]);
+  await L('.dashboard-message').getByText('PNG export completed.').waitFor();
+  ok(made, ['BMC_Ticket_Report_2026-12-24.png'], 'the next one is for today');
+});
+
 job('the message about an export belongs to the report on screen', async ({ L, page, load, counts, setNow }) => {
   const message = async () => (await L('.dashboard-message').count() ? L('.dashboard-message').innerText() : '');
   const save = async () => { await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]); await L('.dashboard-message').getByText('PNG export completed.').waitFor(); };

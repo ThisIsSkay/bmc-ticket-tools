@@ -124,6 +124,27 @@ job('F12 the settings window and the keyboard', async ({ page, L, F, open, focus
   ok([await open(), (await L('#profileEditor').innerText()).trim(), (await saved()).signatures[0].content.trim()], [true, 'Closed and opened at once', 'Closed and opened at once'], 'F12: opened again at once, the signature is there');
 });
 
+// Release review of 2026-12-25 (bb4fbe0), findings 15 and 16.
+job('a signature that is typed is saved, whatever was there before', async ({ page, L, saved, reload }) => {
+  const stored = async () => (await saved()).signatures.map((s) => [s.name, s.content.trim()]);
+  await L('#settingsBtn').click();
+  await L('#profileName').fill('Renamed Team'); // and the caret stays in the box
+  await reload();
+  ok(await stored(), [['Renamed Team', 'Best regards']], '16: a new name is saved while it is typed, as the text is');
+  await L('#settingsBtn').click();
+  page.on('dialog', (d) => d.accept());
+  await L('#removeSignature').click();
+  ok([await stored(), await L('#profileName').inputValue()], [[], ''], '15: the last signature is removed');
+  await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok(await stored(), [], '15: Save settings alone makes none');
+  await L('#settingsBtn').click();
+  await L('#profileEditor').fill('Fictional Support'); await L('#profileName').fill('Autumn');
+  ok(await L('#profileList').locator('option').allInnerTexts(), ['Autumn'], '15: what is typed is a new signature');
+  await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
+  ok(await stored(), [['Autumn', 'Fictional Support']], '15: and it is saved');
+  ok(await L('#signatureChoice').locator('option').allInnerTexts(), ['No signature / use email client signature', 'Autumn'], '15: and can be chosen for the report');
+});
+
 job('F12 the look of the settings window', async ({ page, L, F }) => {
   await L('#settingsBtn').click();
   const look = () => F().evaluate(() => { const r = (s) => { const { left, top, width, height } = document.querySelector(s).getBoundingClientRect(); return { left, top, width, height }; }; return { page: { width: innerWidth, height: innerHeight }, layer: r('#modal'), card: r('.modal-card'), shade: getComputedStyle(document.getElementById('modal')).backgroundColor }; });
