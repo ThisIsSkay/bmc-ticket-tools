@@ -414,6 +414,12 @@ job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
   await s.load('directory', workbook({ Archive: list(['Alex Example', 'past@example.com']), Current: list(['Alex Example', 'current@example.com'], ['Jamie Example', 'jamie@example.com']) }, { hidden: ['Archive'] }), 'contacts.xlsx');
   match(await s.text('directoryInfo'), /^contacts\.xlsx · 2 rows from sheet “Current”\. 1 address is only on another sheet and is not used\.$/, 'the sheet in use');
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'a hidden archive does not decide, and does not disturb');
+  // A contact person above the table is not the heading row: in a workbook and in a CSV.
+  const above = [['Name:', 'HR desk', 'Email:', 'hr@example.com'], ['Name', 'Email', 'Manager Email', 'Site'], ['Alex Example', 'alex@example.com', 'boss@example.com', 'North']];
+  for (const [name, body] of [['above.xlsx', workbook({ List: above })], ['above.csv', csv(...above)]]) {
+    await s.load('directory', body, name); await s.find();
+    same(await s.row(1), ['Unique proposal', 'Alex Example — alex@example.com'], `${name}: the address of the customer, not of the manager`);
+  }
   const marked = (...rows) => [['Name', 'Email_Address'], ...rows];
   await s.load('directory', workbook({ Archive: marked(['Alex Example', 'past@example.com']), Current: marked(['Alex Example', 'current@example.com']) }, { hidden: ['Archive'] }), 'marked.xlsx');
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'also with headings such as Email_Address');
@@ -430,13 +436,15 @@ job('a contact list that cannot be used changes nothing', BOTH, {}, async (s) =>
   await s.load('ticket', EXPORT); await s.load('directory', CONTACTS, 'first.csv'); await s.find(); await s.confirmAll();
   const before = await s.confirmed(); same(before.length, 2, 'two people confirmed');
   const twice = [['Name', 'Email', 'Email'], ['Alex Example', 'alex@example.com', 'abc@example.com']], marked = [['Name', 'E-mail:', 'E-mail:'], twice[1]], longer = 'Name,Email\nAlex Example,alex@example.com,more\n';
-  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['marked.csv', csv(...marked), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
+  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['marked.csv', csv(...marked), /unique, nonblank column names/], ['title.csv', csv(['Contacts', '', ''], ...twice), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
     await s.load('directory', body, name);
     match(await s.text('directoryInfo'), reason, `${name}: the reason`); match(await s.text('directoryInfo'), /Still using first\.csv\.$/, `${name}: what is still used`);
     same(await s.confirmed(), before, `${name}: every decision stays`);
   }
   await s.load('ticket', csv([...HEAD, 'Status'], [...ticket(1, 'Alex Example'), 'Closed']), 'twice-tickets.csv');
   match(await s.text('ticketInfo'), /unique, nonblank column names.*Still using list-\d+\.csv\.$/s, 'the same for tickets'); same(await s.confirmed(), before, 'tickets: every decision stays');
+  await s.load('ticket', xlsx({ Tickets: [[...HEAD, 'Status'], [...ticket(1, 'Alex Example'), 'Closed']], Legend: [['Status', 'Meaning'], ['Resolved', 'Done']] }), 'legend.xlsx');
+  match(await s.text('ticketInfo'), /Still using list-\d+\.csv\.$/, 'a list of statuses beside them is not another sheet of tickets'); same(await s.confirmed(), before, 'legend: every decision stays');
   // A list whose headings nobody can know is still loaded, so that a person can choose the row.
   await s.load('directory', 'Fictional list,,\nWho,Where,E-mail address of the person\nAlex Example,Here,alex@example.com\n', 'other.csv');
   same((await s.confirmed()).length, 0, 'the new list replaces the old one'); same(await s.L('#directorySettings').evaluate((d) => d.open), true, 'and the settings are open');

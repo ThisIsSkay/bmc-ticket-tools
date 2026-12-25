@@ -142,6 +142,12 @@ test('the contacts come from a sheet that people see, unless every one is hidden
  assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current']),{sheet:'Addresses',header:1},'a list without names that people see, before a hidden one with names');
  assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current','Addresses']),{sheet:'Archive',header:1});
  assert.equal(findContacts({Cover:[['Contacts']],Empty:[['Name','Email']]},CONTACT_FIELDS),null);
+ // A row with an address in it is about somebody: a contact person above the table, or a row of the list itself.
+ const desk=['Name:','HR desk','Email:','hr@example.com'],table=[['Name','Email','Manager Email','Site'],['Alex Example','alex@example.com','boss@example.com','North']];
+ assert.deepEqual(findContacts({List:[desk,...table]},CONTACT_FIELDS),{sheet:'List',header:2});
+ assert.deepEqual(findContacts({List:[['Who','Where'],['Alex Example','alex@example.com'],['Email','team@example.com']]},CONTACT_FIELDS),null,'a department called Email');
+ assert.deepEqual(withHeadings([desk,...table]),[desk,...table],'the table has headings');
+ assert.deepEqual(withHeadings([['Alex Example','alex@example.com'],['Email','team@example.com']])[0],['Name','Email'],'these have none');
  // Every heading in which the page finds a column counts here as well.
  for(const [name,email] of [['Name:','Email_'],['* First_Name','EMAIL *']]){
   const marked={Archive:[[name,email],['Alex Example','past@example.com']],Current:[[name,email],['Alex Example','current@example.com']]};
