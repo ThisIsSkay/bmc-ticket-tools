@@ -2,14 +2,14 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
-## Batch 10: a second independent release review of bb4fbe0 — 2026-12-25 (Claude), not published yet
+## Batch 10: a second independent release review of bb4fbe0 — 2026-12-25 (Claude), published 2026-12-25
 
 The owner had the live version reviewed by another tool (Codex). It reported 21 findings. Each was repeated on
 `bb4fbe0` and on `e59b60e` before anything was changed.
 
 | | Finding | Since | Result |
 |---|---|---|---|
-| 01 | Email: customer A's contract saved again beside customer B's recipients; the next visit exported without a question | batch 8 | Asks before somebody gets the tickets of a contract for the first time in this browser. **Visible change, own commit, for the owner to confirm** |
+| 01 | Email: customer A's contract saved again beside customer B's recipients; the next visit exported without a question | batch 8 | Asks before somebody gets the tickets of a contract for the first time in this browser. **Visible change, confirmed by the owner on 2026-12-25** |
 | 02 | Survey: a refused customer address in To was saved and used for the next survey | before | Never saved; leaves with its contact list |
 | 03 | Survey: contacts came from a hidden sheet although a visible one had another address | before | Visible sheets first; another address for the same name needs a check. In the real list 185 of 907 people have one; 2 of 391 requesters need one more Confirm |
 | 04 | Survey: a short name in the Name column matches without a check | before | Kept: the list itself calls the person so. The notes said "every layout", which was wrong |
@@ -48,8 +48,12 @@ than the live version for recipients, days or figures. Their findings, each repe
 | E5 | Email: tickets without a contract count as one contract in the question | Known limit, for the owner to know |
 | | Text typed in Email settings is dropped without Save settings | As the README says |
 
+**Published:** the owner approved it, with the new question in Email, and `main` was fast-forwarded from `bb4fbe0` to
+`1247b70`. GitHub built it, passed all 22 browser checks and deployed that commit on 2026-12-25 at 21:41 Singapore time
+(run 51793591693). To go back: `bb4fbe0`.
+
 **Last verdicts:** Email, WhatsApp and the shell GO after round 3 (c1d0fea), on the condition that the owner confirms the
-new question in Email (01). Survey and dates GO after round 7 (2e0a53b); the only code after it is one line that the
+new question in Email (01), which happened. Survey and dates GO after round 7 (2e0a53b); the only code after it is one line that the
 reviewer proposed and tested.
 
 **Checked on 22538fa:** the complete suite (278 WhatsApp and script tests, 82 Survey, 196 Email, 5 recorded outputs with the
