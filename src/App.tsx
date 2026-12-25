@@ -403,7 +403,7 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
           {screen === 'columns' && <ColumnMappingScreen headers={headers} rows={rows} mapping={columnMapping} onChange={pickColumn} onContinue={saveMappingAndContinue} />}
           {screen === 'teams' && <TeamMappingScreen config={config} tickets={tickets} onConfig={setConfig} onContinue={() => setScreen('rules')} />}
           {screen === 'rules' && <RulesScreen config={config} onConfig={setConfig} onContinue={() => setScreen(hasData ? 'dashboard' : 'upload')} />}
-          {screen === 'dashboard' && <DashboardScreen tickets={tickets} filters={filters} onFilters={setFilters} feedback={feedback} onFeedback={setFeedback} validation={validation} fileName={fileName} reading={reading} teamMapping={config.teams} />}
+          {screen === 'dashboard' && <DashboardScreen tickets={tickets} filters={filters} onFilters={setFilters} feedback={feedback} onFeedback={setFeedback} validation={validation} fileName={fileName} reading={reading} teamMapping={config.teams} now={now} onNow={setNow} />}
           {screen === 'details' && <DetailScreen tickets={tickets} filters={filters} rawHeaders={headers} />}
           {screen === 'config' && <ConfigScreen config={config} columnMapping={columnMapping} feedback={feedback} onImport={importSettings} />}
         </main>

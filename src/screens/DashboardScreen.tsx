@@ -9,6 +9,8 @@ import { ReportCanvas } from '../components/ReportCanvas'
 import { defaultFilters } from '../config/defaults'
 import { cellText, localDateKey } from '../lib/clock'
 
+const NEW_DAY = 'A new day has started, so nothing was exported. The report now shows today: check it, then export again.'
+
 export function DashboardScreen({
   tickets,
   filters,
@@ -18,6 +20,8 @@ export function DashboardScreen({
   fileName,
   reading,
   teamMapping,
+  now,
+  onNow,
 }: {
   tickets: Ticket[]
   filters: Filters
@@ -29,6 +33,9 @@ export function DashboardScreen({
   /** The file being read now, or ''. The report still shows the earlier one, so nothing can be exported (B35). */
   reading: string
   teamMapping: TeamMapping
+  /** The clock of the page: it decides the report day here and the feedback numbers of that day. */
+  now: Date
+  onNow: (now: Date) => void
 }) {
   const reportRef = useRef<HTMLDivElement | null>(null)
   // Phones: scale the 1800×950 preview to the screen width. Only the wrapper is
@@ -51,15 +58,9 @@ export function DashboardScreen({
     return () => { observer?.disconnect(); window.removeEventListener('resize', update) }
   }, [])
   const [generatedAt, setGeneratedAt] = useState(new Date())
-  const [now, setNow] = useState(new Date())
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
   const reportDate = localDateKey(now)
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   useEffect(() => {
     if (filters.reportDate !== reportDate) onFilters({ ...filters, reportDate })
@@ -87,6 +88,8 @@ export function DashboardScreen({
 
   const run = async (name: string, fn: (node: HTMLElement) => Promise<void>) => {
     if (!reportRef.current) return
+    // Just after midnight, or when the computer wakes up, the page may still show the day before.
+    if (localDateKey(new Date()) !== reportDate) { onNow(new Date()); setMessage(NEW_DAY); return }
     // B14: the image shows the time it is made, not when the page was opened.
     flushSync(() => { setBusy(name); setMessage(''); setGeneratedAt(new Date()) })
     const exported = version.current
@@ -98,7 +101,7 @@ export function DashboardScreen({
   useEffect(() => { setGeneratedAt(new Date()) }, [tickets]) // a new file: new time
   // The message is about the image made from the report as it was. filters holds the day as well.
   const version = useRef(0)
-  useEffect(() => { version.current += 1; setMessage('') }, [tickets, filters, feedback])
+  useEffect(() => { version.current += 1; setMessage((shown) => (shown === NEW_DAY ? shown : '')) }, [tickets, filters, feedback])
 
   const resetFilters = () => onFilters({ ...defaultFilters, reportDate })
 
@@ -126,7 +129,7 @@ export function DashboardScreen({
         <div className="filter-search"><label className="label" htmlFor="filter-search">Search</label><input id="filter-search" className="field" placeholder="Ticket ID, engineer, summary…" value={filters.search} onChange={(e) => onFilters({ ...filters, search: e.target.value })} /></div>
         <div className="filter-actions">
           <button className="btn-ghost" onClick={resetFilters}><RotateCcw className="h-4 w-4" /> Reset</button>
-          <button className="btn-secondary" onClick={() => { const next = new Date(); setNow(next); setGeneratedAt(next) }}><RefreshCw className="h-4 w-4" /> Recalculate</button>
+          <button className="btn-secondary" onClick={() => { const next = new Date(); onNow(next); setGeneratedAt(next) }}><RefreshCw className="h-4 w-4" /> Recalculate</button>
         </div>
         <div className="filter-note"><strong>Daily logic:</strong> New = Submit Date today • Closed = Resolved Date today (Cancelled excluded) • On/Offboarding = active onboarding/offboarding only • Pending = every other active/non-terminal ticket, including Assigned, Schedule, In Progress, Waiting User Reply and On Hold. Optional Created-from/to filters narrow the source population but never remove tickets resolved on the report date. Filters are cleared when a new file is loaded, and the feedback numbers start at 0 each day.</div>
       </div>
