@@ -206,9 +206,11 @@ job('01 the answer to the question', { ...customer('A'), client: 'new', reportCo
   // While the report is being copied for customer A, somebody goes on with customer B.
   await F().evaluate(() => { window.checkOut = []; Clipboard.prototype.write = () => new Promise((done) => { window.checkCopied = done; }); });
   await L('#openOutlook').click(); await F().waitForFunction(() => window.checkCopied);
-  await first.contract('CN-EXAMPLE-B'); await first.save({ toInput: b, ccInput: '', bccInput: '' });
+  await first.contract('CN-EXAMPLE-B'); await L('#settingsBtn').click(); await L('#saveSettings').click();
+  await L('#scopeOk').click(); await L('#modal').waitFor({ state: 'hidden' }); // yes, the recipients that the other window saved
+  ok(await L('#previewTo').innerText(), b, 'the report is for customer B now');
   await F().evaluate(() => window.checkCopied());
-  match(await F().waitForFunction(() => window.checkOut[0]).then((handle) => handle.jsonValue()), new RegExp(`^mailto:${a}\\?`), 'the copied tickets of customer A open a message to customer A');
+  match(decodeURIComponent(await F().waitForFunction(() => window.checkOut[0]).then((handle) => handle.jsonValue())), new RegExp(`^mailto:${a}\\?`), 'the copied tickets of customer A open a message to customer A');
 }, { 'CN-EXAMPLE-C': ['somebody@example.com'] });
 
 job('Clear saved scope', { ...customer('A'), reportContent: 'pending' }, async (first, second) => {

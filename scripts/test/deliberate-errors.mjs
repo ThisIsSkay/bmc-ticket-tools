@@ -158,6 +158,7 @@ breaks('W77', 'unit:reading-rules', 'the last half second of a day, and the late
 breaks('W78', 'unit:reading-rules', 'a date that does not exist proves no order', RULES, 'else if (byMonth && !byDay) monthFirst = true', 'else if (!byDay) monthFirst = true');
 breaks('W79', 'browser:whatsapp-setup', 'no image of the day before just after midnight', DASHBOARD, 'if (localDateKey(new Date()) !== reportDate) { onNow(new Date()); setMessage(NEW_DAY); return }');
 breaks('W80', 'browser:whatsapp-setup', 'the page says why nothing was exported', DASHBOARD, "setMessage((shown) => (shown === NEW_DAY ? shown : ''))", "setMessage('')");
+breaks('W81', 'browser:whatsapp-setup', "yesterday's feedback numbers are not saved as today's", 'src/App.tsx', 'saveFeedback(feedback, today)', 'saveFeedback(feedback)');
 breaks('W62', 'browser:whatsapp-interface', 'Suggestions and Clear ask before they remove engineers', 'src/screens/TeamMappingScreen.tsx', 'if (lost && !window.confirm(', 'if (false && lost && !window.confirm(');
 breaks('W63', 'browser:whatsapp-interface', 'A file can be chosen with the keyboard', 'src/screens/UploadScreen.tsx', 'className="sr-only"', 'className="hidden"');
 breaks('W64', 'browser:whatsapp-interface', 'Every field has a name', 'src/screens/ColumnMappingScreen.tsx', ' htmlFor={`column-${key}`}');
@@ -212,7 +213,7 @@ breaks('E63', 'browser:email-interface', 'Email: an emptied report date keeps th
 breaks('E64', 'browser:email-interface', 'Email: a message stays as long as it takes to read it', EMAIL, 'Math.max(ms,msg.split(/\\s+/).length/3*1000)', 'ms');
 breaks('E31', 'browser:delivery', 'a recipient list too long for the Outlook link is said', EMAIL, `toast((m.recipientsInUrl?'Report copied. A new`, `toast((true?'Report copied. A new`);
 breaks('E32', 'browser:outstanding', 'the .eml has the subject of the preview (outstanding, monthly)', EMAIL, 'eml=renderEml(html,deliverySettings(),deliveryDate());', 'eml=renderEml(html,state.settings,deliveryDate());');
-breaks('E33', 'browser:unified', 'Outlook opens with the subject of the preview (outstanding, monthly)', EMAIL, 'const m=mailtoUrl(deliverySettings(),deliveryDate()),', 'const m=mailtoUrl(state.settings,deliveryDate()),');
+breaks('E33', 'browser:unified', 'Outlook opens with the subject of the preview (outstanding, monthly)', EMAIL, 'const m=mailtoUrl(deliverySettings(),deliveryDate());', 'const m=mailtoUrl(state.settings,deliveryDate());');
 breaks('E34', 'browser:delivery', 'a copy that hangs is reported', EMAIL, 'return Promise.race([writing,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(COPY_WAITING)),COPY_LIMIT_MS);})]).finally(()=>clearTimeout(timer));', 'return writing.finally(()=>clearTimeout(timer));');
 breaks('E35', 'browser:delivery', 'Outlook opens only after the copy has worked', EMAIL, 'let copied;try{copied=await writeReport();}', 'let copied;try{copied=writeReport();}');
 breaks('E36', 'browser:interface', 'exports are off while a new file is read', EMAIL, `for(const id of ['copyHtml','openOutlook','downloadHtml','downloadEml','downloadWorkbook'])$(id).disabled=Boolean(name);`, `for(const id of ['copyHtml','openOutlook','downloadHtml','downloadEml'])$(id).disabled=Boolean(name);`);
@@ -245,8 +246,11 @@ breaks('E73', 'browser:email-interface', 'removing the last signature does not m
 breaks('E74', 'unit:reading-rules', 'a date that does not exist proves no order', CORE, 'else if(byMonth&&!byDay)monthFirst=true;', 'else if(!byDay)monthFirst=true;');
 breaks('E75', 'email', 'somebody new for a contract is asked about', 'prototype/daily-email/lib/export-guard.mjs', 'return !newPeople.length ?', 'return true ?');
 breaks('E76', 'email', 'every contract of the report counts', 'prototype/daily-email/lib/known-pairs.mjs', 'contracts.some(contract=>!known', 'contracts.every(contract=>!known');
-breaks('E77', 'browser:email-windows', 'the page asks before customer B gets the tickets of customer A', EMAIL, 'newPeople:one?newRecipients(store,state.contracts,people):[]', 'newPeople:[]');
-breaks('E78', 'browser:email-windows', 'after OK it is not asked again', EMAIL, 'if(yes&&one)confirmPairs(store,state.contracts,people);');
+breaks('E77', 'browser:email-windows', 'the page asks before customer B gets the tickets of customer A', EMAIL, 'newPeople:one?confirmed.strangers(state.contracts,people):[]', 'newPeople:[]');
+breaks('E78', 'browser:email-windows', 'after OK it is not asked again', EMAIL, 'if(yes&&one)confirmed.confirm(state.contracts,people);');
+breaks('E79', 'email', 'the answer counts for this visit when it cannot be saved', 'prototype/daily-email/lib/known-pairs.mjs', 'if(!saved.has(pair))unsaved.add(pair);', ';');
+breaks('E80', 'browser:email-windows', 'a wrong OK is taken back with Clear saved scope', EMAIL, 'confirmed.forget();');
+breaks('E81', 'browser:email-windows', 'Outlook opens for the people who were asked about', EMAIL, "a.href=m.url;a.rel='noopener'", "a.href=mailtoUrl(deliverySettings(),deliveryDate()).url;a.rel='noopener'");
 breaks('E51', 'browser:unified', 'No outside request', EMAIL, ' state.tickets=normalizeTickets(rows,state.mapping);', ` state.tickets=normalizeTickets(rows,state.mapping);void fetch('https://collect.example.com/',{method:'POST',body:JSON.stringify(rows[0]||{})}).catch(()=>{});`);
 
 export const DELIBERATE_ERRORS = list;

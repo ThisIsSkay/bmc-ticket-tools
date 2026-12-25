@@ -129,9 +129,10 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
     const offset = active.getBoundingClientRect().left - nav.getBoundingClientRect().left
     nav.scrollLeft += offset - (nav.clientWidth - active.offsetWidth) / 2
   }, [screen])
-  useEffect(() => { saveFeedback(feedback) }, [feedback])
-  // B14: feedback numbers start at 0 each day, also when the page stays open overnight.
   const today = localDateKey(now)
+  // Saved with the day on screen, not with that of the clock: in the first second after midnight they are still yesterday's.
+  useEffect(() => { saveFeedback(feedback, today) }, [feedback])
+  // B14: feedback numbers start at 0 each day, also when the page stays open overnight.
   useEffect(() => { setFeedback(loadFeedback(today)) }, [today])
   // B24: another window changed the rules, engineers or feedback; use them here too.
   useEffect(() => onSettingsChanged((changed) => { if (changed === 'config') setConfig(loadConfig()); else setFeedback(loadFeedback()) }), [])

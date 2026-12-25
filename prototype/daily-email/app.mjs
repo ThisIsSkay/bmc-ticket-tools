@@ -1,6 +1,6 @@
 import {contractsFromSetup,contractLabel,missingContracts,generateContractReport} from './lib/contract-scope.mjs';
 import {exportGuard,EMPTY_SCOPE_MESSAGE} from './lib/export-guard.mjs';
-import {confirmPairs,newRecipients} from './lib/known-pairs.mjs';
+import {knownPairs} from './lib/known-pairs.mjs';
 import {readHeaderLogo,logoDisplaySize,logoWarning,persistCandidate} from './lib/header-logo.mjs';
 import {buildWorkbook} from './lib/workbook.mjs';
 import {dayNumber} from './lib/ageing.mjs';
@@ -15,7 +15,7 @@ import {buildPendingView,pendingCaption,pendingColumns,pendingTicketValues,norma
 
 const $=id=>document.getElementById(id);
 const CONFIG_KEY='bmc-daily-email-report:settings:v1';
-const store=(()=>{try{return window.localStorage;}catch{return null;}})();
+const confirmed=knownPairs((()=>{try{return window.localStorage;}catch{return null;}})());
 const MONTHLY={monthlySubject:'Monthly pending tickets — {date}',monthlyIntro:'Please find below the monthly pending ticket report as at {date}.'};
 const DEFAULTS={...MONTHLY,to:'',cc:'',bcc:'',subject:'Daily BMC Ticket Report – {date}',greeting:'Hi Team,',intro:'Please find below the daily BMC ticket activity report.',client:'classic',reportContent:'daily',showEngineer:false,pendingSubject:PENDING_SUBJECT,pendingIntro:PENDING_INTRO,emailVariant:'A',emailSender:{name:'',title:'',company:'',phone:''},signatureId:'',signatures:[{id:'support',name:'IT Support Team',content:'Best regards,\nIT Support Team'}]};
 const state={contracts:null,groups:null,file:null,rows:[],tickets:[],mapping:{},date:'',report:null,pendingView:null,settings:loadSettings(),sourceInfo:'',dataWarnings:[]};
@@ -393,10 +393,10 @@ async function scopeConfirmed(){
  const mode=isMonthly()?'monthly':isPending()?'pending':'daily';
  const counts=isPending()?(state.pendingView?{total:state.pendingView.total}:null):(state.report?state.report.counts:null);
  const one=Boolean(state.mapping.contract)&&state.contracts!==null,people=ADDRESS_BOXES.flatMap(([,,key])=>recipients(state.settings[key]));
- const guard=exportGuard({newPeople:one?newRecipients(store,state.contracts,people):[],tickets:state.tickets,contracts:state.contracts,hasContractColumn:Boolean(state.mapping.contract),mode,asAt:$('asAt').value,scopeError:state.scopeError,to:state.settings.to,cc:state.settings.cc,bcc:state.settings.bcc,reportDate:isPending()?($('asAt').value||'current snapshot'):(state.report?.reportDate||''),counts});
+ const guard=exportGuard({newPeople:one?confirmed.strangers(state.contracts,people):[],tickets:state.tickets,contracts:state.contracts,hasContractColumn:Boolean(state.mapping.contract),mode,asAt:$('asAt').value,scopeError:state.scopeError,to:state.settings.to,cc:state.settings.cc,bcc:state.settings.bcc,reportDate:isPending()?($('asAt').value||'current snapshot'):(state.report?.reportDate||''),counts});
  if(guard.block){toast(guard.block);return false;}
  if(!guard.confirm)return true;
- const yes=await askScope(guard.confirm);if(yes&&one)confirmPairs(store,state.contracts,people);return yes;
+ const yes=await askScope(guard.confirm);if(yes&&one)confirmed.confirm(state.contracts,people);return yes;
 }
 function workbookBytes(){if(dayNumber($('asAt').value)===null)throw Error('Choose an age reference date before exporting Excel.');return buildWorkbook(state.pendingView,state.settings.showEngineer,globalThis.XLSX);}
 function init(){
@@ -423,7 +423,7 @@ function init(){
  $('asAt').addEventListener('change',()=>saveReferenceDate($('asAt').value));
  $('asAtToday').addEventListener('click',()=>{const today=dateDefault();$('asAt').value=today;saveReferenceDate(isMonthly()?'':today);}); // monthly follows today by itself
  $('saveReportSetup').addEventListener('click',()=>{const candidate={...state.settings,reportSetup:readScope()};if(commitSettings(candidate,{saved:['reportSetup']})){state.activeSetup=readScope();text('setupStatus','Setup saved');}});
- $('resetSetup').addEventListener('click',()=>{delete state.settings.reportSetup;delete state.activeSetup;const done=storeSettings(['reportSetup']);fillPendingGroups();applySetup();refreshReport();if(done)toast('Saved scope cleared. The report has all contracts, groups, types and statuses, without monitoring (EVT) tickets. The date stays.',8000);});
+ $('resetSetup').addEventListener('click',()=>{delete state.settings.reportSetup;delete state.activeSetup;confirmed.forget();const done=storeSettings(['reportSetup']);fillPendingGroups();applySetup();refreshReport();if(done)toast('Saved scope cleared. The report has all contracts, groups, types and statuses, without monitoring (EVT) tickets. The date stays. The page asks again who may get the tickets of a contract.',8000);});
  $('summaryOnly').addEventListener('change',()=>{state.settings.summaryOnly=$('summaryOnly').checked;storeSettings();refreshReport()});
  $('pendingOrder').addEventListener('change',()=>{state.settings.pendingOrder=$('pendingOrder').value;storeSettings();refreshReport()});
  $('pendingGroupBy').addEventListener('change',()=>{state.settings.pendingGroupBy=$('pendingGroupBy').checked;storeSettings();refreshReport()});
@@ -496,8 +496,9 @@ function init(){
  $('openOutlook').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;
   // B01: copy first, and open Outlook only when the copy has worked, so Ctrl+V can never paste an
   // older report. COPY_LIMIT_MS keeps the launch inside the browser's time limit for this click.
-  let copied;try{copied=await writeReport();}catch(err){toast('Outlook was not opened, because the report could not be copied. '+(err.message||'Use Copy formatted email or Download HTML.'),12000);return;}
-  const m=mailtoUrl(deliverySettings(),deliveryDate()),a=document.createElement('a');a.href=m.url;a.rel='noopener';document.body.append(a);a.click();a.remove();
+  // The message is for the people who were asked about, also when somebody goes on working during the copy.
+  const m=mailtoUrl(deliverySettings(),deliveryDate());let copied;try{copied=await writeReport();}catch(err){toast('Outlook was not opened, because the report could not be copied. '+(err.message||'Use Copy formatted email or Download HTML.'),12000);return;}
+  const a=document.createElement('a');a.href=m.url;a.rel='noopener';document.body.append(a);a.click();a.remove();
   if(copied==='plain')toast('Only plain text was copied, because this browser cannot copy the formatted report. For the full format, use Download HTML.',15000);
   else toast((m.recipientsInUrl?'Report copied. A new Outlook message should be open with the recipients and subject: click in the body and press Ctrl+V.':'Report copied. The recipient list is too long for an Outlook link: a new message opens with the subject only; add the recipients from Email settings, then press Ctrl+V in the body.')+(isPending()?' Attach the Excel details (Download Excel details) if needed.':'')+' If nothing opened, Outlook is not your default email app: open a new message yourself and paste.',15000);});
  if(!localStorage.getItem(CONFIG_KEY))setTimeout(showModal,250);
