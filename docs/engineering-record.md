@@ -75,10 +75,10 @@ A decision changes only when the owner says so. "Checked by" names the test that
   the person checks that they fit.
 - **Contact list:** one sheet is used. The page says how many addresses stand only on other sheets. When a person has to
   choose the heading row of a new list, the earlier confirmations are gone, as with every new list.
-- **Odd contact lists** (Survey), read as before: when the first sheet has a name heading that the page does not know and
-  a later sheet has the usual headings, the later one is used, also when it is an old list. Below a line about a contact
-  person, a table whose address heading is unknown (Work email) is read with the columns of that line. The page names
-  the sheet it uses.
+- **Odd contact lists** (Survey), read as before: when the first sheet has a heading for the name or the address that the
+  page does not know and a later sheet has the usual headings, the later one is used, also when it is an old list. Below a line about a contact
+  person, a table whose address heading is unknown (Work email) is read with the columns of that line. In a workbook
+  with several sheets the page names the one it uses.
 - **People on a hidden sheet** are not found by themselves when a visible sheet has addresses under an Email heading
   (desks), or in its first line. The page then finds no match, and the sheet can be chosen.
 - **Tickets:** a file with a title line above headings that cannot be used takes the tickets in use away, as before.

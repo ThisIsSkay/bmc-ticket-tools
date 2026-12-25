@@ -64,8 +64,8 @@ export function sheetNote(sheets,used,hidden=[]){
  return ` from sheet “${used}”${unseen?', which is hidden in the file':''}.${others.length?` ${also} also ${others.length===1?'has':'have'} ticket columns; choose the sheet in File settings and columns.`:''}`;
 }
 const cell=value=>String(value??'').trim(),isAddress=value=>validEmail(normaliseEmail(value));
-/** Also two addresses, or one with a semicolon as copied from Outlook. */
-export const holdsAddress=value=>/[^\s@]@[^\s@]/.test(String(value??''));
+/** Also two addresses, or one with a semicolon as copied from Outlook, but not an address inside a text (cc boss@example.com). */
+export const holdsAddress=value=>{const text=String(value??'');return text.includes('@')&&text.split(/[;,]/).some(part=>validEmail(normaliseEmail(part)));};
 /** Every heading of the file that belongs to a field, the best name first (fields: {key: [names]}), or ''. */
 export function chooseColumns(headers,fields){
  return Object.fromEntries(Object.entries(fields).map(([key,names])=>[key,names.map(name=>headers.find(h=>headingKey(h)===headingKey(name))).find(Boolean)||'']));

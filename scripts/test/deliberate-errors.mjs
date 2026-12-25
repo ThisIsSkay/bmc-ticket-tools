@@ -60,6 +60,7 @@ breaks('S84', 'browser:survey-recipients', 'a title above unusable headings does
 breaks('S85', 'survey', 'a row with an address in the Email column is a person', FILE, '!holdsAddress(row[used])&&');
 breaks('S86', 'survey', 'an address with a semicolon behind it counts', FILE, 'if(!lowest[column]&&holdsAddress(value))', 'if(!lowest[column]&&isAddress(value))');
 breaks('S87', 'browser:survey-recipients', 'the people of a sheet with a title are compared too', APP, '??contactStarts(rows,fields.directory)[0]?.row');
+breaks('S88', 'survey', 'an address inside a remark does not count', FILE, 'text.split(/[;,]/).some(part=>validEmail(normaliseEmail(part)))', 'true');
 // ---- Customer Survey: the draft ----
 breaks('S20', 'survey', 'customers are in Bcc only (.eml)', DRAFT, "...addressHeader('Bcc', recipients),", "...addressHeader('Cc', recipients),");
 breaks('S21', 'survey', 'customers are in Bcc only (Gmail)', DRAFT, "'&bcc=' + enc(recipients.join(','))", "'&cc=' + enc(recipients.join(','))");
