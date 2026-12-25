@@ -11,7 +11,7 @@ The owner had the live version reviewed by another tool (Codex). It reported 21 
 |---|---|---|---|
 | 01 | Email: customer A's contract saved again beside customer B's recipients; the next visit exported without a question | batch 8 | Asks before somebody gets the tickets of a contract for the first time in this browser. **Visible change, own commit, for the owner to confirm** |
 | 02 | Survey: a refused customer address in To was saved and used for the next survey | before | Never saved; leaves with its contact list |
-| 03 | Survey: contacts came from a hidden sheet although a visible one had another address | before | Visible sheets first; another address for the same name needs a check |
+| 03 | Survey: contacts came from a hidden sheet although a visible one had another address | before | Visible sheets first; another address for the same name needs a check. In the real list 185 of 907 people have one; 2 of 391 requesters need one more Confirm |
 | 04 | Survey: a short name in the Name column matches without a check | before | Kept: the list itself calls the person so. The notes said "every layout", which was wrong |
 | 05 | All: times were rounded to the second, so the older row of a ticket could win and 23:59:59.7 became the next day | batch 7 | Read as written; only the few thousandths a program loses are corrected |
 | 06 | Survey: forgotten texts came back from another window | batch 6 | Stay forgotten |

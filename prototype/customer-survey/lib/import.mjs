@@ -39,7 +39,7 @@ export function readWorkbook(XLSX,buffer){
 }
 const TICKET_HEADINGS=['ticket id','submit date','status','assigned engineer'];
 /** Headings are compared as in the other two tools: capitals, spaces, line breaks and marks such as _ * : do not matter. */
-const headingKey=value=>exact(value).replace(/\s*[^a-z\d+ ]+\s*/g,' ').trim();
+export const headingKey=value=>exact(value).replace(/\s*[^a-z\d+ ]+\s*/g,' ').trim();
 function ticketSheets(sheets){
  const text=value=>String(value??'').trim();
  return Object.entries(sheets).map(([sheet,rows])=>{
@@ -68,7 +68,7 @@ export function sheetNote(sheets,used,hidden=[]){
  * old list. Headings for a name and an address count before a list of addresses only.
  */
 export function findContacts(sheets,fields,hidden=[]){
- const headingRow=(rows,test)=>{const at=rows.slice(0,30).findIndex(row=>{const names=new Set(row.map(exact));return test(key=>(fields[key]||[]).some(name=>names.has(exact(name))));});return at>=0&&at+1<rows.length?at+1:0;};
+ const headingRow=(rows,test)=>{const at=rows.slice(0,30).findIndex(row=>{const names=new Set(row.map(headingKey));return test(key=>(fields[key]||[]).some(name=>names.has(headingKey(name))));});return at>=0&&at+1<rows.length?at+1:0;};
  const all=Object.keys(sheets);
  for(const group of [all.filter(name=>!hidden.includes(name)),all.filter(name=>hidden.includes(name))])for(const test of [has=>has('email')&&(has('name')||has('first')||has('last')),has=>has('email')])for(const sheet of group){
   const header=headingRow(sheets[sheet],test);if(header)return {sheet,header};
@@ -86,8 +86,8 @@ export function chooseColumns(headers,fields){
  * with headings (emailNames), also below a title, is returned as it is.
  */
 export function withHeadings(rows,emailNames=['Email']){
- const isAddress=value=>validEmail(normaliseEmail(value)),filled=rows.filter(row=>row.some(cell)),known=new Set(emailNames.map(exact));
- if(!filled[0]?.some(isAddress)||filled.slice(0,30).some(row=>row.some(value=>known.has(exact(value)))))return rows;
+ const isAddress=value=>validEmail(normaliseEmail(value)),filled=rows.filter(row=>row.some(cell)),known=new Set(emailNames.map(headingKey));
+ if(!filled[0]?.some(isAddress)||filled.slice(0,30).some(row=>row.some(value=>known.has(headingKey(value)))))return rows;
  if(filled.every(row=>row.filter(cell).length===1))return [['Email'],...filled.map(row=>[cell(row.find(cell))])];
  const used=[],found=[];
  for(const row of filled)row.forEach((value,n)=>{if(cell(value))used[n]=(used[n]||0)+1;if(isAddress(value))found[n]=(found[n]||0)+1;});

@@ -94,10 +94,11 @@ export function directory(rows,map){
 }
 /**
  * Only one sheet of a contact list is used. A person who stands on another one with another address may have moved, or
- * be somebody else: that needs a check, as two such rows on one sheet do. others: [{sheet, entries}].
+ * be somebody else: that needs a check, as two such rows on one sheet do, also when the words are joined or in another
+ * order. others: [{sheet, entries}].
  */
 export function flagOtherAddresses(entries,others){
- const names=e=>new Set([e.keys,...e.aliasKeys].map(k=>k.sorted)),address=e=>e.email.toLowerCase(),listed=new Map();
+ const names=e=>new Set([e.keys,...e.aliasKeys].flatMap(k=>[k.sorted,k.compact,...surnameMoved(k.tokens).map(words=>words.join(''))])),address=e=>e.email.toLowerCase(),listed=new Map();
  for(const {sheet,entries:people} of others)for(const e of people)if(e.valid&&!e.guessed)for(const name of names(e)){if(!listed.has(name))listed.set(name,[]);listed.get(name).push([address(e),sheet]);}
  for(const e of entries){const found=[...names(e)].flatMap(name=>listed.get(name)||[]).find(([other])=>other!==address(e));if(found)e.warnings.push(`Another address for this name on sheet “${found[1]}”`);}
 }

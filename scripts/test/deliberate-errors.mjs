@@ -43,6 +43,11 @@ breaks('S66', 'survey', 'a repeated ticket names the status of its other rows', 
 breaks('S67', 'browser:survey-recipients', 'a contact list that cannot be used changes nothing', APP, 'checkReplacement(kind,file.name,sheets,hidden);');
 breaks('S68', 'survey', 'an apostrophe inside an address does not make a second one', DRAFT, 'word.match(inside ?', 'word.match(false ?');
 breaks('S69', 'browser:survey-recipients', 'a second tap that is not taken is explained', APP, "$('sendNote').textContent+=again;", ';');
+breaks('S71', 'survey', 'the sheet of a contact list is found by the headings that name its columns', FILE, 'new Set(row.map(headingKey))', 'new Set(row.map(exact))');
+breaks('S72', 'survey', 'a list with a marked heading keeps it', FILE, 'known.has(headingKey(value))', 'known.has(exact(value))');
+breaks('S73', 'survey', 'joined or reordered names on another sheet need a check too', MATCH, 'k.compact,...surnameMoved(k.tokens)', '...surnameMoved(k.tokens)');
+breaks('S74', 'browser:survey-recipients', 'a list with a marked heading that cannot be used changes nothing', APP, 'headingKey(alias)===headingKey(value)', 'alias===value');
+breaks('S75', 'browser:survey-recipients', 'a workbook in which another sheet can be used is loaded', APP, 'return other.known&&!problem(other);', 'return false;');
 // ---- Customer Survey: the draft ----
 breaks('S20', 'survey', 'customers are in Bcc only (.eml)', DRAFT, "...addressHeader('Bcc', recipients),", "...addressHeader('Cc', recipients),");
 breaks('S21', 'survey', 'customers are in Bcc only (Gmail)', DRAFT, "'&bcc=' + enc(recipients.join(','))", "'&cc=' + enc(recipients.join(','))");

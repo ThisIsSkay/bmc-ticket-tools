@@ -71,7 +71,8 @@ A decision changes only when the owner says so. "Checked by" names the test that
   phones, screen readers. The checks read the links, the clipboard and the .eml byte by byte in Chromium.
 - **Which customer a contract belongs to** is not known to the app. It shows the recipients and the scope;
   the person checks that they fit.
-- **Contact list:** one sheet is used. The page says how many addresses stand only on other sheets.
+- **Contact list:** one sheet is used. The page says how many addresses stand only on other sheets. When a person has to
+  choose the heading row of a new list, the earlier confirmations are gone, as with every new list.
 - **CSV:** the Survey needs Windows-1252 chosen by hand for older Windows files; the other two find it.
 - **Another spelling of a heading** than the known ones: WhatsApp and the Survey ask for the column, Email
   refuses the file.
@@ -80,9 +81,12 @@ A decision changes only when the owner says so. "Checked by" names the test that
   are the same.
 - **Survey:** another group tick or day clears the decisions made so far. The page says so, but does not ask.
 - **Days follow the clock of the computer** (owner's rule). On a computer set to another time zone, "today" and the
-  days of an ISO time with a zone are those of that place.
-- **Text dates in the Survey:** the chosen order (day or month first) is remembered for the next file. The page
-  shows it, and dates that prove another order are named.
+  days of an ISO time with a zone are those of that place. In an Excel cell of the type date the zone is ignored:
+  the day is the one that stands there.
+- **Text dates in the Survey:** the chosen order (day or month first) is remembered. It is used, and shown, when the
+  dates of the next file prove no order or contradict each other. Dates that prove one order are read that way.
+- **A customer in To that no loaded list knows** (Survey): saved by the version before 2026-12-25, or typed in a window
+  without a contact list, the address stays until a list with that person is loaded. The last question shows To.
 - **A contact whose Name column holds the short name** (John Tan, with Middle Name Wei beside it) matches John Tan
   without a check: the list itself calls the person so. In the real list no row is like that.
 - **A ticket listed twice in the Survey** with another status later stays in the review, because every row does. It

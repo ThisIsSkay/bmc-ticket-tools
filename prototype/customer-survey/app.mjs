@@ -1,4 +1,4 @@
-import {chooseColumns,csvRows,decodeCsv,findContacts,findTickets,readWorkbook,sheetNote,tableFromRows,unusable,withHeadings} from './lib/import.mjs';
+import {chooseColumns,csvRows,decodeCsv,findContacts,findTickets,headingKey,readWorkbook,sheetNote,tableFromRows,unusable,withHeadings} from './lib/import.mjs';
 import {directory,flagOtherAddresses,noteOtherRows,requestsFromRows,exact,keys,normaliseEmail,validEmail} from './lib/match.mjs';
 import {isEucGroup,prepareScope,groupCounts,scopedIndexes,scopeProblem,groupLabel} from './lib/scope.mjs';
 import {DEFAULT_DRAFT,LIMITS,addressesIn,bccText,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename,usesLink,withoutCustomers} from './lib/draft.mjs';
@@ -110,14 +110,20 @@ const filled=row=>row.filter(value=>String(value??'').trim()).length;
 function startOf(kind,name,sheets,hidden=[]){
  const found=kind==='ticket'?findTickets(sheets):/\.(xlsx|xlxs)$/i.test(name)?findContacts(sheets,fields.directory,hidden):null;if(found)return {...found,known:true};
  const names=Object.keys(sheets),sheet=names.find(n=>sheets[n].filter(filled).length>1&&sheets[n].some(row=>filled(row)>=2))||names.find(n=>sheets[n].some(filled))||names[0];
- return {sheet,header:1,known:kind==='directory'&&(sheets[sheet]?.[0]||[]).some(value=>fields.directory.email.some(alias=>exact(alias)===exact(value)))};
+ return {sheet,header:1,known:kind==='directory'&&(sheets[sheet]?.[0]||[]).some(value=>fields.directory.email.some(alias=>headingKey(alias)===headingKey(value)))};
 }
 function addHeadings(kind,sheets){if(kind==='directory')for(const sheet of Object.keys(sheets))sheets[sheet]=withHeadings(sheets[sheet],fields.directory.email);}
-/** While another file is in use, one whose headings are known but whose table cannot be read is refused, so it changes nothing. */
+/**
+ * While another file is in use, one whose headings are known but whose table cannot be read is refused, so it changes
+ * nothing. When another sheet of it can be read, or no heading is known, it is loaded and a person chooses.
+ */
 function checkReplacement(kind,name,sheets,hidden){
  if(!sources[kind]?.table)return;
- addHeadings(kind,sheets);const {sheet,header,known}=startOf(kind,name,sheets,hidden);if(!known)return; // a person chooses the row
- try{tableFromRows(sheets[sheet],header-1,kind==='directory'?1:2);}catch(e){throw Error(e.message.replace(/^Choose .* with /,'Its heading row needs '));}
+ addHeadings(kind,sheets);
+ const problem=({sheet,header})=>{try{tableFromRows(sheets[sheet],header-1,kind==='directory'?1:2);return '';}catch(e){return e.message;}};
+ const start=startOf(kind,name,sheets,hidden),why=start.known&&problem(start);if(!why)return;
+ if(Object.keys(sheets).some(sheet=>{const other=startOf(kind,name,{[sheet]:sheets[sheet]});return other.known&&!problem(other);}))return;
+ throw Error(why.replace(/^Choose .* with /,'Its heading row needs '));
 }
 /** The contact list in use goes away. Its customers go out of To with it: nothing would recognise them there in the next survey. */
 function leaveCustomers(kind){
