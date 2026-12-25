@@ -40,7 +40,7 @@ breaks('S63', 'browser:survey-recipients', 'texts forgotten in one window are no
 breaks('S64', 'browser:survey-recipients', 'also when something new was saved at once', APP, 'if(event.newValue===null)forgottenElsewhere();');
 breaks('S65', 'browser:survey-recipients', 'also when this window was asleep', APP, 'if(!text&&kept)forgottenElsewhere();');
 breaks('S66', 'survey', 'a repeated ticket names the status of its other rows', MATCH, ".map(([row,status])=>`row ${row}: ${status}`)", '.map(([row])=>`row ${row}`)');
-breaks('S67', 'browser:survey-recipients', 'a contact list that cannot be used changes nothing', APP, 'checkReplacement(kind,sheets,hidden);');
+breaks('S67', 'browser:survey-recipients', 'a contact list that cannot be used changes nothing', APP, 'checkReplacement(kind,file.name,sheets,hidden);');
 breaks('S68', 'survey', 'an apostrophe inside an address does not make a second one', DRAFT, 'word.match(inside ?', 'word.match(false ?');
 breaks('S69', 'browser:survey-recipients', 'a second tap that is not taken is explained', APP, "$('sendNote').textContent+=again;", ';');
 breaks('S71', 'survey', 'the sheet of a contact list is found by the headings that name its columns', FILE, 'found.filter(row=>row.sure):', 'found.filter(row=>row.sure&&row.usual):');
