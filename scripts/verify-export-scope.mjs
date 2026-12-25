@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { clickExport } from './scope-dialog.mjs';
+import { clickExport, confirmedBefore } from './scope-dialog.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(root, 'dist');
@@ -42,6 +42,8 @@ let checks = 0;
 async function run(browser, target) {
   const ctx = await browser.newContext({ acceptDownloads: true, timezoneId: 'Asia/Singapore', permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route((u) => !u.href.startsWith(origin) && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), (route) => route.abort());
+  // cc@ and bcc@ (see F5 below) got the tickets of this contract before; whoever did not is asked about (verify-email-windows).
+  await ctx.addInitScript((entries) => { if (window !== window.top) return; for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, JSON.stringify(value)); }, confirmedBefore({ 'CN-EXAMPLE-A': ['cc@example.com', 'bcc@example.com'] }));
   await ctx.addInitScript(() => { window.checkMade = 0; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.checkMade += 1; click.call(this); }; });
   const page = await ctx.newPage(), files = [];
   page.on('download', (d) => files.push(d));

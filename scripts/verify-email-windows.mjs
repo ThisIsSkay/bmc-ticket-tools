@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pngDataUrl } from './golden/lib/png.mjs';
 import { inParallel, openSite } from './lib/site.mjs';
+import { confirmedBefore } from './scope-dialog.mjs';
 
 const KEY = 'bmc-daily-email-report:settings:v1';
 const NOW = '2026-12-22T10:00:00+08:00';
@@ -75,18 +76,20 @@ const tools = ({ page, L, F }) => ({
   },
 });
 
+const people = (c) => ['to', 'cc', 'bcc'].map((field) => customer(c)[field]);
 const jobs = [];
-const job = (name, storage, action) => { for (const target of ['standalone', 'app']) jobs.push([`${name} (${target})`, async () => {
-  const profile = await site.profile({ storage: { [KEY]: storage } });
-  await profile.context.addInitScript(() => {
-    addEventListener('storage', (event) => { window.checkLastSaved = event.newValue; });
+/** known: who was confirmed for which contract before. Usually each customer got the own report before, and nobody that of the other. */
+const job = (name, storage, action, known = { 'CN-EXAMPLE-A': people('A'), 'CN-EXAMPLE-B': people('B') }) => { for (const target of ['standalone', 'app']) jobs.push([`${name} (${target})`, async () => {
+  const profile = await site.profile({ storage: { [KEY]: storage, ...confirmedBefore(known) } });
+  await profile.context.addInitScript((key) => {
+    addEventListener('storage', (event) => { if (event.key === key) window.checkLastSaved = event.newValue; });
     const show = HTMLDialogElement.prototype.showModal;
     HTMLDialogElement.prototype.showModal = function () { if (this.id === 'scopeDialog') window.checkQuestions = (window.checkQuestions || 0) + 1; show.call(this); };
     // What the page hands to the clipboard and to Outlook is recorded; the pages here share one clipboard.
     if (window.Clipboard) Clipboard.prototype.write = async ([item]) => { const texts = []; for (const type of ['text/html', 'text/plain']) texts.push(await (await item.getType(type)).text()); window.checkOut?.push(texts.join('\n')); };
     const click = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { if (this.href.startsWith('mailto:')) window.checkOut?.push(this.href); else click.call(this); };
-  });
+  }, KEY);
   const open = async () => { const tab = await profile.open('email', target, { now: NOW }); return { ...tab, ...tools(tab) }; };
   const windows = [await open(), await open()];
   await action(...windows, open);
@@ -150,6 +153,37 @@ job('F2 Save report setup', { ...customer('A'), reportContent: 'pending', report
   const next = await open(); await next.load();
   ok(await next.L('#contractSelection').innerText(), 'CN-EXAMPLE-A', 'and the next visit starts with it');
 });
+
+// Release review of 2026-12-25 (bb4fbe0), finding 01: the recipients that window 2 saved met the contract that window 1
+// saved again, and the next visit sent the tickets of customer A to customer B without a question.
+job('01 recipients and contract that were never used together', { ...customer('A'), client: 'new', reportContent: 'pending', asAt: '2026-12-22' }, async (first, second, open) => {
+  /** Presses .eml. The question that is asked, or whom the tickets of which contract go to. */
+  const draft = async (tab) => {
+    const file = tab.page.waitForEvent('download').catch(() => null);
+    await tab.L('#downloadEml').click();
+    const question = await tab.question(); if (question) return question.join('\n');
+    const text = readFileSync(await (await file).path(), 'utf8'), body = Buffer.from(text.split(/\r\n--bmc-inline-images[^\r]*\r\n/)[1].split('\r\n\r\n')[1], 'base64').toString();
+    return [/^To: (.*)$/m.exec(text)[1].trim(), [...new Set(body.match(/CN-EXAMPLE-\w/g))].join()].join(' gets ');
+  };
+  const a = 'to@customer-A.example', b = 'to@customer-B.example';
+  await first.load(); await first.contract('CN-EXAMPLE-A'); await first.L('#saveReportSetup').click();
+  match(await draft(first), /Not used together with this contract in this browser before: to@customer-A\.example, cc@customer-A\.example, bcc@customer-A\.example\./, 'the first time the page asks');
+  await first.L('#scopeCancel').click(); match(await draft(first), /^Check who gets these tickets/, 'after Cancel it asks again');
+  await Promise.all([first.page.waitForEvent('download'), first.L('#scopeOk').click()]);
+  ok(await draft(first), `${a} gets CN-EXAMPLE-A`, 'after OK it does not');
+  await second.load(); await second.contract('CN-EXAMPLE-B');
+  await second.save({ toInput: b, ccInput: '', bccInput: '' }); await second.L('#saveReportSetup').click();
+  await draft(second); await Promise.all([second.page.waitForEvent('download'), second.L('#scopeOk').click()]);
+  await first.informed(second); await first.L('#saveReportSetup').click();
+  ok(await draft(first), `${a} gets CN-EXAMPLE-A`, 'window 1 still has its own recipients');
+  const next = await open(); await next.load();
+  ok([await next.L('#contractSelection').innerText(), await next.L('#previewTo').innerText()], ['CN-EXAMPLE-A', b], 'the next visit starts with a contract and recipients that do not belong together');
+  match(await draft(next), new RegExp(`Contract: CN-EXAMPLE-A\nTo: ${b}\n[^]*before: ${b}\\.`), 'and the page asks before anything leaves it');
+  await next.L('#scopeCancel').click();
+  for (const button of ['#copyHtml', '#openOutlook', '#downloadHtml', '#downloadWorkbook']) { await next.L(button).click(); match((await next.question())?.[0] ?? 'no question', /^Check who gets these tickets/, `${button} asks too`); await next.L('#scopeCancel').click(); }
+  await next.contract('CN-EXAMPLE-B');
+  ok(await draft(next), `${b} gets CN-EXAMPLE-B`, 'the right contract needs no question: it was confirmed before');
+}, { 'CN-EXAMPLE-C': ['somebody@example.com'] });
 
 job('Clear saved scope', { ...customer('A'), reportContent: 'pending' }, async (first, second) => {
   await first.load(); await second.load();
@@ -322,7 +356,7 @@ job('F23 the recipients of the other window are wanted', { ...plain('A'), client
   await L('#scopeOk').click(); await L('#modal').waitFor({ state: 'hidden' });
   ok([(await first.eml()).slice(0, 3), recipients(await first.saved())], [['third@example.com, fourth@example.com', b.cc, ''], ['third@example.com\nfourth@example.com', b.cc, '']], 'F23: and then used');
   assert.equal(a.to === b.to, false);
-});
+}, { 'CN-EXAMPLE-A': [...people('A'), ...people('B'), 'third@example.com', 'fourth@example.com'] }); // here they are wanted for this contract
 
 // A signature is saved a moment after typing. The question may come before that, or while browser storage is full.
 job('F23 a signature written just before Save settings', plain('A'), async (first, second) => {
@@ -377,7 +411,7 @@ job('F23 no question without a reason', { ...plain('A'), client: 'new' }, async 
   await L('#importSettings').setInputFiles({ name: 'settings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, settings: plain('B') })) });
   await L('#toast').getByText('Settings imported.').waitFor(); await L('#saveSettings').click(); await L('#modal').waitFor({ state: 'hidden' });
   ok([await first.asked(), await L('#previewTo').innerText()], [0, plain('B').to], 'F23: an imported settings file');
-});
+}, { 'CN-EXAMPLE-A': [...people('A'), 'new@example.com'] });
 
 const only = process.argv[2];
 try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs); } finally { await site.close(); }
