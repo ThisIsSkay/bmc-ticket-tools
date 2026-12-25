@@ -52,6 +52,12 @@ than the live version for recipients, days or figures. Their findings, each repe
 `1247b70`. GitHub built it, passed all 22 browser checks and deployed that commit on 2026-12-25 at 21:41 Singapore time
 (run 51793591693). To go back: `bb4fbe0`.
 
+**Live site, checked by another tool** (ChatGPT's browser, Chrome 159 on Windows, 2026-12-25 22:06 to 22:18 Singapore time,
+fictional data only): 14 steps passed, 0 failed, 2 blocked. All three tools with their expected figures, the question in
+Email with OK, a second copy, another recipient and Cancel, copying on Windows, and all tabs at 390 px. Blocked were the
+two addresses that show the version (that browser refuses script files). The question itself shows it: the version
+before does not have it.
+
 **Last verdicts:** Email, WhatsApp and the shell GO after round 3 (c1d0fea), on the condition that the owner confirms the
 new question in Email (01), which happened. Survey and dates GO after round 7 (2e0a53b); the only code after it is one line that the
 reviewer proposed and tested.
