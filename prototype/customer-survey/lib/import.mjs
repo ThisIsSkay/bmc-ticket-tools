@@ -62,6 +62,19 @@ export function sheetNote(sheets,used,hidden=[]){
  const also=others.slice(0,3).map(({sheet,count})=>`“${sheet}” (${(count-1).toLocaleString('en-US')} ${count===2?'row':'rows'})`).join(', ')+(others.length>3?` and ${others.length-3} more`:'');
  return ` from sheet “${used}”${unseen?', which is hidden in the file':''}.${others.length?` ${also} also ${others.length===1?'has':'have'} ticket columns; choose the sheet in File settings and columns.`:''}`;
 }
+/**
+ * Where a contact list starts: {sheet, header} with the 1-based heading row, or null. Cover sheets and title rows are
+ * skipped, and a sheet that is hidden in the file is used only when no other one has contacts: nobody would notice an
+ * old list. Headings for a name and an address count before a list of addresses only.
+ */
+export function findContacts(sheets,fields,hidden=[]){
+ const headingRow=(rows,test)=>{const at=rows.slice(0,30).findIndex(row=>{const names=new Set(row.map(exact));return test(key=>(fields[key]||[]).some(name=>names.has(exact(name))));});return at>=0&&at+1<rows.length?at+1:0;};
+ const all=Object.keys(sheets);
+ for(const group of [all.filter(name=>!hidden.includes(name)),all.filter(name=>hidden.includes(name))])for(const test of [has=>has('email')&&(has('name')||has('first')||has('last')),has=>has('email')])for(const sheet of group){
+  const header=headingRow(sheets[sheet],test);if(header)return {sheet,header};
+ }
+ return null;
+}
 const cell=value=>String(value??'').trim();
 /** Every heading of the file that belongs to a field, the best name first (fields: {key: [names]}), or ''. */
 export function chooseColumns(headers,fields){
@@ -95,5 +108,6 @@ export function tableFromRows(rows,headerIndex=0,minColumns=2){
  const rowNumbers=[];const data=rows.slice(headerIndex+1).flatMap((row,i)=>{if(!row.some(x=>String(x??'').trim()))return [];rowNumbers.push(headerIndex+i+2);
  if(row.length>names.length&&row.slice(names.length).some(x=>String(x??'').trim()))throw Error(`Row ${headerIndex+i+2} has more values than the header.`);
  return [Object.fromEntries(headers.map((h,n)=>[h,cell(row[columns[n]])]))];});
+ if(data.length>100000)throw Error('Maximum 100,000 rows per file. Narrow the export.');
  return {headers,rows:data,rowNumbers};
 }

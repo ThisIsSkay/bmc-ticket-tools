@@ -31,14 +31,24 @@ export function addressList(text) {
 /**
  * Every email address that can be read out of a contact-list cell or To line, in lower case, for the To
  * guard only: it must never miss a customer, so an unclear text gives every reading. An apostrophe can be
- * part of an address (pat.o'neil@…) or a quote around it ('alex@…', B22); "/", "|" or ":" can be part of one
- * or stand between two; and nobody sees a zero-width space or a space before the @.
+ * a quote around an address ('alex@…', B22), but between two letters it is part of it: pat.o'neil@… is not
+ * neil@… as well. "/", "|" or ":" can be part of one or stand between two; and nobody sees a zero-width
+ * space or a space before the @.
  */
 export function addressesIn(value) {
   const text = String(value ?? '').normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s*@\s*/g, '@').toLowerCase();
-  const asWritten = (text.match(/[^\s<>;,"()[\]]+@[^\s<>;,"()[\]]+/g) || []).map((x) => x.replace(/^'+|'+$/g, ''));
-  const plain = text.match(/[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || [];
-  return [...new Set([...asWritten, ...plain])];
+  const found = [];
+  for (const word of text.match(/[^\s<>;,"()[\]]+@[^\s<>;,"()[\]]+/g) || []) {
+    const inside = /^[^@]*[a-z0-9]'[a-z0-9][^@']*@[^@']+$/.test(word);
+    found.push(word.replace(/^'+|'+$/g, ''), ...(word.match(inside ? /[a-z0-9._%+-]+(?:'[a-z0-9._%+-]+)*@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g : /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || []));
+  }
+  return [...new Set(found)];
+}
+const isIn = (customers) => { const known = new Set([...customers].map((x) => String(x).toLowerCase())); return (x) => [x.toLowerCase(), ...addressesIn(x)].some((reading) => known.has(reading)); };
+/** A To line without the addresses of these customers; unchanged when it has none. */
+export function withoutCustomers(to, customers) {
+  const items = String(to ?? '').split(/[;,\n]+/).map((x) => x.trim()).filter(Boolean), isCustomer = isIn(customers);
+  return items.some(isCustomer) ? items.filter((x) => !isCustomer(x)).join('; ') : to;
 }
 
 /** Each address once (case-insensitive), first spelling and order kept. */
@@ -78,8 +88,7 @@ export function draftProblem({recipients = [], customers = [], to = '', subject 
   if (toLine.invalid.length) return 'The To line has an address that is not valid: ' + toLine.invalid.join(', ');
   // CX-1/CX-13: a customer in To would be visible to every surveyed customer. Customers go in BCC
   // only, so To may hold no BCC recipient and no address from the loaded customer contact list.
-  const inBcc = new Set([...recipients, ...customers].map((r) => String(r).toLowerCase()));
-  const clash = toLine.valid.filter((x) => [x.toLowerCase(), ...addressesIn(x)].some((reading) => inBcc.has(reading)));
+  const clash = toLine.valid.filter(isIn([...recipients, ...customers]));
   if (clash.length) return `The To line has a customer address (${clash.join(', ')}). Customers go in BCC only: remove it from To, or leave To empty. Any address in the customer contact list counts as a customer.`;
   if (!String(subject).trim()) return 'Add a subject.';
   if (!String(message).trim()) return 'Add a message.';

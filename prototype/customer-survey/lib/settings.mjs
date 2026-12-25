@@ -48,6 +48,13 @@ export function saveSettings(storage, settings, base = null) {
     return true;
   } catch { return false; }
 }
+/** Takes customers out of the saved To line, whichever window saved it, and changes nothing else. */
+export function cleanSavedTo(storage, clean) {
+  try {
+    const stored = loadSettings(storage), to = clean(stored.draft.to);
+    if (to !== stored.draft.to) storage.setItem(SETTINGS_KEY, JSON.stringify({...stored, draft: {...stored.draft, to}}));
+  } catch { /* what cannot be saved now is not saved with a customer later either */ }
+}
 export function forgetSettings(storage) {
   try { storage.removeItem(SETTINGS_KEY); return true; } catch { return false; }
 }

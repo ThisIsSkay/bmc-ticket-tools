@@ -215,7 +215,10 @@ try{
   await page.locator('#editDraft').click();await page.locator('#draftTo').fill('robin@EXAMPLE.com');
   assert.match(await page.locator('#draftDialogStatus').textContent(),/customer address \(robin@EXAMPLE\.com\)/);await page.locator('#draftClose').click();
   page.off('download',onDownload);page.off('popup',onPopup);page.off('dialog',onDialog);assert.equal(files+tabs,0,'nothing was downloaded or opened');assert.equal(asked,0,'no draft question was asked for a refused draft');
-  // Remembered after a reload: the next contact list flags it straight away.
+  // An address refused as a customer's is not remembered (release review of bb4fbe0, finding 02).
+  await page.reload();assert.equal(await page.locator('#draftTo').inputValue(),'','a refused address is not remembered');
+  // One typed before any list is loaded is remembered after a reload: the next contact list flags it straight away.
+  await page.locator('#editDraft').click();await page.locator('#draftTo').fill('robin@EXAMPLE.com');await page.locator('#draftClose').click();
   await page.reload();assert.equal(await page.locator('#draftTo').inputValue(),'robin@EXAMPLE.com');
   await page.locator('#directoryFile').setInputFiles({name:'cx3-dir.csv',mimeType:'text/csv',buffer:Buffer.from(D)});await page.waitForFunction(()=>/^cx3-dir\.csv · 3 rows/.test(document.getElementById('directoryInfo').textContent));
   assert.equal(await page.locator('#draftBadge').textContent(),'Check','CX-13/CX-21 after a reload');

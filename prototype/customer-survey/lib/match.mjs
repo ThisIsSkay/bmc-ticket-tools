@@ -92,6 +92,15 @@ export function directory(rows,map){
  for(const e of entries){if(!e.valid)e.warnings.push('Missing name or invalid single email address');if(byName.get(exact(e.name)).length>1)e.warnings.push('Multiple directory records share this name');if(sharedEmails.has(e.email.toLowerCase()))e.warnings.push('Email shared by different names');}
  return {entries,duplicates,invalid:entries.filter(e=>!e.valid).length};
 }
+/**
+ * Only one sheet of a contact list is used. A person who stands on another one with another address may have moved, or
+ * be somebody else: that needs a check, as two such rows on one sheet do. others: [{sheet, entries}].
+ */
+export function flagOtherAddresses(entries,others){
+ const names=e=>new Set([e.keys,...e.aliasKeys].map(k=>k.sorted)),address=e=>e.email.toLowerCase(),listed=new Map();
+ for(const {sheet,entries:people} of others)for(const e of people)if(e.valid&&!e.guessed)for(const name of names(e)){if(!listed.has(name))listed.set(name,[]);listed.get(name).push([address(e),sheet]);}
+ for(const e of entries){const found=[...names(e)].flatMap(name=>listed.get(name)||[]).find(([other])=>other!==address(e));if(found)e.warnings.push(`Another address for this name on sheet “${found[1]}”`);}
+}
 function oneEdit(a,b){if(a.length===b.length){const differences=[...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0);if(differences.length===2&&differences[1]===differences[0]+1&&a[differences[0]]===b[differences[1]]&&a[differences[1]]===b[differences[0]])return true;}if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,edits=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return edits+(i<a.length||j<b.length?1:0)===1;}
 // Where the words of a name end, counted in letters. Joining or splitting words keeps the ends of one name among those of
 // the other. "Adrian Ang" (6) and "Adriana Ng" (7) have the same letters, but are two people.
@@ -139,4 +148,9 @@ export function requestsFromRows(rows,map,rowNumbers=[],allIds=null){
  // No eligibility rules or silent dedupe: every source row is reviewable.
  const requests=rows.map((row,i)=>({id:i,ticket:row[map.ticket]||`Row ${rowNumbers[i]||i+2}`,sourceRow:rowNumbers[i]||i+2,name:row[map.name]||'',company:row[map.company]||'',department:row[map.department]||'',status:row[map.status]||''}));
  const counts=new Map();for(const id of allIds||requests.map(r=>r.ticket))counts.set(exact(id),(counts.get(exact(id))||0)+1);return requests.map(r=>({...r,duplicateTicket:counts.get(exact(r.ticket))>1}));
+}
+/** A repeated ticket stays reviewable, but its warning names the status of the other rows: the ticket may have been reopened or cancelled since. */
+export function noteOtherRows(requests,rows,map,rowNumbers){
+ const byId=new Map();rows.forEach((row,i)=>{const id=exact(row[map.ticket]);if(!byId.has(id))byId.set(id,[]);byId.get(id).push([rowNumbers[i],row[map.status]||'no status']);});
+ for(const r of requests)r.otherRows=r.duplicateTicket?(byId.get(exact(r.ticket))||[]).filter(([row])=>row!==r.sourceRow).map(([row,status])=>`row ${row}: ${status}`).join(', '):'';
 }
