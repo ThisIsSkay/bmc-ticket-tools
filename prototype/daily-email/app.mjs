@@ -118,7 +118,7 @@ let editingProfileId='';
 function profileOptions(keepEditor=false){
  const list=$('profileList');
  list.innerHTML=box.signatures.map(p=>'<option value="'+h(p.id)+'">'+h(p.name)+'</option>').join('');
- if(!box.signatures.length){$('profileName').value='';$('profileEditor').innerHTML='';return;}
+ if(!box.signatures.length){$('profileName').value='';$('profileEditor').innerHTML='';profileStart=profileShown();return;}
  if(!box.signatures.some(p=>p.id===editingProfileId)){editingProfileId=box.signatures[0].id;keepEditor=false;}
  list.value=editingProfileId;if(!keepEditor)populateEditingProfile();
 }
@@ -130,7 +130,11 @@ function populateEditingProfile(){
 }
 let profileStart='';
 const profileShown=()=>JSON.stringify([$('profileName').value,$('profileEditor').innerHTML]);
+/** A new, empty signature, open for editing. */
+function addProfile(){const profile={id:'sig-'+Math.random().toString(36).slice(2,10),name:'New signature',content:''};box.signatures.push(profile);editingProfileId=profile.id;return profile;}
 function syncProfile(){
+ // With no signature left, what is typed is a new one: it would be lost otherwise.
+ if(!box.signatures.length&&profileShown()!==profileStart)addProfile();
  const profile=box.signatures.find(p=>p.id===editingProfileId),used=state.settings.signatures;
  if(profile){
    profile.name=$('profileName').value.trim()||'Unnamed signature';
@@ -138,7 +142,7 @@ function syncProfile(){
    profile.content=$('profileEditor').innerText||'';
    // The report here uses an edit at once; the other signatures stay as it has them (F1).
    state.settings.signatures=used.some(p=>p.id===profile.id)?used.map(p=>p.id===profile.id?{...profile}:p):[...used,{...profile}];
-   profileStart=profileShown();signaturePersistence.queue();updateSignatureSelector();refreshReport();
+   profileStart=profileShown();profileOptions(true);signaturePersistence.queue();updateSignatureSelector();refreshReport();
  }
 }
 function editorSelection(){
@@ -442,7 +446,7 @@ function init(){
   if(profileShown()!==profileStart)syncProfile();saveLocalSettings();};
  $('saveSettings').addEventListener('click',()=>saveForm());
  $('profileList').addEventListener('change',e=>{editingProfileId=e.target.value;populateEditingProfile();});
- $('profileName').addEventListener('change',syncProfile);
+ $('profileName').addEventListener('input',syncProfile);
  $('profileEditor').addEventListener('input',syncProfile);
  $('profileEditor').addEventListener('paste',handleSignaturePaste);
  $('signatureImage').addEventListener('change',async event=>{
@@ -459,7 +463,7 @@ function init(){
    const url=prompt('Enter https:// or mailto: link');
    if(url&&/^(https?:\/\/|mailto:)/i.test(url)){$('profileEditor').focus();document.execCommand('createLink',false,url);syncProfile();}
  });
- $('addSignature').addEventListener('click',()=>{const id='sig-'+Math.random().toString(36).slice(2,10);box.signatures.push({id,name:'New signature',content:''});editingProfileId=id;profileOptions();$('profileName').focus();});
+ $('addSignature').addEventListener('click',()=>{addProfile();profileOptions();$('profileName').focus();});
  $('removeSignature').addEventListener('click',()=>{const others=list=>list.filter(s=>s.id!==editingProfileId);if(!saveBox({...box,signatures:others(box.signatures)},{signatures:others(state.settings.signatures)}))return;profileOptions();updateSignatureSelector();refreshReport();});
  $('exportSettings').addEventListener('click',()=>{const scope=state.tickets.length?{reportSetup:readScope()}:{};fileDownload(JSON.stringify({version:1,settings:{...state.settings,...scope}},null,2),'bmc-daily-email-settings.json','application/json');});
  $('importSettings').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{let settings;try{settings=JSON.parse(await f.text()).settings;}catch{}const problem=settingsProblem(settings);if(problem)throw Error(`Settings file not used. ${problem} Nothing was changed.`);const candidate=normalizeSettings({...settings,signatures:settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(prepareSignatureHtml(p.html??plainToSignatureHtml(p.content)))}))},DEFAULTS);if(!commitSettings(candidate,{replace:true})){e.target.value='';return;}signaturePersistence.cancel();$('emailVariant').value=state.settings.emailVariant;$('clientChoice').value=state.settings.client||'classic';delete state.activeSetup;syncReportControls();restoreReferenceDate();fillPendingGroups();applySetup();showModal();updateSignatureSelector();refreshReport();updateLogoPanel('Settings and header logo saved.');toast('Settings imported.');}catch(ex){text('settingsStatus',ex.message);toast(ex.message,8000);}e.target.value='';});
