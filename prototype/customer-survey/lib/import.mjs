@@ -64,6 +64,8 @@ export function sheetNote(sheets,used,hidden=[]){
  return ` from sheet “${used}”${unseen?', which is hidden in the file':''}.${others.length?` ${also} also ${others.length===1?'has':'have'} ticket columns; choose the sheet in File settings and columns.`:''}`;
 }
 const cell=value=>String(value??'').trim(),isAddress=value=>validEmail(normaliseEmail(value));
+/** Also two addresses, or one with a semicolon as copied from Outlook. */
+export const holdsAddress=value=>/[^\s@]@[^\s@]/.test(String(value??''));
 /** Every heading of the file that belongs to a field, the best name first (fields: {key: [names]}), or ''. */
 export function chooseColumns(headers,fields){
  return Object.fromEntries(Object.entries(fields).map(([key,names])=>[key,names.map(name=>headers.find(h=>headingKey(h)===headingKey(name))).find(Boolean)||'']));
@@ -71,23 +73,24 @@ export function chooseColumns(headers,fields){
 /**
  * The rows with a heading for the address and an address somewhere below it: [{row, columns}], 1-based, with the column
  * of each name and address heading (-1: none). A person who is notified by "Email", or a line about a contact person
- * (Email, hr@example.com), has no address below that word.
+ * (Email, hr@example.com), has no address below that word. until: the last row to look at. used: the column of the
+ * addresses in use; a row with an address there is a person.
  */
-export function contactHeadings(rows,{email,name,first,last}){
+function contactHeadings(rows,{email,name,first,last},until=rows.length,used=-1){
  const known=new Set(email.map(headingKey)),lowest=[],found=[];
  for(let n=rows.length-1;n>=0;n--){
   const row=rows[n];
-  if(row.some((value,column)=>lowest[column]&&/mail/i.test(value)&&known.has(headingKey(value)))){
+  if(n<until&&!holdsAddress(row[used])&&row.some((value,column)=>lowest[column]&&/mail/i.test(value)&&known.has(headingKey(value)))){
    const columns=Object.fromEntries(Object.entries(chooseColumns(row,{email,name,first,last})).map(([key,heading])=>[key,heading?row.indexOf(heading):-1]));
    found.unshift({row:n+1,columns});
   }
-  row.forEach((value,column)=>{if(!lowest[column]&&String(value).includes('@')&&isAddress(value))lowest[column]=true;});
+  row.forEach((value,column)=>{if(!lowest[column]&&holdsAddress(value))lowest[column]=true;});
  }
  return found;
 }
 const HEAD_ROWS=30;
 /** The heading rows near the top of a sheet that a contact list can start with, as in contactHeadings. */
-export const contactStarts=(rows,fields)=>contactHeadings(rows,fields).filter(({row})=>row<=HEAD_ROWS);
+export const contactStarts=(rows,fields)=>contactHeadings(rows,fields,HEAD_ROWS);
 /** The sheets that count for a contact list. One that is hidden in the file counts only when no other has contacts: nobody would notice an old list. */
 export function contactSheets(sheets,fields,hidden=[]){
  const all=Object.keys(sheets),seen=all.filter(name=>!hidden.includes(name));
@@ -120,7 +123,7 @@ export function findContacts(sheets,fields,hidden=[],workbook=true){
  */
 export function otherHeadings(rows,header,fields){
  const {email,name,first,last}=fields,heading=rows[header-1]||[],used=chooseColumns(heading,{email,name,first,last});
- return contactHeadings(rows,fields).find(({row,columns})=>row>header&&Object.entries(columns).some(([key,column])=>column>=0&&column!==(used[key]?heading.indexOf(used[key]):-1)))?.row||0;
+ return contactHeadings(rows,fields,rows.length,used.email?heading.indexOf(used.email):-1).find(({row,columns})=>row>header&&Object.entries(columns).some(([key,column])=>column>=0&&column!==(used[key]?heading.indexOf(used[key]):-1)))?.row||0;
 }
 /**
  * A contact list whose first row is already a person gets headings, so that nobody is taken for one: Email where

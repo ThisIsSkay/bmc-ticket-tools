@@ -1,4 +1,4 @@
-import {chooseColumns,contactSheets,contactStarts,csvRows,decodeCsv,findContacts,findTickets,firstTable,otherHeadings,readWorkbook,sheetNote,tableFromRows,unusable,withHeadings} from './lib/import.mjs';
+import {chooseColumns,contactSheets,contactStarts,csvRows,decodeCsv,findContacts,findTickets,firstTable,holdsAddress,otherHeadings,readWorkbook,sheetNote,tableFromRows,unusable,withHeadings} from './lib/import.mjs';
 import {directory,flagBelow,flagOtherAddresses,noteOtherRows,requestsFromRows,exact,keys,normaliseEmail,validEmail} from './lib/match.mjs';
 import {isEucGroup,prepareScope,groupCounts,scopedIndexes,scopeProblem,groupLabel} from './lib/scope.mjs';
 import {DEFAULT_DRAFT,LIMITS,addressesIn,bccText,uniqueRecipients,draftProblem,MAX_RECIPIENTS,gmailComposeUrl,mailtoComposeUrl,renderSurveyEml,draftFilename,usesLink,withoutCustomers} from './lib/draft.mjs';
@@ -102,15 +102,15 @@ const headingsBelow=()=>otherHeadings(sources.directory.sheets[$('directorySheet
 function flagDoubts(entries){
  const {sheets,hidden}=sources.directory,used=$('directorySheet').value,row=headingsBelow();
  if(row)flagBelow(entries,row,`Row ${row} of the contact list has headings too: check the header row`);
- if(hidden.includes(used)&&Object.keys(sheets).some(sheet=>!hidden.includes(sheet)&&sheets[sheet].flat().some(value=>validEmail(normaliseEmail(value)))))flagBelow(entries,0,`Sheet “${used}” is hidden in the file: check the address`);
+ if(hidden.includes(used)&&Object.keys(sheets).some(sheet=>!hidden.includes(sheet)&&sheets[sheet].flat().some(holdsAddress)))flagBelow(entries,0,`Sheet “${used}” is hidden in the file: check the address`);
 }
 function contactNotes(source){const sheet=elsewhere(source),row=headingsBelow();return row?`${sheet||'.'} Row ${row} has headings too, in other columns. Check the header row in File settings and columns.`:sheet;}
 /** The people on the other sheets that somebody who opens the file sees: [{sheet, entries}]. */
 function peopleElsewhere(source){
  const used=$('directorySheet').value,found=[];
  for(const [sheet,rows] of Object.entries(source.sheets)){
-  const at=sheet!==used&&(source.hidden.includes(used)||!source.hidden.includes(sheet))&&findContacts({[sheet]:rows},fields.directory);if(!at)continue;
-  try{const table=tableFromRows(rows,at.header-1,1);found.push({sheet,entries:directory(table.rows,chooseColumns(table.headers,fields.directory)).entries});}catch{/* a sheet that cannot be read says nothing about anybody */}
+  const at=sheet!==used&&(source.hidden.includes(used)||!source.hidden.includes(sheet))&&(findContacts({[sheet]:rows},fields.directory)?.header??contactStarts(rows,fields.directory)[0]?.row);if(!at)continue;
+  try{const table=tableFromRows(rows,at-1,1);found.push({sheet,entries:directory(table.rows,chooseColumns(table.headers,fields.directory)).entries});}catch{/* a sheet that cannot be read says nothing about anybody */}
  }
  return found;
 }

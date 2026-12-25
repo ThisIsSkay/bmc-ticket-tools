@@ -57,6 +57,9 @@ breaks('S81', 'browser:survey-recipients', 'a hidden list is checked person by p
 breaks('S82', 'browser:survey-recipients', 'the first sheet is not replaced by a hidden one when a person has to choose', APP, "contactSheets(sheets,fields.directory,hidden)),header:1", 'Object.keys(sheets)),header:1');
 breaks('S83', 'browser:survey-recipients', 'a list with another readable row of headings is loaded', APP, 'contactStarts(sheets[sheet],fields.directory).map', 'contactStarts(sheets[sheet],fields.directory).slice(0,1).map');
 breaks('S84', 'browser:survey-recipients', 'a title above unusable headings does not take the list in use away', APP, 'if(!known.length||others', 'if(!start.known||others');
+breaks('S85', 'survey', 'a row with an address in the Email column is a person', FILE, '!holdsAddress(row[used])&&');
+breaks('S86', 'survey', 'an address with a semicolon behind it counts', FILE, 'if(!lowest[column]&&holdsAddress(value))', 'if(!lowest[column]&&isAddress(value))');
+breaks('S87', 'browser:survey-recipients', 'the people of a sheet with a title are compared too', APP, '??contactStarts(rows,fields.directory)[0]?.row');
 // ---- Customer Survey: the draft ----
 breaks('S20', 'survey', 'customers are in Bcc only (.eml)', DRAFT, "...addressHeader('Bcc', recipients),", "...addressHeader('Cc', recipients),");
 breaks('S21', 'survey', 'customers are in Bcc only (Gmail)', DRAFT, "'&bcc=' + enc(recipients.join(','))", "'&cc=' + enc(recipients.join(','))");
