@@ -104,7 +104,10 @@ for(const [name,vp,theme] of [['iphone',{width:390,height:844},'light'],['androi
  const eml=d?readFileSync(await d.path(),'utf8'):'';check(/^Bcc: alex@example.com,\r\n jamie@example.com,\r\n chris.two@example.com\r?$/m.test(eml),`${name}: .eml has the 3 confirmed people in Bcc only`);
  // Gmail (2026-12-15): opens a compose tab from inside the app's frame, customers in Bcc only.
  await ctx.route('https://mail.google.com/**',r=>r.fulfill({contentType:'text/html',body:'<title>Gmail stub</title>'}));
- const pop=ctx.waitForEvent('page',{timeout:5000}).catch(()=>null);await S.locator('#openGmail').tap();await audit('send dialog');if(OUT)await p.screenshot({path:`${OUT}/pf-${name}-4-send.png`});await S.locator('#sendConfirm').tap();const gtab=await pop;
+ const pop=ctx.waitForEvent('page',{timeout:5000}).catch(()=>null);await S.locator('#openGmail').tap();await audit('send dialog');if(OUT)await p.screenshot({path:`${OUT}/pf-${name}-4-send.png`});await S.locator('#sendConfirm').tap();
+ // Two taps within half a second at one place count as a double tap: the page then asks for one more.
+ if(/Press the button once more/.test(await S.locator('#sendNote').textContent()))await S.locator('#sendConfirm').tap();
+ const gtab=await pop;
  const gurl=gtab?new URL(gtab.url()):null;
  check(gurl&&gurl.hostname==='mail.google.com'&&gurl.searchParams.get('view')==='cm'&&gurl.searchParams.get('bcc')==='alex@example.com,jamie@example.com,chris.two@example.com'&&!gurl.searchParams.get('to')&&!gurl.searchParams.get('cc'),`${name}: Open in Gmail opens a compose tab with the 3 people in Bcc only`);
  if(gtab)await gtab.close();
