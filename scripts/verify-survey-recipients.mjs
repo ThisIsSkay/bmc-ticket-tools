@@ -31,13 +31,14 @@ let files = 0;
 /** One Survey page. Messages that would open Outlook or Gmail are recorded, not opened. */
 async function survey(profile, target) {
   const tab = await profile.open('survey', target, { now: NOW });
-  const { page, L, F } = tab, asked = [];
+  const { page, L, F } = tab, asked = [], downloads = [];
+  page.on('download', (d) => downloads.push(d));
   let answer = true;
   page.on('dialog', (d) => { asked.push(d.message()); return answer ? d.accept() : d.dismiss(); });
   await F().evaluate(() => {
-    window.opened = [];
+    window.opened = []; window.made = 0;
     const click = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () { if (this.href.startsWith('mailto:')) window.opened.push(this.href); else click.call(this); };
+    HTMLAnchorElement.prototype.click = function () { if (this.href.startsWith('mailto:')) window.opened.push(this.href); else { window.made += 1; click.call(this); } };
     window.open = (url) => { window.opened.push(url); return {}; };
   });
   const text = (id) => L(`#${id}`).innerText();
@@ -59,16 +60,24 @@ async function survey(profile, target) {
     type: async (id, value) => { await L('#editDraft').click(); await L(`#${id}`).fill(value); await L('#draftDone').click(); },
     draft: () => F().evaluate(() => ['draftTo', 'draftSubject', 'draftLink', 'draftMessage'].map((id) => document.getElementById(id).value)),
     stored: () => F().evaluate((key) => { const value = JSON.parse(localStorage.getItem(key)); return value && { ...value, draft: ['to', 'subject', 'link', 'message'].map((name) => value.draft[name]) }; }, SETTINGS),
-    /** Presses the .eml button: the text of the file, or '' when none was made. */
+    /** Presses the .eml button: the text of the file, or '' when none was made. The page itself says which, however slow the computer is. */
     eml: async () => {
-      const file = page.waitForEvent('download', { timeout: 1500 }).catch(() => null);
+      const before = downloads.length;
       await L('#downloadEml').click();
-      const download = await file;
+      const made = await F().evaluate(() => window.made);
+      for (let i = 0; downloads.length < made && i < 300; i += 1) await page.waitForTimeout(50);
+      const download = made > before ? downloads[made - 1] : null;
       if (await L('#draftDialog').evaluate((d) => d.open)) await L('#draftDone').click();
       return download ? readFileSync(await download.path(), 'utf8') : '';
     },
   };
 }
+
+/** To, Bcc, Subject and the text of an .eml file. */
+const mail = (eml) => {
+  const field = (name) => (new RegExp(`^${name}: (.*(?:\\r?\\n .*)*)`, 'm').exec(eml)?.[1] ?? '').replace(/\r?\n /g, ' ');
+  return { to: field('To'), bcc: field('Bcc'), subject: field('Subject'), text: Buffer.from(/base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/.exec(eml)?.[1] ?? '', 'base64').toString() };
+};
 
 const jobs = [];
 const job = (name, targets, options, action) => { for (const target of targets) jobs.push([`${name} (${target})`, async () => {
@@ -135,6 +144,7 @@ job('nothing opens before the question was seen', BOTH, { browser: { viewport: {
     await s.L(button).click();
     await s.L('#sendConfirm').evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })));
     same([await asking(), await s.opened()], [true, []], `${button}: the second half of a double-click does not answer`);
+    match(await s.text('sendNote'), / Press the button once more to open it\.$/, `${button}: and the page says what to do`);
     await s.L('#sendCancel').click();
   }
   await s.L('#openOutlook').click(); await s.L('#sendConfirm').click();
@@ -316,11 +326,6 @@ job('two windows keep each other’s work', ['standalone'], { settings: { groups
   same(await s.F().evaluate(() => document.activeElement.id), 'draftSubject', 'the keyboard goes on in the texts, because the button is gone');
 });
 
-/** To, Bcc, Subject and the text of an .eml file. */
-const mail = (eml) => {
-  const field = (name) => (new RegExp(`^${name}: (.*(?:\\r?\\n .*)*)`, 'm').exec(eml)?.[1] ?? '').replace(/\r?\n /g, ' ');
-  return { to: field('To'), bcc: field('Bcc'), subject: field('Subject'), text: Buffer.from(/base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/.exec(eml)?.[1] ?? '', 'base64').toString() };
-};
 // Email had the same fault: scripts/verify-email-windows.mjs. The worst outcome is a customer who gets the texts of another one.
 job('two windows for two customers', BOTH, { settings: { groups: [] } }, async (one, { profile, target }) => {
   const two = await survey(profile, target), tickets = csv(HEAD, ticket(1, 'Alex Example'), [...ticket(2, 'Jamie Example').slice(0, 5), 'NCCS_EUC']);
@@ -378,6 +383,84 @@ job('a choice that cannot be saved is said', BOTH, { settings: { groups: [] } },
   match(await s.text('message'), /^Date order changed\..*could not be saved in this browser/, 'date order');
 });
 
+// Release review of 2026-12-25 (bb4fbe0): findings 02, 03, 06, 07 and 08.
+job('a customer typed in To is not kept for the next survey', BOTH, { settings: { groups: ['NCC_EUC'] } }, async (one, { profile, target }) => {
+  const to = async (page) => [(await page.draft())[0], (await page.stored()).draft[0]];
+  // Typed before the contact list is loaded, so nobody can know yet that this is a customer.
+  await one.type('draftTo', 'desk@example.com; alex@example.com');
+  same(await to(one), ['desk@example.com; alex@example.com', 'desk@example.com; alex@example.com'], 'as typed');
+  await one.load('ticket', EXPORT); await one.load('directory', CONTACTS); await one.find(); await one.confirmAll();
+  same(await to(one), ['desk@example.com; alex@example.com', 'desk@example.com'], 'known as a customer now: it stays in the box, with the reason, and is not saved');
+  same(await one.eml(), '', 'no draft'); match(await one.text('draftStatus'), /customer address \(alex@example\.com\)/, 'the reason');
+  await one.type('draftTo', 'jamie@example.com'); same(await to(one), ['jamie@example.com', ''], 'typed afterwards');
+  await one.type('draftSubject', 'Next survey'); same((await one.stored()).draft.slice(0, 2), ['', 'Next survey'], 'a later change does not save it either');
+  // The next survey, for other customers: in this window and after opening the page again.
+  const nextTickets = csv(HEAD, ticket(9, 'Sam Example')), nextList = csv(['Name', 'Email'], ['Sam Example', 'sam@example.com']);
+  const next = await survey(profile, target);
+  for (const page of [next, one]) {
+    await page.load('ticket', nextTickets); await page.load('directory', nextList);
+    if (page === one) match(await page.text('message'), /Removed from To: jamie@example\.com, a customer of the previous contact list\.$/, 'the page says what it took away');
+    await page.find(); await page.confirmAll();
+    const { to: line, bcc } = mail(await page.eml());
+    same([line, bcc], ['', 'sam@example.com'], page === one ? 'the same window' : 'a new window');
+  }
+  await one.type('draftTo', 'desk@example.com'); await one.load('directory', CONTACTS);
+  same(await to(one), ['desk@example.com', 'desk@example.com'], 'the team mailbox stays');
+});
+
+job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
+  await s.load('ticket', EXPORT);
+  const list = (...rows) => [['Name', 'Email'], ...rows];
+  await s.load('directory', workbook({ Archive: list(['Alex Example', 'past@example.com']), Current: list(['Alex Example', 'current@example.com'], ['Jamie Example', 'jamie@example.com']) }, { hidden: ['Archive'] }), 'contacts.xlsx');
+  match(await s.text('directoryInfo'), /^contacts\.xlsx · 2 rows from sheet “Current”\. 1 address is only on another sheet and is not used\.$/, 'the sheet in use');
+  await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'a hidden archive does not decide, and does not disturb');
+  await s.load('directory', workbook({ List: list(['Alex Example', 'alex@example.com'], ['Jamie Example', 'jamie@example.com']), Moved: list(['Example, Alex', 'alex.new@example.com']) }), 'moved.xlsx');
+  await s.find();
+  same([await s.row(1), await s.row(2)], [['Review required', 'Alex Example — alex@example.com'], ['Unique proposal', 'Jamie Example — jamie@example.com']], 'two addresses for one name: a person looks at it');
+  match(await s.L('#reviewRows tr').first().innerText(), /Another address for this name on sheet “Moved”/, 'and sees why');
+  same(await s.L('#confirmUnique').innerText(), 'Confirm all unique proposals (1)', 'it is not confirmed together with the others');
+  await s.load('directory', workbook({ Contacts: list(['Alex Example', 'alex@example.com']), Cover: [['Fictional']] }, { hidden: ['Contacts'] }), 'hidden.xlsx');
+  match(await s.text('directoryInfo'), /^hidden\.xlsx · 1 rows from sheet “Contacts”, which is hidden in the file\.$/, 'when the only list is hidden, the page says so');
+});
+
+job('a contact list that cannot be used changes nothing', BOTH, {}, async (s) => {
+  await s.load('ticket', EXPORT); await s.load('directory', CONTACTS, 'first.csv'); await s.find(); await s.confirmAll();
+  const before = await s.confirmed(); same(before.length, 2, 'two people confirmed');
+  const twice = [['Name', 'Email', 'Email'], ['Alex Example', 'alex@example.com', 'abc@example.com']], longer = 'Name,Email\nAlex Example,alex@example.com,more\n';
+  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
+    await s.load('directory', body, name);
+    match(await s.text('directoryInfo'), reason, `${name}: the reason`); match(await s.text('directoryInfo'), /Still using first\.csv\.$/, `${name}: what is still used`);
+    same(await s.confirmed(), before, `${name}: every decision stays`);
+  }
+  await s.load('ticket', csv([...HEAD, 'Status'], [...ticket(1, 'Alex Example'), 'Closed']), 'twice-tickets.csv');
+  match(await s.text('ticketInfo'), /unique, nonblank column names.*Still using list-\d+\.csv\.$/s, 'the same for tickets'); same(await s.confirmed(), before, 'tickets: every decision stays');
+  // A list whose headings nobody can know is still loaded, so that a person can choose the row.
+  await s.load('directory', 'Fictional list,,\nWho,Where,E-mail address of the person\nAlex Example,Here,alex@example.com\n', 'other.csv');
+  same((await s.confirmed()).length, 0, 'the new list replaces the old one'); same(await s.L('#directorySettings').evaluate((d) => d.open), true, 'and the settings are open');
+});
+
+job('a repeated ticket says what its other rows are', BOTH, {}, async (s) => {
+  await s.load('ticket', csv(HEAD, ticket(1, 'Alex Example'), ['INC-EXAMPLE-1', 'Alex Example', 'Cancelled', '2026-11-09', '', 'NCC_EUC'], ticket(2, 'Jamie Example'))); await s.load('directory', CONTACTS); await s.find();
+  match(await s.L('#reviewRows tr').first().innerText(), /Duplicate ticket ID: verify this source row \(row 3: Cancelled\)/, 'the later status of the ticket');
+  same(await s.L('#confirmUnique').innerText(), 'Confirm all unique proposals (1)', 'only the other ticket is confirmed in bulk');
+});
+
+job('texts forgotten in one window do not come back from another', BOTH, { settings: { groups: [], draft: { to: 'old@example.com', subject: 'Old subject', link: 'https://forms.example.com/old', message: 'Old message {link}' } } }, async (one, { profile, target }) => {
+  const two = await survey(profile, target), standard = (await (await survey(await site.profile(), target)).draft())[3];
+  await one.L('#editDraft').click(); await one.L('#forgetSettings').click(); await one.L('#draftDone').click();
+  await two.page.waitForTimeout(200);
+  same(await two.draft(), ['old@example.com', 'Old subject', 'https://forms.example.com/old', 'Old message {link}'], 'work in the other window stays on its page');
+  await two.L('#editDraft').click(); match(await two.text('draftDialogStatus'), /forgotten in another window/, 'which says so'); await two.L('#draftDone').click();
+  await two.load('ticket', EXPORT); await two.L('[data-group="NCC_EUC"]').check();
+  same((await two.stored()).draft, ['', 'Customer satisfaction survey', '', standard], 'a group tick saves the standard texts');
+  await two.type('draftSubject', 'New subject');
+  same((await two.stored()).draft, ['', 'New subject', '', standard], 'only what was written since is saved');
+  await two.type('draftLink', 'https://forms.example.com/new'); await two.type('draftTo', 'old@example.com');
+  same((await two.stored()).draft, ['old@example.com', 'New subject', 'https://forms.example.com/new', standard], 'also a text written again on purpose');
+  await one.L('#editDraft').click(); await one.L('#draftDialog .use-other-draft').click(); await one.L('#draftDone').click();
+  same(await one.draft(), ['old@example.com', 'New subject', 'https://forms.example.com/new', standard], 'the first window can use them');
+});
+
 // WhatsApp says the same: sheetNotice in src/lib/import.ts. The sheet with the most rows is used (B18), which can be an old one.
 job('which sheet the tickets are from', BOTH, {}, async (s) => {
   const old = (n) => ticket(n, 'Alex Example', '2026-11-02'), today = [HEAD, ticket(8, 'Jamie Example')];
@@ -389,5 +472,6 @@ job('which sheet the tickets are from', BOTH, {}, async (s) => {
   match(await s.text('ticketInfo'), /^one-sheet\.xlsx · 1 rows?$/, 'nothing to say when only one sheet has tickets');
 });
 
-try { await inParallel(jobs, 4); } finally { await site.close(); }
+const only = process.argv[2];
+try { await inParallel(only ? jobs.filter(([name]) => name.includes(only)) : jobs, 4); } finally { await site.close(); }
 console.log(`PASS: ${checks} Survey recipient checks (standalone page and in the app)`);

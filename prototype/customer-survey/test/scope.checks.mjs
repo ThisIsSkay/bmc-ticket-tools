@@ -69,6 +69,16 @@ test('slash dates: self-evident ones are read, ambiguous ones need the date orde
  assert.equal(detectDateOrder(['25/11/2026','11/25/2026']),'conflict');
  assert.equal(detectDateOrder(['2026-11-10',46336]),'none');
 });
+test('the last second of a day stays on that day, and a day a hair below the whole number is that day',()=>{
+ const serial=(Date.UTC(2026,10,10)-Date.UTC(1899,11,30))/86400000;
+ for(const ms of [0,300,700,990])assert.equal(parseDay(serial+(86399000+ms)/86400000),'2026-11-10',`23:59:59 and ${ms} ms`);
+ assert.equal(parseDay(serial-1e-11),'2026-11-10');
+});
+test('a date that does not exist proves no order',()=>{
+ for(const wrong of ['01/32/2026','00/13/2026','02/30/2026','11/31/2026']){
+  assert.equal(detectDateOrder([wrong,'10/11/2026']),'ambiguous',wrong);assert.equal(detectDateOrder([wrong]),'none',wrong);assert.equal(detectDateOrder([wrong,'25/11/2026']),'dmy',wrong);
+ }
+});
 test('the column decides the order; an ambiguous column asks the user',()=>{
  const rows=[['Status','Resolved Date'],['Resolved','03/04/2026'],['Resolved','25/04/2026']];
  const decisive=prepareScope(tableFromRows(rows).rows,{status:'Status',resolved:'Resolved Date'});

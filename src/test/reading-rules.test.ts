@@ -253,6 +253,30 @@ describe('one table of text dates and times, for both tools', () => {
   })
 })
 
+// Release review of 2026-12-25 (bb4fbe0): rounding every number to the second made two moments one, and moved the
+// last half second of a day to the next one. Only what a program loses when it writes a number may be corrected.
+describe('parts of a second', () => {
+  const at = (h: number, min: number, s: number, ms: number) => (Date.UTC(2026, 11, 21, h, min, s, ms) - Date.UTC(1899, 11, 30)) / 86400000
+  it('the later of two rows counts, also within the same second', async () => {
+    const early = ticket('INC900000001', 'Resolved', '2026-12-21', at(11, 0, 0, 0), at(11, 0, 0, 0)), late = ticket('INC900000001', 'Pending', '2026-12-21', '', at(11, 0, 0, 300))
+    for (const rows of [[late, early], [early, late]]) for (const format of ['', 'dd/mm/yyyy hh:mm']) expect((await agree(book({ Tickets: [HEAD, ...rows] }, {}, format))).tickets.map((t) => t.status)).toEqual(['Pending'])
+  })
+  it('the last second of a day belongs to that day', async () => {
+    for (const ms of [0, 300, 700, 990]) for (const format of ['', 'dd/mm/yyyy hh:mm']) expect((await agree(book({ Tickets: [HEAD, ticket('INC900000001', 'Resolved', at(23, 59, 59, ms), at(23, 59, 59, ms))] }, {}, format))).tickets[0]).toMatchObject({ created: '2026-12-21', resolved: '2026-12-21' })
+  })
+  it('a number with seven decimals still means the second that was written', () => {
+    expect(+parseFlexibleDate(Number(at(9, 20, 0, 0).toFixed(7)))!).toBe(+new Date(2026, 11, 21, 9, 20, 0))
+  })
+})
+
+describe('a date that does not exist', () => {
+  it('proves nothing about the other dates of the file', async () => {
+    for (const wrong of ['01/32/2026', '00/13/2026', '02/30/2026', '11/31/2026']) {
+      expect((await agree(csv([HEAD, ticket('INC900000001', 'Resolved', '10/11/2026', '10/11/2026'), ticket('INC900000002', 'Resolved', '2026-10-01', '2026-10-01', wrong)]))).tickets[0], wrong).toMatchObject({ created: '2026-11-10', resolved: '2026-11-10' })
+    }
+  })
+})
+
 describe('a text file that is only named .xls', () => {
   it('is read by the same date rule, and keeps leading zeros', async () => {
     const cells = (row: Cell[]) => `<tr>${row.map((v) => `<td>${v}</td>`).join('')}</tr>`

@@ -1,10 +1,10 @@
 // Independent review of 2026-12-24 (batch 6): the right person, or a check by a person; nobody left out or shown to
 // others without a word. Each test failed on the code before its correction. Fictional names and addresses only.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {chooseColumns,tableFromRows,withHeadings} from '../lib/import.mjs';
-import {directory,matchRequester} from '../lib/match.mjs';
+import {chooseColumns,findContacts,tableFromRows,withHeadings} from '../lib/import.mjs';
+import {directory,flagOtherAddresses,matchRequester,noteOtherRows,requestsFromRows} from '../lib/match.mjs';
 import {parseDay,prepareScope,scopeProblem} from '../lib/scope.mjs';
-import {LIMITS,addressesIn,bccText,draftProblem,gmailComposeUrl,mailtoComposeUrl,messageHtml,messageText} from '../lib/draft.mjs';
+import {LIMITS,addressesIn,bccText,draftProblem,gmailComposeUrl,mailtoComposeUrl,messageHtml,messageText,withoutCustomers} from '../lib/draft.mjs';
 import {loadSettings,saveSettings} from '../lib/settings.mjs';
 
 const oneColumn=(...names)=>directory(names.map((Name,i)=>({Name,Email:`p${i}@example.com`})),{name:'Name',email:'Email'}).entries;
@@ -131,4 +131,39 @@ test('two windows: a group ticked in one is not unticked by the other',()=>{
  assert.deepEqual(loadSettings(storage).groups,['NCC_EUC'],'unticking takes away only that group');
  const long={...later,draft:{...later.draft,message:'x'.repeat(6000)}};saveSettings(storage,long,later);
  assert.equal(loadSettings(storage).draft.message.length,6000,'a long message is kept whole');
+});
+
+// Release review of 2026-12-25 (bb4fbe0).
+const CONTACT_FIELDS={name:['Name'],first:['First Name'],last:['Last Name'],email:['Email']};
+test('the contacts come from a sheet that people see, unless every one is hidden',()=>{
+ const list=(...rows)=>[['Name','Email'],...rows],sheets={Archive:list(['Alex Example','past@example.com']),Cover:[['Contacts'],[]],Current:[['Exported today'],...list(['Alex Example','current@example.com'])],Addresses:[['Email'],['only@example.com']]};
+ assert.deepEqual(findContacts(sheets,CONTACT_FIELDS),{sheet:'Archive',header:1});
+ assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive']),{sheet:'Current',header:2});
+ assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current']),{sheet:'Addresses',header:1},'a list without names that people see, before a hidden one with names');
+ assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current','Addresses']),{sheet:'Archive',header:1});
+ assert.equal(findContacts({Cover:[['Contacts']],Empty:[['Name','Email']]},CONTACT_FIELDS),null);
+});
+test('another address for the same name on another sheet needs a check',()=>{
+ const people=(...rows)=>directory(rows.map(([Name,Email])=>({Name,Email})),{name:'Name',email:'Email'}).entries;
+ const flagged=(own,...other)=>{const entries=people(...own);flagOtherAddresses(entries,[{sheet:'Old list',entries:people(...other)}]);return entries;};
+ const [alex,jamie,sam]=flagged([['Alex Example','alex@example.com'],['Jamie Example','jamie@example.com'],['Sam Example','sam@example.com']],['Example, Alex','alex.old@example.com'],['Jamie Example','JAMIE@example.com'],['Pat Example','pat@example.com']);
+ assert.deepEqual([alex,jamie,sam].map(e=>e.warnings),[['Another address for this name on sheet “Old list”'],[],[]]);
+ assert.equal(status('Alex Example',[alex,jamie,sam]),'Review required');assert.equal(status('Jamie Example',[alex,jamie,sam]),'Unique proposal');
+ assert.deepEqual(flagged([['Alex Example','alex@example.com']],['','alex.example@example.org'],['Alex Example','not an address'])[0].warnings,[],'a name guessed from an address, or no address, says nothing');
+});
+test('nothing of a customer stays in To for the next survey',()=>{
+ const customers=['alex@example.com',"pat.o'neil@example.com"];
+ for(const [to,left] of [['alex@example.com',''],['ALEX@example.com',''],['desk@example.com; alex@example.com','desk@example.com'],['Alex <alex@example.com>, desk@example.com','desk@example.com'],["'alex@example.com",''],["pat.o'neil@example.com",''],['desk@example.com;  team@example.com','desk@example.com;  team@example.com'],['alex@example.com.test','alex@example.com.test'],['','']])assert.equal(withoutCustomers(to,customers),left,to);
+});
+test('an apostrophe inside an address does not make a second address',()=>{
+ for(const text of ["ada.o'neil@example.com","Ada <ada.o'neil@example.com>","d'arc@example.com"])assert.equal(addressesIn(text).includes('neil@example.com')||addressesIn(text).includes('arc@example.com'),false,text);
+ assert.equal(draftProblem({recipients:["ada.o'neil@example.com"],customers:addressesIn("ada.o'neil@example.com"),to:'neil@example.com',subject:'Survey',message:'Hello'}),'');
+ // Quotes around an address, or a mark between two, still give every address: a customer must never be missed.
+ for(const text of ["'alex@example.com'","'alex@example.com","Alex 'alex@example.com'","mail'alex@example.com'","x/alex@example.com","pat@example.com'alex@example.com"])assert.ok(addressesIn(text).includes('alex@example.com'),text);
+ assert.ok(addressesIn("home/ada.o'neil@example.com").includes("ada.o'neil@example.com"));
+});
+test('a repeated ticket names what its other rows say',()=>{
+ const map={ticket:'T',status:'S'},all=[{T:'INC1',S:'Resolved'},{T:'inc1 ',S:'Cancelled'},{T:'INC2',S:'Resolved'},{T:'INC2',S:'resolved'},{T:'INC3',S:'Resolved'}];
+ const requests=requestsFromRows([all[0],all[2],all[4]],map,[2,4,6],all.map(row=>row.T));noteOtherRows(requests,all,map,[2,3,4,5,6]);
+ assert.deepEqual(requests.map(r=>[r.duplicateTicket,r.otherRows]),[[true,'row 3: Cancelled'],[true,'row 5: resolved'],[false,'']]);
 });
