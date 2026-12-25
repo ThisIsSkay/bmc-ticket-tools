@@ -445,7 +445,11 @@ job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
   same([await s.L('#directorySheet').inputValue(), await s.L('#directory-email').inputValue()], ['Current', ''], 'not a later sheet either: the page asks for the column');
   // A hidden list is used when no other sheet has one. With addresses on a sheet that people see, each person needs a check.
   await s.load('directory', workbook({ Archive: list(...past), Cover: [['Fictional list'], ['Questions to', 'desk@example.com']] }, { hidden: ['Archive'] }), 'cover.xlsx'); await s.find();
-  same(await s.row(1), ['Review required', 'Alex Example — past@example.com'], 'the hidden list, with a check'); match(await s.L('#reviewRows tr').first().innerText(), /Sheet “Archive” is hidden in the file/, 'and why');
+  same(await s.row(1), ['Review required', 'Alex Example — past@example.com'], 'the hidden list, with a check');
+  await s.load('directory', workbook({ Archive: list(...past), Current: [['Contact', 'Mailbox'], ['Alex Example', 'current@example.com; second@example.com']] }, { hidden: ['Archive'] }), 'pasted.xlsx'); await s.find();
+  same((await s.row(1))[0], 'Review required', 'also when the addresses on the other sheet end with a semicolon'); await s.load('directory', workbook({ Current: [['Contacts', ''], ...marked(current)], Before: list(...past) }), 'before.xlsx'); await s.find();
+  same(await s.row(1), ['Review required', 'Alex Example — past@example.com'], 'a later sheet is used as before, but the other address needs a check'); match(await s.L('#reviewRows tr').first().innerText(), /Another address for this name on sheet “Current”/, 'and sees it');
+  await s.load('directory', workbook({ Archive: list(...past), Cover: [['Fictional list'], ['Questions to', 'desk@example.com']] }, { hidden: ['Archive'] }), 'cover-again.xlsx'); await s.find(); match(await s.L('#reviewRows tr').first().innerText(), /Sheet “Archive” is hidden in the file/, 'and why');
   await s.load('directory', workbook({ List: list(['Alex Example', 'alex@example.com'], ['Jamie Example', 'jamie@example.com']), Moved: list(['Example, Alex', 'alex.new@example.com']) }), 'moved.xlsx');
   await s.find();
   same([await s.row(1), await s.row(2)], [['Review required', 'Alex Example — alex@example.com'], ['Unique proposal', 'Jamie Example — jamie@example.com']], 'two addresses for one name: a person looks at it');

@@ -152,6 +152,7 @@ test('the contacts come from a sheet that people see, unless every one is hidden
  for(const Archive of [sheets.Archive,marked.Archive]){const book={Archive,Current:titled};assert.equal(findContacts(book,CONTACT_FIELDS,['Archive']),null);assert.deepEqual(contactSheets(book,CONTACT_FIELDS,['Archive']),['Current']);}
  assert.equal(findContacts({Current:unknown,Before:marked.Archive},CONTACT_FIELDS),null,'a later sheet with marked headings');
  assert.equal(findContacts({Current:unknown,Archive:marked.Archive},CONTACT_FIELDS,['Archive']),null);
+ assert.deepEqual(findContacts({Archive:sheets.Archive,Current:[['Name','Email'],['Alex Example','current@example.com;']]},CONTACT_FIELDS,['Archive']),{sheet:'Current',header:1},'an address as copied from Outlook counts');
  assert.deepEqual(findContacts({Meaning:[['Email','Meaning'],['x','sent']],Archive:sheets.Archive},CONTACT_FIELDS,['Archive']),{sheet:'Archive',header:1},'a sheet without addresses is no contact list');
 });
 // Where a list starts is not guessed anew: three attempts to do it better each read some lists worse (2026-12-25).
@@ -171,6 +172,7 @@ test('a list starts where it always did, and a second row of headings with other
  assert.equal(again([usual,['Email','team@example.com',''],['Name','','']],1),0,'a row of the list itself');
  const notify=[['First Name','Last Name','Email','Notify by'],['Kim','Last','kim@example.com','Email'],['Alex','Example','alex@example.com','Email']];
  assert.equal(again(notify,1),0,'a person called Last who is notified by Email');
+ assert.equal(again([['Name','Email','Preferred contact'],['Alex Example','alex@example.com','Email'],['Jamie Example','jamie@example.com','private@example.com']],1),0,'a person who prefers Email, above one with a second address');
  assert.equal(again([['Name','HR desk','Email','ext. 1234'],['Customer Name','Email','Manager Email',''],...people],1),2,'the name heading need not be known');
  assert.equal(again([usual,...people,['Questions','Name','Email'],['','HR desk','']],1),0,'a line below the people concerns nobody');
 });
