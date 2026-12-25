@@ -41,7 +41,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 |---|---|---|
 | The same rule is written three times and drifts apart | Reading files, dates, duplicates (B06, B15, B17 to B19, B25, B26, B31, and 11 more on 2026-12-24) | scripts/test/readers-agree.test.mjs gives 70 odd and 300 random files to the three readers of the pages |
 | Something from the previous file, day or window stays | B08, B10, B14, B24, B35 | verify-whatsapp-setup, verify-email-scope, verify-interface |
-| A correction brings a worse fault | B24 (two windows) let one window's customer into the other window's report; it was live for a day. On 2026-12-24 a new Add button lost engineers, and a new Cancel lost signatures; the second release review found both before publishing. On 2026-12-25 a wider rule for headings took a line above the table for them, twice, and a correction of the feedback numbers lost them with two windows open | Review by somebody else before publishing, after the last correction and not before it. A new step for the person needs an answer to: what if it is forgotten? |
+| A correction brings a worse fault | B24 (two windows) let one window's customer into the other window's report; it was live for a day. On 2026-12-24 a new Add button lost engineers, and a new Cancel lost signatures; the second release review found both before publishing. On 2026-12-25 a cleverer rule for headings read other lists wrongly, three times, until it was taken back, and a correction of the feedback numbers lost them with two windows open | Review by somebody else before publishing, after the last correction and not before it. A new step for the person needs an answer to: what if it is forgotten? |
 | A fault is corrected in one tool and stays in another | The same two-window fault stood in the Survey after Email was corrected; the release reviewer found it (2026-12-24) | Both have a check with two windows for two customers now. Before a fault is called corrected, reproduce it in the other two tools and write down the result |
 | Success is shown without looking at the result | B01 (Outlook opened, nothing copied), B12 (Closed 0, "clear"), B28 ("…" for ever) | Browser checks read the clipboard, the downloads and the tab badges |
 | A test passes and cannot notice the fault | Wrong titles, whole-number dates, only calculations tested. Of 212 deliberate errors, 104 were noticed, 98 were real gaps and 10 harmless (2026-12-24) | Failing test first; `npm run prove` |
@@ -58,7 +58,8 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **A second calculation.** Figures worked out from the export by separate code, compared for every date.
 - **Old against new.** The published version and the change, given the same files; every difference must be
   explained by the requirement. A wider rule may add to what is found today, not replace it: random files with a
-  known answer show it (contact lists, 2026-12-25).
+  known answer show it (contact lists, 2026-12-25). Whoever writes the rule also writes lists that fit it:
+  the reviewer's lists found what 120,000 of the author's did not.
 - **From the file to the last byte.** Load both files, press the button, decode the .eml or read the
   clipboard. Checks that stop at a function missed most delivery faults.
 - **Real exports, counts only.** On a machine that has them. Print numbers, never names, IDs or text.
@@ -74,6 +75,9 @@ A decision changes only when the owner says so. "Checked by" names the test that
   the person checks that they fit.
 - **Contact list:** one sheet is used. The page says how many addresses stand only on other sheets. When a person has to
   choose the heading row of a new list, the earlier confirmations are gone, as with every new list.
+- **Odd contact lists** (Survey), read as before: a line such as Name, HR desk, Email, ext. 12 above a table whose name
+  heading the page does not know; an unknown name heading on the first sheet and an old list on the second. The page
+  names the sheet. A row of headings in other columns further down asks for a check.
 - **CSV:** the Survey needs Windows-1252 chosen by hand for older Windows files; the other two find it.
 - **Another spelling of a heading** than the known ones: WhatsApp and the Survey ask for the column, Email
   refuses the file.
