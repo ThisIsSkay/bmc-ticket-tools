@@ -162,6 +162,7 @@ breaks('W78', 'unit:reading-rules', 'a date that does not exist proves no order'
 breaks('W79', 'browser:whatsapp-setup', 'no image of the day before just after midnight', DASHBOARD, 'if (localDateKey(new Date()) !== reportDate) { onNow(new Date()); setMessage(NEW_DAY); return }');
 breaks('W80', 'browser:whatsapp-setup', 'the page says why nothing was exported', DASHBOARD, "setMessage((shown) => (shown === NEW_DAY ? shown : ''))", "setMessage('')");
 breaks('W81', 'browser:whatsapp-setup', "yesterday's feedback numbers are not saved as today's", 'src/App.tsx', 'saveFeedback(feedback, today)', 'saveFeedback(feedback)');
+breaks('W82', 'browser:whatsapp-setup', 'a window that has not noticed midnight does not save the numbers as those of yesterday', 'src/App.tsx', 'setNow(at); setFeedback', 'setFeedback');
 breaks('W62', 'browser:whatsapp-interface', 'Suggestions and Clear ask before they remove engineers', 'src/screens/TeamMappingScreen.tsx', 'if (lost && !window.confirm(', 'if (false && lost && !window.confirm(');
 breaks('W63', 'browser:whatsapp-interface', 'A file can be chosen with the keyboard', 'src/screens/UploadScreen.tsx', 'className="sr-only"', 'className="hidden"');
 breaks('W64', 'browser:whatsapp-interface', 'Every field has a name', 'src/screens/ColumnMappingScreen.tsx', ' htmlFor={`column-${key}`}');

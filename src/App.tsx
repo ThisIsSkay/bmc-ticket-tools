@@ -135,7 +135,12 @@ export default function App({ theme: controlledTheme, onThemeChange, onDataChang
   // B14: feedback numbers start at 0 each day, also when the page stays open overnight.
   useEffect(() => { setFeedback(loadFeedback(today)) }, [today])
   // B24: another window changed the rules, engineers or feedback; use them here too.
-  useEffect(() => onSettingsChanged((changed) => { if (changed === 'config') setConfig(loadConfig()); else setFeedback(loadFeedback()) }), [])
+  // The day comes with the numbers: a window in the background may not have noticed midnight yet, and would save them as yesterday's.
+  useEffect(() => onSettingsChanged((changed) => {
+    if (changed === 'config') { setConfig(loadConfig()); return }
+    const at = new Date()
+    setNow(at); setFeedback(loadFeedback(localDateKey(at)))
+  }), [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
