@@ -465,6 +465,25 @@ job('a feedback number typed just after midnight', async ({ L, page, load, count
   ok(await L('.feedback-control input').evaluateAll((all) => all.map((i) => i.value)), ['0', '0', '0'], 'every number starts at 0 on the new day');
 });
 
+job('feedback of the new day while another window has not noticed it', async ({ L, page, load, counts, profile, target }) => {
+  // Browsers wake the clock of a window in the background about once a minute.
+  await profile.context.addInitScript(() => { const every = window.setInterval; window.setInterval = (run, ms, ...rest) => every(() => { if (!window.checkAsleep) run(...rest); }, ms); });
+  const back = await profile.open('whatsapp', target, { now: NOW });
+  await load(GOOD); await counts();
+  const numbers = () => L('.feedback-control input').evaluateAll((all) => all.map((i) => i.value)), kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('bmc-report:feedback:v1')));
+  await L('.feedback-control input').first().fill('4');
+  const nextDay = () => { const Clock = Date, later = +new Clock('2026-12-24T00:00:20+08:00'); window.Date = class extends Clock { constructor(...given) { super(...(given.length ? given : [later])); } static now() { return later; } }; };
+  await back.page.evaluate(() => { window.checkAsleep = true; }); await back.page.evaluate(nextDay); await page.evaluate(nextDay);
+  await L('.report-image-header').getByText('Report Date: 24 Dec 2026').waitFor(); ok(await numbers(), ['0', '0', '0'], 'the window in front shows the new day');
+  await L('.feedback-control input').nth(1).fill('7');
+  await page.waitForTimeout(700); // the two windows have heard of each other
+  ok([await numbers(), await kept()], [['0', '7', '0'], { EUC: 0, System: 7, Network: 0, date: '2026-12-24' }], 'the number stays, and is saved for the new day');
+  let saved = 0; await page.exposeFunction('checkSaved', () => { saved += 1; }); await page.evaluate(() => addEventListener('storage', (event) => { if (event.key === 'bmc-report:feedback:v1') window.checkSaved(); }));
+  await page.waitForTimeout(500); ok(saved, 0, 'and the windows do not go on answering each other');
+  await back.page.evaluate(() => { window.checkAsleep = false; });
+  await page.waitForTimeout(1200); ok([await numbers(), (await kept()).System], [['0', '7', '0'], 7], 'also when the other window has noticed the day');
+});
+
 job('the message about an export belongs to the report on screen', async ({ L, page, load, counts, setNow }) => {
   const message = async () => (await L('.dashboard-message').count() ? L('.dashboard-message').innerText() : '');
   const save = async () => { await Promise.all([page.waitForEvent('download'), L('button').getByText('Save as PNG').click()]); await L('.dashboard-message').getByText('PNG export completed.').waitFor(); };
