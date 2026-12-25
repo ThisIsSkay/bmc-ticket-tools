@@ -414,16 +414,23 @@ job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
   await s.load('directory', workbook({ Archive: list(['Alex Example', 'past@example.com']), Current: list(['Alex Example', 'current@example.com'], ['Jamie Example', 'jamie@example.com']) }, { hidden: ['Archive'] }), 'contacts.xlsx');
   match(await s.text('directoryInfo'), /^contacts\.xlsx · 2 rows from sheet “Current”\. 1 address is only on another sheet and is not used\.$/, 'the sheet in use');
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'a hidden archive does not decide, and does not disturb');
-  // A contact person above the table is not the heading row: in a workbook and in a CSV.
-  const above = [['Name:', 'HR desk', 'Email:', 'hr@example.com'], ['Name', 'Email', 'Manager Email', 'Site'], ['Alex Example', 'alex@example.com', 'boss@example.com', 'North']];
-  const phone = [['Name:', 'HR desk', 'Email:', 'ext. 1234'], ...above.slice(1)];
-  for (const [name, body] of [['above.xlsx', workbook({ List: above })], ['above.csv', csv(...above)], ['phone.xlsx', workbook({ List: phone })], ['phone.csv', csv(...phone)]]) {
-    await s.load('directory', body, name); await s.find();
-    same(await s.row(1), ['Unique proposal', 'Alex Example — alex@example.com'], `${name}: the address of the customer, not of the manager`);
+  // A contact person above the table: found in a workbook. Where the line above is taken for the headings, nobody is confirmed unseen.
+  const table = [['Name', 'Email', 'Manager Email', 'Site'], ['Alex Example', 'alex@example.com', 'boss@example.com', 'North']], above = [['Name:', 'HR desk', 'Email:', 'hr@example.com'], ...table];
+  await s.load('directory', workbook({ List: above }), 'above.xlsx'); await s.find();
+  same(await s.row(1), ['Unique proposal', 'Alex Example — alex@example.com'], 'the address of the customer, not of the manager');
+  for (const [name, body] of [['above.csv', csv(...above)], ['plain.xlsx', workbook({ List: [['Name', 'HR desk', 'Email', 'ext. 1234'], ...table] })]]) {
+    await s.load('directory', body, name); match(await s.text('directoryInfo'), /Row 2 has headings too, in other columns/, `${name}: the page says so`);
+    await s.find(); same((await s.row(1))[0], 'Review required', `${name}: a person looks at it`); same(await s.L('#confirmUnique').isDisabled(), true, `${name}: nobody is confirmed together`);
+    match(await s.L('#reviewRows tr').first().innerText(), /row 2 of the contact list has headings too/i, `${name}: and sees why`);
+    await s.L('#directorySettings').evaluate((d) => { d.open = true; }); await s.L('#directoryHeader').fill('2'); await s.L('#directoryHeader').dispatchEvent('change'); await s.find();
+    same(await s.row(1), ['Unique proposal', 'Alex Example — alex@example.com'], `${name}: with the right row everything is as usual`);
   }
-  // In a CSV the first line counts when it is the heading row, also when a second list with names follows.
-  await s.load('directory', csv(['Contact', 'Email'], ['Alex Example', 'alex@example.com'], ['Name', 'Email'], ['Jamie Example', 'jamie@example.com']), 'two-lists.csv');
-  match(await s.text('directoryInfo'), /^two-lists\.csv · 3 rows/, 'nobody of the first list is left out');
+  // A second table with other columns further down: only its people need a check.
+  await s.load('directory', csv(['Name', 'Email', 'Site'], ['Alex Example', 'alex@example.com', 'North'], ['Name', 'Manager Email', 'Email'], ['Jamie Example', 'boss@example.com', 'jamie@example.com']), 'two-tables.csv'); await s.find();
+  same([(await s.row(1))[0], (await s.row(2))[0]], ['Unique proposal', 'Review required'], 'the people above it are as usual');
+  // Two lines of headings, and an older list on another sheet: the first sheet stays in use.
+  await s.load('directory', workbook({ Contacts: [['Name', 'Email'], ['Nama', 'Email'], ['Jamie Example', 'jamie@example.com']], Old: list(['Jamie Example', 'jamie.old@example.com']) }), 'languages.xlsx'); await s.find();
+  same(await s.row(2), ['Review required', 'Jamie Example — jamie@example.com'], 'the address of the first sheet, with a check');
   const marked = (...rows) => [['Name', 'Email_Address'], ...rows];
   await s.load('directory', workbook({ Archive: marked(['Alex Example', 'past@example.com']), Current: marked(['Alex Example', 'current@example.com']) }, { hidden: ['Archive'] }), 'marked.xlsx');
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'also with headings such as Email_Address');
@@ -440,7 +447,7 @@ job('a contact list that cannot be used changes nothing', BOTH, {}, async (s) =>
   await s.load('ticket', EXPORT); await s.load('directory', CONTACTS, 'first.csv'); await s.find(); await s.confirmAll();
   const before = await s.confirmed(); same(before.length, 2, 'two people confirmed');
   const twice = [['Name', 'Email', 'Email'], ['Alex Example', 'alex@example.com', 'abc@example.com']], marked = [['Name', 'E-mail:', 'E-mail:'], twice[1]], longer = 'Name,Email\nAlex Example,alex@example.com,more\n';
-  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['marked.csv', csv(...marked), /unique, nonblank column names/], ['title.csv', csv(['Contacts', '', ''], ...twice), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
+  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['marked.csv', csv(...marked), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
     await s.load('directory', body, name);
     match(await s.text('directoryInfo'), reason, `${name}: the reason`); match(await s.text('directoryInfo'), /Still using first\.csv\.$/, `${name}: what is still used`);
     same(await s.confirmed(), before, `${name}: every decision stays`);

@@ -1,7 +1,7 @@
 // Independent review of 2026-12-24 (batch 6): the right person, or a check by a person; nobody left out or shown to
 // others without a word. Each test failed on the code before its correction. Fictional names and addresses only.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {chooseColumns,findContacts,tableFromRows,withHeadings} from '../lib/import.mjs';
+import {chooseColumns,findContacts,otherHeadings,tableFromRows,withHeadings} from '../lib/import.mjs';
 import {directory,flagOtherAddresses,matchRequester,noteOtherRows,requestsFromRows} from '../lib/match.mjs';
 import {parseDay,prepareScope,scopeProblem} from '../lib/scope.mjs';
 import {LIMITS,addressesIn,bccText,draftProblem,gmailComposeUrl,mailtoComposeUrl,messageHtml,messageText,withoutCustomers} from '../lib/draft.mjs';
@@ -142,32 +142,27 @@ test('the contacts come from a sheet that people see, unless every one is hidden
  assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current']),{sheet:'Addresses',header:1},'a list without names that people see, before a hidden one with names');
  assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current','Addresses']),{sheet:'Archive',header:1});
  assert.equal(findContacts({Cover:[['Contacts']],Empty:[['Name','Email']]},CONTACT_FIELDS),null);
- // A row with an address in it is about somebody: a contact person above the table, or a row of the list itself.
- const desk=['Name:','HR desk','Email:','hr@example.com'],table=[['Name','Email','Manager Email','Site'],['Alex Example','alex@example.com','boss@example.com','North']];
- assert.deepEqual(findContacts({List:[desk,...table]},CONTACT_FIELDS),{sheet:'List',header:2});
- assert.deepEqual(findContacts({List:[['Who','Where'],['Alex Example','alex@example.com'],['Email','team@example.com']]},CONTACT_FIELDS),null,'a department called Email');
- assert.deepEqual(withHeadings([desk,...table]),[desk,...table],'the table has headings');
- assert.deepEqual(withHeadings([['Alex Example','alex@example.com'],['Email','team@example.com']])[0],['Name','Email'],'these have none');
- // Every heading in which the page finds a column counts here as well.
- for(const [name,email] of [['Name:','Email_'],['* First_Name','EMAIL *']]){
-  const marked={Archive:[[name,email],['Alex Example','past@example.com']],Current:[[name,email],['Alex Example','current@example.com']]};
-  assert.deepEqual(findContacts(marked,CONTACT_FIELDS,['Archive']),{sheet:'Current',header:1},email);
-  const listed=[['desk@example.com',''],[name,email],['Alex Example','alex@example.com']];assert.equal(withHeadings(listed,CONTACT_FIELDS.email),listed,`${email}: a list with headings stays as it is`);
- }
+ // Headings with marks, such as Email_Address, count in the first row, where the page takes the columns from.
+ const marked={Archive:[['Name:','Email_'],['Alex Example','past@example.com']],Current:[['Name:','Email_'],['Alex Example','current@example.com']]};
+ assert.deepEqual(findContacts(marked,CONTACT_FIELDS,['Archive']),{sheet:'Current',header:1});
+ assert.deepEqual(findContacts({Archive:sheets.Archive,Current:marked.Current},CONTACT_FIELDS,['Archive']),{sheet:'Current',header:1},'before a hidden sheet with the usual headings');
+ assert.deepEqual(findContacts({Marked:marked.Current,Usual:sheets.Archive},CONTACT_FIELDS),{sheet:'Usual',header:1},'but not before one that people see');
 });
-test('a line about somebody above the table is never taken for its headings',()=>{
- const people=[['Alex Example','alex@example.com','boss@example.com','North'],['Jamie Example','jamie@example.com','boss@example.com','South']];
- const cells=['hr@example.com','hr@example.com; it@example.com','mailto:hr@example.com','hr@example.com (office hours)','ext. 1234',''];
- for(const headings of [['Name','Email','Manager Email','Site'],['Full_Name','Email:','Manager Email','Site'],['First Name *','Email *','Manager Email','Site']])for(const mark of [':',''])for(const cell of cells){
-  const rows=[[`Name${mark}`,'HR desk',`Email${mark}`,cell],headings,...people],text=JSON.stringify(rows.slice(0,2));
-  assert.deepEqual(findContacts({List:rows},CONTACT_FIELDS),{sheet:'List',header:2},text);assert.equal(withHeadings(rows,CONTACT_FIELDS.email),rows,text);
+// Where a list starts is not guessed anew: three attempts to do it better each read some lists worse (2026-12-25).
+test('a list starts where it always did, and a second row of headings with other columns asks for a check',()=>{
+ const people=[['Alex Example','alex@example.com','boss@example.com'],['Jamie Example','jamie@example.com','boss@example.com']],usual=['Name','Email','Manager Email'];
+ const starts=(rows,workbook=true)=>findContacts({List:rows},CONTACT_FIELDS,[],workbook)?.header,again=(rows,header)=>otherHeadings(rows,header,CONTACT_FIELDS);
+ assert.deepEqual([starts([['Contacts'],usual,...people]),starts([['Contacts'],usual,...people],false)],[2,undefined],'a title: found in a workbook; in a CSV a person chooses the row');
+ assert.deepEqual([starts([usual,['Nama','Email',''],...people]),again([usual,['Nama','Email',''],...people],1)],[1,0],'headings in two languages');
+ assert.deepEqual([starts([usual,['Alex Example','n/a',''],usual,people[1]]),again([usual,['Alex Example','n/a',''],usual,people[1]],1)],[1,0],'the same headings repeated');
+ assert.deepEqual([starts([['Name','Email','hr@example.com'],...people]),starts([['Contact','Email'],...people,['Name','Email'],people[0]],false)],[1,1]);
+ for(const cell of ['hr@example.com','hr@example.com; it@example.com','ext. 1234','']){
+  const line=mark=>[`Name${mark}`,'HR desk',`Email${mark}`,cell];
+  assert.equal(starts([line(':'),usual,...people]),2,'a line about somebody above the table');
+  for(const [rows,workbook] of [[[line(''),usual,...people],true],[[line(':'),usual,...people],false],[[line(''),['Full Name','First Name','Email_'],...people],true]]){assert.equal(starts(rows,workbook),1);assert.equal(again(rows,1),2,'its addresses come from another column: a check');}
  }
- // Headings with marks are used only when an address stands right below, and only when the usual ones are not there.
- assert.equal(findContacts({Form:[['Name:','HR desk'],['Email:','ext. 1234'],['Floor','3']]},CONTACT_FIELDS),null);
- assert.deepEqual(findContacts({Marked:[['Name:','Email:'],['Alex Example','alex@example.com']],Usual:[['Name','Email'],['Alex Example','alex@example.com']]},CONTACT_FIELDS),{sheet:'Usual',header:1},'as before');
- assert.deepEqual(findContacts({List:[['Name','Email'],['Alex Example','n/a'],['Jamie Example','jamie@example.com']]},CONTACT_FIELDS),{sheet:'List',header:1},'the first person has no address');
- const odd=[['Name','Email','hr@example.com'],['Alex Example','alex@example.com','x']];
- assert.deepEqual(findContacts({List:odd},CONTACT_FIELDS),{sheet:'List',header:1});assert.equal(withHeadings(odd,CONTACT_FIELDS.email),odd,'an address among the headings');
+ assert.equal(again([usual,...people,['Name','Site','Email'],['Sam Example','North','sam@example.com']],1),4,'also far below');
+ assert.equal(again([usual,['Email','team@example.com',''],['Name','','']],1),0,'a row of the list itself');
 });
 test('another address for the same name on another sheet needs a check',()=>{
  const people=(...rows)=>directory(rows.map(([Name,Email])=>({Name,Email})),{name:'Name',email:'Email'}).entries;
