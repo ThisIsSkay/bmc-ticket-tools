@@ -79,7 +79,7 @@ function shownName(cell){
  const shown=/^\s*(?:"([^"<>]*)"|([^<>;,]+))\s*<[^<>]+>\s*$/.exec(String(cell??'')),name=namePart(shown?.[1]??shown?.[2]);
  return name&&!name.includes('@')?{name,aliases:[]}:null;
 }
-/** rowNumbers: the row of the file for each row, for flagOtherHeadings. */
+/** rowNumbers: the row of the file for each row, for flagBelow. */
 export function directory(rows,map,rowNumbers=[]){
  const entries=[],seen=new Map();let duplicates=0;
  for(const [n,row] of rows.entries()){const parts=directoryName(row,map),given=parts.name?parts:shownName(row[map.email]),guess=!given,named=given||guessedName(normaliseEmail(row[map.email])),person=personPart(named.name);if(person&&!named.aliases.includes(person))named.aliases=[...named.aliases,person];const name=named.name,email=normaliseEmail(row[map.email]),company=row[map.company]||'',department=row[map.department]||'',aliases=[...new Set([...(row[map.alias]||'').split(/[;|]/).map(x=>x.trim()).filter(Boolean),...named.aliases])];
@@ -103,9 +103,9 @@ export function flagOtherAddresses(entries,others){
  for(const {sheet,entries:people} of others)for(const e of people)if(e.valid&&!e.guessed)for(const name of names(e)){if(!listed.has(name))listed.set(name,[]);listed.get(name).push([address(e),sheet]);}
  for(const e of entries){const found=[...names(e)].flatMap(name=>listed.get(name)||[]).find(([other])=>other!==address(e));if(found)e.warnings.push(`Another address for this name on sheet “${found[1]}”`);}
 }
-/** Below another row of headings (row: its number, or 0) the addresses may come from the wrong column: those people need a check. */
-export function flagOtherHeadings(entries,row){
- if(row)for(const e of entries)if(e.row>row)e.warnings.push(`Row ${row} of the contact list has headings too: check the header row`);
+/** The people below a row of the file need a check, for this reason. */
+export function flagBelow(entries,row,reason){
+ for(const e of entries)if(e.row>row)e.warnings.push(reason);
 }
 function oneEdit(a,b){if(a.length===b.length){const differences=[...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0);if(differences.length===2&&differences[1]===differences[0]+1&&a[differences[0]]===b[differences[1]]&&a[differences[1]]===b[differences[0]])return true;}if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,edits=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return edits+(i<a.length||j<b.length?1:0)===1;}
 // Where the words of a name end, counted in letters. Joining or splitting words keeps the ends of one name among those of

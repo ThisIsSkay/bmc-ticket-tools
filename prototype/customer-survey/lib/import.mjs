@@ -69,33 +69,58 @@ export function chooseColumns(headers,fields){
  return Object.fromEntries(Object.entries(fields).map(([key,names])=>[key,names.map(name=>headers.find(h=>headingKey(h)===headingKey(name))).find(Boolean)||'']));
 }
 /**
- * Where a contact list starts: {sheet, header} with the 1-based heading row, or null. A sheet that is hidden in the
- * file is used only when no other one has contacts: nobody would notice an old list. In a workbook, cover sheets and
- * title rows are skipped; headings for a name and an address count before a list of addresses only, and headings with
- * marks such as Email_Address count in the first row. A CSV starts in its first row.
- * Do not guess more here: three attempts each read some lists worse (2026-12-25). otherHeadings asks for a check.
+ * The rows with a heading for the address and an address somewhere below it: [{row, columns}], 1-based, with the column
+ * of each name and address heading (-1: none). A person who is notified by "Email", or a line about a contact person
+ * (Email, hr@example.com), has no address below that word.
  */
-export function findContacts(sheets,fields,hidden=[],workbook=true){
- const all=Object.keys(sheets),tests=[has=>has('email')&&(has('name')||has('first')||has('last')),has=>has('email')];
- const headingRow=(rows,test,same,last)=>{const at=rows.slice(0,last).findIndex(row=>{const names=new Set(row.map(same));return test(key=>(fields[key]||[]).some(name=>names.has(same(name))));});return at>=0&&at+1<rows.length?at+1:0;};
- for(const group of [all.filter(name=>!hidden.includes(name)),all.filter(name=>hidden.includes(name))])for(const [same,last] of [[exact,workbook?30:1],[headingKey,1]])for(const test of tests)for(const sheet of group){
-  const header=headingRow(sheets[sheet],test,same,last);if(header)return {sheet,header};
+export function contactHeadings(rows,{email,name,first,last}){
+ const known=new Set(email.map(headingKey)),lowest=[],found=[];
+ for(let n=rows.length-1;n>=0;n--){
+  const row=rows[n];
+  if(row.some((value,column)=>lowest[column]&&/mail/i.test(value)&&known.has(headingKey(value)))){
+   const columns=Object.fromEntries(Object.entries(chooseColumns(row,{email,name,first,last})).map(([key,heading])=>[key,heading?row.indexOf(heading):-1]));
+   found.unshift({row:n+1,columns});
+  }
+  row.forEach((value,column)=>{if(!lowest[column]&&String(value).includes('@')&&isAddress(value))lowest[column]=true;});
  }
- return null;
+ return found;
+}
+const HEAD_ROWS=30;
+/** The heading rows near the top of a sheet that a contact list can start with, as in contactHeadings. */
+export const contactStarts=(rows,fields)=>contactHeadings(rows,fields).filter(({row})=>row<=HEAD_ROWS);
+/** The sheets that count for a contact list. One that is hidden in the file counts only when no other has contacts: nobody would notice an old list. */
+export function contactSheets(sheets,fields,hidden=[]){
+ const all=Object.keys(sheets),seen=all.filter(name=>!hidden.includes(name));
+ return seen.some(name=>contactStarts(sheets[name],fields).length)?seen:all;
+}
+/** The first of the sheets (names) that holds a table, for a file without known headings. */
+export function firstTable(sheets,names=Object.keys(sheets)){
+ const size=row=>row.filter(cell).length;
+ return names.find(name=>sheets[name].filter(size).length>1&&sheets[name].some(row=>size(row)>=2))||names.find(name=>sheets[name].some(size))||names[0];
 }
 /**
- * The number of a row below the heading row in use that has headings for a name and an address too, in other columns,
- * or 0. The addresses below it may come from the wrong column, for example when a line about somebody above the table
- * (Name, HR desk, Email, ext. 1234) is taken for the headings: a person decides.
+ * Where a contact list starts: {sheet, header} with the 1-based heading row, or null when a person has to choose. In a
+ * workbook, cover sheets and title rows are skipped; headings for a name and an address count before a list of
+ * addresses only. Otherwise the first table counts, with headings in its first row; there they may have marks, such as
+ * Email_Address. Do not guess more here: each attempt read some lists worse (2026-12-25). otherHeadings asks for a check.
+ */
+export function findContacts(sheets,fields,hidden=[],workbook=true){
+ const names=contactSheets(sheets,fields,hidden);
+ for(const test of workbook?[has=>has('email')&&(has('name')||has('first')||has('last')),has=>has('email')]:[])for(const sheet of names){
+  const rows=sheets[sheet],at=rows.slice(0,HEAD_ROWS).findIndex(row=>{const found=new Set(row.map(exact));return test(key=>(fields[key]||[]).some(name=>found.has(exact(name))));});
+  if(at>=0&&at+1<rows.length)return {sheet,header:at+1};
+ }
+ const sheet=firstTable(sheets,names),rows=sheets[sheet]||[];
+ return rows.length>1&&chooseColumns(rows[0],{email:fields.email}).email?{sheet,header:1}:null;
+}
+/**
+ * The number of a row below the heading row in use that has headings in other columns, or 0. The addresses below it may
+ * come from the wrong column, for example when a line about somebody above the table (Name, HR desk, Email, ext. 1234)
+ * is taken for the headings: a person decides.
  */
 export function otherHeadings(rows,header,fields){
- const {email,name,first,last}=fields,emails=new Set(email.map(headingKey));
- const columns=row=>Object.entries(chooseColumns(row,{email,name,first,last})).map(([key,heading])=>[key,heading?row.indexOf(heading):-1]);
- const used=Object.fromEntries(columns(rows[header-1]||[]));
- return rows.findIndex((row,n)=>{
-  if(n<header||!row.some(value=>/mail/i.test(value)&&emails.has(headingKey(value))))return false;
-  const found=columns(row).filter(([,column])=>column>=0);return found.length>1&&found.some(([key,column])=>column!==used[key]);
- })+1;
+ const {email,name,first,last}=fields,heading=rows[header-1]||[],used=chooseColumns(heading,{email,name,first,last});
+ return contactHeadings(rows,fields).find(({row,columns})=>row>header&&Object.entries(columns).some(([key,column])=>column>=0&&column!==(used[key]?heading.indexOf(used[key]):-1)))?.row||0;
 }
 /**
  * A contact list whose first row is already a person gets headings, so that nobody is taken for one: Email where
