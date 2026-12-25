@@ -414,6 +414,9 @@ job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
   await s.load('directory', workbook({ Archive: list(['Alex Example', 'past@example.com']), Current: list(['Alex Example', 'current@example.com'], ['Jamie Example', 'jamie@example.com']) }, { hidden: ['Archive'] }), 'contacts.xlsx');
   match(await s.text('directoryInfo'), /^contacts\.xlsx · 2 rows from sheet “Current”\. 1 address is only on another sheet and is not used\.$/, 'the sheet in use');
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'a hidden archive does not decide, and does not disturb');
+  const marked = (...rows) => [['Name', 'Email_Address'], ...rows];
+  await s.load('directory', workbook({ Archive: marked(['Alex Example', 'past@example.com']), Current: marked(['Alex Example', 'current@example.com']) }, { hidden: ['Archive'] }), 'marked.xlsx');
+  await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'also with headings such as Email_Address');
   await s.load('directory', workbook({ List: list(['Alex Example', 'alex@example.com'], ['Jamie Example', 'jamie@example.com']), Moved: list(['Example, Alex', 'alex.new@example.com']) }), 'moved.xlsx');
   await s.find();
   same([await s.row(1), await s.row(2)], [['Review required', 'Alex Example — alex@example.com'], ['Unique proposal', 'Jamie Example — jamie@example.com']], 'two addresses for one name: a person looks at it');
@@ -426,8 +429,8 @@ job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
 job('a contact list that cannot be used changes nothing', BOTH, {}, async (s) => {
   await s.load('ticket', EXPORT); await s.load('directory', CONTACTS, 'first.csv'); await s.find(); await s.confirmAll();
   const before = await s.confirmed(); same(before.length, 2, 'two people confirmed');
-  const twice = [['Name', 'Email', 'Email'], ['Alex Example', 'alex@example.com', 'abc@example.com']], longer = 'Name,Email\nAlex Example,alex@example.com,more\n';
-  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
+  const twice = [['Name', 'Email', 'Email'], ['Alex Example', 'alex@example.com', 'abc@example.com']], marked = [['Name', 'E-mail:', 'E-mail:'], twice[1]], longer = 'Name,Email\nAlex Example,alex@example.com,more\n';
+  for (const [name, body, reason] of [['twice.csv', csv(...twice), /unique, nonblank column names/], ['twice.xlsx', xlsx({ List: twice }), /unique, nonblank column names/], ['marked.csv', csv(...marked), /unique, nonblank column names/], ['longer.csv', longer, /Row 2 has more values than the header/]]) {
     await s.load('directory', body, name);
     match(await s.text('directoryInfo'), reason, `${name}: the reason`); match(await s.text('directoryInfo'), /Still using first\.csv\.$/, `${name}: what is still used`);
     same(await s.confirmed(), before, `${name}: every decision stays`);
@@ -437,6 +440,11 @@ job('a contact list that cannot be used changes nothing', BOTH, {}, async (s) =>
   // A list whose headings nobody can know is still loaded, so that a person can choose the row.
   await s.load('directory', 'Fictional list,,\nWho,Where,E-mail address of the person\nAlex Example,Here,alex@example.com\n', 'other.csv');
   same((await s.confirmed()).length, 0, 'the new list replaces the old one'); same(await s.L('#directorySettings').evaluate((d) => d.open), true, 'and the settings are open');
+  // So is a workbook in which another sheet can be used.
+  await s.load('directory', CONTACTS, 'first.csv');
+  await s.load('directory', xlsx({ All: twice, Clean: [['Name', 'Email'], ['Alex Example', 'alex@example.com']] }), 'choose.xlsx');
+  match(await s.text('directoryInfo'), /^choose\.xlsx — .*unique, nonblank column names/, 'the page says what is wrong with the first sheet'); await s.L('#directorySheet').selectOption('Clean');
+  match(await s.text('directoryInfo'), /^choose\.xlsx · 1 rows/, 'and the other one can be chosen');
 });
 
 job('a repeated ticket says what its other rows are', BOTH, {}, async (s) => {

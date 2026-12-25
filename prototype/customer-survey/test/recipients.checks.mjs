@@ -142,6 +142,12 @@ test('the contacts come from a sheet that people see, unless every one is hidden
  assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current']),{sheet:'Addresses',header:1},'a list without names that people see, before a hidden one with names');
  assert.deepEqual(findContacts(sheets,CONTACT_FIELDS,['Archive','Current','Addresses']),{sheet:'Archive',header:1});
  assert.equal(findContacts({Cover:[['Contacts']],Empty:[['Name','Email']]},CONTACT_FIELDS),null);
+ // Every heading in which the page finds a column counts here as well.
+ for(const [name,email] of [['Name:','Email_'],['* First_Name','EMAIL *']]){
+  const marked={Archive:[[name,email],['Alex Example','past@example.com']],Current:[[name,email],['Alex Example','current@example.com']]};
+  assert.deepEqual(findContacts(marked,CONTACT_FIELDS,['Archive']),{sheet:'Current',header:1},email);
+  const listed=[['desk@example.com',''],[name,email],['Alex Example','alex@example.com']];assert.equal(withHeadings(listed,CONTACT_FIELDS.email),listed,`${email}: a list with headings stays as it is`);
+ }
 });
 test('another address for the same name on another sheet needs a check',()=>{
  const people=(...rows)=>directory(rows.map(([Name,Email])=>({Name,Email})),{name:'Name',email:'Email'}).entries;
@@ -149,6 +155,8 @@ test('another address for the same name on another sheet needs a check',()=>{
  const [alex,jamie,sam]=flagged([['Alex Example','alex@example.com'],['Jamie Example','jamie@example.com'],['Sam Example','sam@example.com']],['Example, Alex','alex.old@example.com'],['Jamie Example','JAMIE@example.com'],['Pat Example','pat@example.com']);
  assert.deepEqual([alex,jamie,sam].map(e=>e.warnings),[['Another address for this name on sheet “Old list”'],[],[]]);
  assert.equal(status('Alex Example',[alex,jamie,sam]),'Review required');assert.equal(status('Jamie Example',[alex,jamie,sam]),'Unique proposal');
+ for(const other of ['Weiming Tan','Tan Weiming','Tan Wei Ming'])assert.equal(flagged([['Wei Ming Tan','wm@example.com']],[other,'other@example.com'])[0].warnings.length,1,`${other}: a check, as on one sheet`);
+ assert.equal(flagged([['Wei Ming Tan','wm@example.com']],['Wei Ling Tan','other@example.com'])[0].warnings.length,0,'another name');
  assert.deepEqual(flagged([['Alex Example','alex@example.com']],['','alex.example@example.org'],['Alex Example','not an address'])[0].warnings,[],'a name guessed from an address, or no address, says nothing');
 });
 test('nothing of a customer stays in To for the next survey',()=>{
