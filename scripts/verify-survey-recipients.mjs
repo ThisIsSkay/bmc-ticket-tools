@@ -416,10 +416,14 @@ job('the contacts come from the sheet that people see', BOTH, {}, async (s) => {
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'a hidden archive does not decide, and does not disturb');
   // A contact person above the table is not the heading row: in a workbook and in a CSV.
   const above = [['Name:', 'HR desk', 'Email:', 'hr@example.com'], ['Name', 'Email', 'Manager Email', 'Site'], ['Alex Example', 'alex@example.com', 'boss@example.com', 'North']];
-  for (const [name, body] of [['above.xlsx', workbook({ List: above })], ['above.csv', csv(...above)]]) {
+  const phone = [['Name:', 'HR desk', 'Email:', 'ext. 1234'], ...above.slice(1)];
+  for (const [name, body] of [['above.xlsx', workbook({ List: above })], ['above.csv', csv(...above)], ['phone.xlsx', workbook({ List: phone })], ['phone.csv', csv(...phone)]]) {
     await s.load('directory', body, name); await s.find();
     same(await s.row(1), ['Unique proposal', 'Alex Example — alex@example.com'], `${name}: the address of the customer, not of the manager`);
   }
+  // In a CSV the first line counts when it is the heading row, also when a second list with names follows.
+  await s.load('directory', csv(['Contact', 'Email'], ['Alex Example', 'alex@example.com'], ['Name', 'Email'], ['Jamie Example', 'jamie@example.com']), 'two-lists.csv');
+  match(await s.text('directoryInfo'), /^two-lists\.csv · 3 rows/, 'nobody of the first list is left out');
   const marked = (...rows) => [['Name', 'Email_Address'], ...rows];
   await s.load('directory', workbook({ Archive: marked(['Alex Example', 'past@example.com']), Current: marked(['Alex Example', 'current@example.com']) }, { hidden: ['Archive'] }), 'marked.xlsx');
   await s.find(); same(await s.row(1), ['Unique proposal', 'Alex Example — current@example.com'], 'also with headings such as Email_Address');

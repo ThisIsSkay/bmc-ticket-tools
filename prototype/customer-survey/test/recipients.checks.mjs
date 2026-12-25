@@ -155,6 +155,20 @@ test('the contacts come from a sheet that people see, unless every one is hidden
   const listed=[['desk@example.com',''],[name,email],['Alex Example','alex@example.com']];assert.equal(withHeadings(listed,CONTACT_FIELDS.email),listed,`${email}: a list with headings stays as it is`);
  }
 });
+test('a line about somebody above the table is never taken for its headings',()=>{
+ const people=[['Alex Example','alex@example.com','boss@example.com','North'],['Jamie Example','jamie@example.com','boss@example.com','South']];
+ const cells=['hr@example.com','hr@example.com; it@example.com','mailto:hr@example.com','hr@example.com (office hours)','ext. 1234',''];
+ for(const headings of [['Name','Email','Manager Email','Site'],['Full_Name','Email:','Manager Email','Site'],['First Name *','Email *','Manager Email','Site']])for(const mark of [':',''])for(const cell of cells){
+  const rows=[[`Name${mark}`,'HR desk',`Email${mark}`,cell],headings,...people],text=JSON.stringify(rows.slice(0,2));
+  assert.deepEqual(findContacts({List:rows},CONTACT_FIELDS),{sheet:'List',header:2},text);assert.equal(withHeadings(rows,CONTACT_FIELDS.email),rows,text);
+ }
+ // Headings with marks are used only when an address stands right below, and only when the usual ones are not there.
+ assert.equal(findContacts({Form:[['Name:','HR desk'],['Email:','ext. 1234'],['Floor','3']]},CONTACT_FIELDS),null);
+ assert.deepEqual(findContacts({Marked:[['Name:','Email:'],['Alex Example','alex@example.com']],Usual:[['Name','Email'],['Alex Example','alex@example.com']]},CONTACT_FIELDS),{sheet:'Usual',header:1},'as before');
+ assert.deepEqual(findContacts({List:[['Name','Email'],['Alex Example','n/a'],['Jamie Example','jamie@example.com']]},CONTACT_FIELDS),{sheet:'List',header:1},'the first person has no address');
+ const odd=[['Name','Email','hr@example.com'],['Alex Example','alex@example.com','x']];
+ assert.deepEqual(findContacts({List:odd},CONTACT_FIELDS),{sheet:'List',header:1});assert.equal(withHeadings(odd,CONTACT_FIELDS.email),odd,'an address among the headings');
+});
 test('another address for the same name on another sheet needs a check',()=>{
  const people=(...rows)=>directory(rows.map(([Name,Email])=>({Name,Email})),{name:'Name',email:'Email'}).entries;
  const flagged=(own,...other)=>{const entries=people(...own);flagOtherAddresses(entries,[{sheet:'Old list',entries:people(...other)}]);return entries;};
