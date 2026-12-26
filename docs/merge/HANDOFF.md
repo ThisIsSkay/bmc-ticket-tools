@@ -7,7 +7,7 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 The owner may pause development. Two things for that:
 
 - **Who started the tool:** five quick clicks on the B in the bar open a card with the owner's full name and the day of
-  the first version, 9 September 2026 (`a1a2d61`). The owner asked for the name in public. Own file: src/unified/BrandMark.tsx.
+  the first version, 9 September 2026 (`a1a2d61`). The owner asked for the full name to be shown there. Own file: src/unified/BrandMark.tsx.
 - **Only `main` stays,** after the owner's own test. `main` then holds every commit of `integration/unified-app`, so nothing
   is lost with that branch. To continue later, create it again from `main` (AGENTS.md).
 
