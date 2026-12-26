@@ -99,6 +99,8 @@ breaks('U07', 'browser:shell', 'Try again loads the section', SHELL, '    setAtt
 breaks('U08', 'browser:unified', 'changing tabs keeps all work', SHELL, '{TOOLS.filter((item) => item.frameSrc && visited.includes(item.id)).map((item) => (', '{TOOLS.filter((item) => item.frameSrc && item.id === tool).map((item) => (');
 breaks('U09', 'browser:unified', 'leaving the page asks while WhatsApp has a file', SHELL, 'const hasLoadedData = () => whatsappHasData.current || ', 'const hasLoadedData = () => ');
 breaks('U10', 'browser:shell', 'the theme is saved only when a person chooses it', SHELL, "    document.documentElement.style.colorScheme = theme\n", "    document.documentElement.style.colorScheme = theme\n    saveTheme(theme)\n");
+breaks('U11', 'browser:shell', 'four clicks on the B are not enough', 'src/unified/BrandMark.tsx', 'const CLICKS = 5', 'const CLICKS = 4');
+breaks('U12', 'browser:shell', 'slow clicks on the B do nothing', 'src/unified/BrandMark.tsx', 'const WITHIN_MS = 3_000', 'const WITHIN_MS = 9_000');
 
 // ---- WhatsApp Report ----
 breaks('W01', 'unit:aggregation', 'New leaves out tickets that are now Cancelled', REPORT, `if (ticket.reportStatus !== 'Cancelled' && dateMatchesLocalKey(ticket.createdDate, reportDate)) {`, 'if (dateMatchesLocalKey(ticket.createdDate, reportDate)) {');

@@ -159,16 +159,17 @@ job('the colour theme, two windows', {}, async ({ profile, open }) => {
   same([await shown(alone.page), await saved(alone.page)], ['light', 'light'], 'the WhatsApp page of its own saves its choice too');
 });
 
-for (const [screen, options] of [['a desktop', { colorScheme: 'light' }], ['a phone, dark', { viewport: { width: 390, height: 844 }, hasTouch: true, colorScheme: 'dark' }]]) job(`who started the tool, on ${screen}`, { clock: true, ...options }, async ({ profile, open }) => {
-  const { page } = await open('whatsapp'), { clock } = profile.context, mark = page.locator('.tool-brand .brand-mark'), card = page.locator('dialog.credits');
+for (const [screen, options] of [['a desktop'], ['a phone, dark', { viewport: { width: 390, height: 844 }, hasTouch: true }]]) job(`who started the tool, on ${screen}`, { clock: true, ...options }, async ({ profile, open }) => {
+  const { page } = await open('whatsapp'), { clock } = profile.context, mark = page.locator('.tool-brand > .brand-mark'), card = page.locator('dialog.credits');
   share(page, 'fictional.xlsx', xlsx({ Tickets: tickets(3) })); await settled(page, '✓✓✓');
+  if (options) await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   const state = () => page.evaluate(() => [document.querySelector('.unified-app').dataset.tool, document.querySelector('.shared-file-name').textContent, JSON.stringify({ ...localStorage })]), before = await state();
   for (let i = 0; i < 6; i += 1) { await mark.click(); await clock.runFor(900); }
   same(await card.isVisible(), false, 'slow clicks do nothing');
   await clock.runFor(5000); for (let i = 0; i < 4; i += 1) await mark.click();
   same(await card.isVisible(), false, 'nor do four quick ones');
   await mark.click(); same(await card.isVisible(), true, 'the fifth one opens the card');
-  match(await card.innerText(), /^BMC Ticket Tools\s+Started by\s+[A-Z]+( [A-Z]+)+\s+9 September 2026\s+Close$/, 'with a name and the day of the first version');
+  match(await card.innerText(), /^B\s+BMC Ticket Tools\s+Started by\s+[A-Z]+( [A-Z]+)+\s+9 September 2026\s+Close$/, 'with a name and the day of the first version');
   const box = await card.boundingBox(), size = page.viewportSize();
   same([box.x >= 0, box.y >= 0, box.x + box.width <= size.width, box.y + box.height <= size.height, await card.evaluate((d) => d.scrollWidth <= d.clientWidth)], Array(5).fill(true), 'it fits on the screen');
   await page.keyboard.press('Escape'); same(await card.isVisible(), false, 'Esc closes it');

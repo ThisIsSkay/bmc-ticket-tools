@@ -21,6 +21,15 @@
 }
 .tool-brand { display: flex; align-items: center; gap: 10px; min-width: 226px; flex-shrink: 0; }
 .tool-brand .brand-mark { width: 32px; height: 32px; flex-basis: 32px; font-size: 15px; }
+/* Quick clicks on the B neither mark its letter nor zoom a phone. */
+.tool-brand .brand-mark { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.credits { margin: auto; width: min(320px, calc(100vw - 32px)); padding: 28px 24px 24px; border: 1px solid var(--app-line); border-radius: var(--radius-panel); background: var(--app-surface); color: var(--app-ink-soft); text-align: center; font-size: 14px; }
+.credits::backdrop { background: rgb(17 24 39 / .55); }
+.credits form { display: grid; justify-items: center; gap: 4px; }
+.tool-brand .credits .brand-mark { width: 48px; height: 48px; font-size: 22px; }
+.credits h2 { margin: 12px 0 14px; font-size: 15px; font-weight: 700; color: var(--app-ink); }
+.credits .credits-name { font-size: 22px; font-weight: 700; letter-spacing: .04em; color: var(--app-ink); }
+.credits .btn-primary { margin-top: 20px; }
 .tool-brand .brand-title { font-size: 15px; font-weight: 700; color: var(--app-ink); line-height: 1.15; }
 .tool-brand .brand-subtitle { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--app-ink-soft); opacity: 1; }
 

@@ -76,7 +76,8 @@ npm run prove -- --only=survey    # do the tests notice deliberate errors? Works
 npm run check:privacy -- --against=<folder of real exports, outside the project>
 ```
 
-Building, testing and publishing in detail: docs/development.md. Work on `integration/unified-app`;
+Building, testing and publishing in detail: docs/development.md. Work on `integration/unified-app`; when
+only `main` exists, create that branch from `main` first: GitHub then checks each push without publishing it;
 publishing means fast-forwarding `main` to the approved commit and confirming the deployed commit.
 
 ## Email HTML rules

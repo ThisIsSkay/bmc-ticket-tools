@@ -4,6 +4,7 @@ import { loadTheme, saveTheme } from '../lib/theme'
 import type { AppTheme } from '../lib/theme'
 import { frameHasPage, guardFileDrops, themeFrame } from './frameTheme'
 import { SectionBoundary, SectionProblem } from './SectionBoundary'
+import BrandMark from './BrandMark'
 import { TOOLS, toolFromHash } from './tools'
 import { fileSignature } from '../lib/fileSignature'
 import type { ToolId } from './tools'
@@ -172,7 +173,7 @@ export function UnifiedApp() {
     <div className="unified-app" data-tool={tool}>
       <header className="tool-bar">
         <div className="tool-brand">
-          <div className="brand-mark" aria-hidden="true">B</div>
+          <BrandMark />
           <div className="min-w-0">
             <div className="brand-title">BMC Ticket Tools</div>
             <div className="brand-subtitle">Unified preview</div>
