@@ -8,6 +8,11 @@ The owner may pause development. Two things for that:
 
 - **Who started the tool:** five quick clicks on the B in the bar open a card with the owner's full name and the day of
   the first version, 9 September 2026 (`a1a2d61`). The owner asked for the full name to be shown there. Own file: src/unified/BrandMark.tsx.
+  An independent review (7ce169a) could not break the card; images, emails, the Excel file and the survey draft were the
+  same as before, byte for byte. Its points: the tests now also notice when the card saves or requests anything (U13,
+  U14) and no longer depend on the speed of the computer. Printing the browser page while the card is open prints the card.
+  **Open:** the privacy guard refuses the push, because the owner's name also stands in the real exports. An exception
+  for this one name in this one file is the owner's decision.
 - **Only `main` stays,** after the owner's own test. `main` then holds every commit of `integration/unified-app`, so nothing
   is lost with that branch. To continue later, create it again from `main` (AGENTS.md).
 

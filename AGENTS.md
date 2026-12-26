@@ -35,7 +35,7 @@ everything that does not depend on the answer.
 
 **Never:** update `main` or publish without the owner's approval; rewrite history; weaken, skip or delete
 a test, or record an expected output again, to get a pass; use real tickets, names or addresses in files,
-tests or messages; call a skipped, blocked or inconclusive check a pass.
+tests or messages (only exception: the owner's own name in src/unified/BrandMark.tsx, at their request); call a skipped, blocked or inconclusive check a pass.
 
 ### Gates
 

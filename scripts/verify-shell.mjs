@@ -33,7 +33,7 @@ const pane = (page, label) => page.locator(`.tool-pane[aria-label="${label}"]`);
 const reason = (page) => page.locator('.shared-file-status').innerText();
 
 const jobs = [];
-/** clock: the page's clock stands still at NOW and is moved by the test. */
+/** clock: the page's clock starts at NOW and can be moved or stopped by the test. */
 const job = (name, { clock = false, ...options }, action) => jobs.push([name, async () => {
   const profile = await site.profile({ storage: STORAGE, viewport: { width: 1500, height: 1000 }, ...options });
   if (clock) await profile.context.clock.install({ time: new Date(NOW) });
@@ -163,7 +163,9 @@ for (const [screen, options] of [['a desktop'], ['a phone, dark', { viewport: { 
   const { page } = await open('whatsapp'), { clock } = profile.context, mark = page.locator('.tool-brand > .brand-mark'), card = page.locator('dialog.credits');
   share(page, 'fictional.xlsx', xlsx({ Tickets: tickets(3) })); await settled(page, '✓✓✓');
   if (options) await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  const state = () => page.evaluate(() => [document.querySelector('.unified-app').dataset.tool, document.querySelector('.shared-file-name').textContent, JSON.stringify({ ...localStorage })]), before = await state();
+  const state = () => page.evaluate(() => [document.querySelector('.unified-app').dataset.tool, document.querySelector('.shared-file-name').textContent, JSON.stringify([{ ...localStorage }, { ...sessionStorage }])]), before = await state(), requests = [];
+  // From here on the page's clock stands still, so the speed of this computer does not matter.
+  await clock.pauseAt(new Date(Date.parse(NOW) + 3_600_000)); page.on('request', (request) => requests.push(request.url()));
   for (let i = 0; i < 6; i += 1) { await mark.click(); await clock.runFor(900); }
   same(await card.isVisible(), false, 'slow clicks do nothing');
   await clock.runFor(5000); for (let i = 0; i < 4; i += 1) await mark.click();
@@ -176,7 +178,7 @@ for (const [screen, options] of [['a desktop'], ['a phone, dark', { viewport: { 
   await mark.click(); same(await card.isVisible(), false, 'one more click does not open it again');
   for (let i = 0; i < 4; i += 1) await mark.click();
   await card.getByRole('button', { name: 'Close' }).click(); same(await card.isVisible(), false, 'so does Close');
-  same(await state(), before, 'the tab, the file and everything saved are as before');
+  same([await state(), requests], [before, []], 'the tab, the file and everything saved are as before, and nothing was requested');
 });
 
 try { await inParallel(jobs, 4); } finally { await site.close(); }
