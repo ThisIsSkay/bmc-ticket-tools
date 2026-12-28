@@ -5,10 +5,12 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 ## Not a preview any more — 2026-12-28 (Claude), on `integration/unified-app`, not published
 
 The owner: the live tool is not a preview, so no name may say so. Removed "Unified preview" (bar), "prototype 0.1"
-(Email Reports, header), "Pilot implementation" (Email Reports, footer), and "prototype" and "matching preview" in the two README pages.
-The shell check now reads all three tabs and the three pages of their own (U15, U16). "Report preview" and "Email
-preview" stay: they are parts of the tool. The folder `prototype/` keeps its name: users never see it, and the build,
+(Email Reports, header), "Pilot implementation" and "Reference project" (Email Reports, footer), and in the README pages every name and
+plan of the time before the tools were one app.
+The shell check now reads all three tabs and the three pages of their own, with tooltips and labels (U15 to U17). "Report preview" and "Email
+preview" stay: they are parts of the tool. The folder `prototype/` keeps its name: the tool never shows it, and the build,
 the tests and the links point to it.
+An independent review found no other change: 54 exported files the same, the bar the same but for the missing line.
 
 ## Before the pause — 2026-12-28 (Claude): everything on `main`
 

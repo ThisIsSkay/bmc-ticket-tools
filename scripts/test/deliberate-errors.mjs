@@ -105,6 +105,7 @@ breaks('U13', 'browser:shell', 'the card of the B saves nothing', 'src/unified/B
 breaks('U14', 'browser:shell', 'the card of the B sends nothing', 'src/unified/BrandMark.tsx', 'card.current?.showModal()', "card.current?.showModal(); void fetch('./?opened')");
 breaks('U15', 'browser:shell', 'the bar does not call the tool a preview', 'src/unified/UnifiedApp.tsx', '<div className="brand-title">BMC Ticket Tools</div>', '<div className="brand-title">BMC Ticket Tools preview</div>');
 breaks('U16', 'browser:shell', 'the tabs do not call themselves a prototype or pilot', 'prototype/daily-email/index.html', '<div class="brand-meta">Local reporting workspace</div>', '<div class="brand-meta">Local reporting workspace · prototype 0.1</div>');
+breaks('U17', 'browser:shell', 'nor in a tooltip', 'prototype/daily-email/index.html', '<div class="brand-meta">', '<div class="brand-meta" title="Prototype 0.1">');
 
 // ---- WhatsApp Report ----
 breaks('W01', 'unit:aggregation', 'New leaves out tickets that are now Cancelled', REPORT, `if (ticket.reportStatus !== 'Cancelled' && dateMatchesLocalKey(ticket.createdDate, reportDate)) {`, 'if (dateMatchesLocalKey(ticket.createdDate, reportDate)) {');

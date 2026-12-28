@@ -107,15 +107,7 @@ npm test
 
 For a static site, the directory can also be hosted over HTTPS. Browsers differ in what they allow for the clipboard; Chrome or Edge is recommended.
 
-## Next integration into existing sidebar
-
-In `src/App.tsx` of the original BMC generator, under **Report**, display:
-
-1. **Report Dashboard** — existing NCC screenshot/JPEG report, unchanged.
-2. **Daily Pivot & Email Report** — the new feature here.
-3. **Ticket Data** — existing detail view, unchanged.
-
-Both screens should share the normalized import data and configuration. This page uses **Assigned Group/Contract** scope, whereas the original NCC screenshot report defines team scope through selected engineers. Before integrating, make the scope selectable and ensure the email summary totals use the same filters as its detail tables. Do not merge into the original dashboard until the customer email format and reporting rules are approved.
+This page uses **Assigned Group/Contract** scope; the WhatsApp report uses the selected engineers.
 
 ## Reporting rules
 
@@ -150,10 +142,6 @@ Both screens should share the normalized import data and configuration. This pag
 - The real workbook is **not** part of this project or ZIP.
 - Generated HTML and EML include ticket data. Review recipients and confidentiality before sending.
 - No network API, tracking, or email delivery. Host on a trusted local or internal network for real customer data.
-
-## Handoff for Claude
-
-Read `README.md`, `lib/report-core.mjs`, `lib/mail.mjs`, `lib/xlsx-lite.mjs` and tests first. Keep existing screenshot export unchanged. Once the desired customer email sample is approved, adjust `renderEmail` to match it. Priorities: integrate as **Daily Pivot & Email Report** beneath **Report Dashboard**; preserve signed-in Outlook workflow without credentials; align team and contract rules with the parent app; test rich signature branding across email clients; test the same-day created+closed case, reopened tickets, time zones, duplicates and blank assignees. Do not include genuine BMC data in Git.
 
 ## Where it lives
 

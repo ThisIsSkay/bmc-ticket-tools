@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local-only BMC daily email report prototype",
+  "description": "BMC daily, monthly and outstanding email reports, in the browser only",
   "scripts": {
     "dev": "node server.mjs",
     "test": "node --test"

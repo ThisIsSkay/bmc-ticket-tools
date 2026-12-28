@@ -90,8 +90,7 @@ Directory records have separate in-memory IDs even if names or addresses coincid
 Identical records collapse; conflicting records remain visible. Invalid addresses
 cannot be confirmed. All BMC source rows remain separate; duplicate ticket IDs are
 flagged rather than silently choosing a revision. Decisions never propagate to a
-same-name person or another ticket. Ticket eligibility and deduplication policy
-must be agreed before draft generation is added.
+same-name person or another ticket.
 
 Matching is cached per distinct requester name, with separate per-ticket decisions. A cancellable background worker supports up to 50 million distinct-requester/directory comparisons. Large inputs with few repeated names may still need narrowing.
 Review is paginated at 30 ticket rows. Validation displays the first 100 warnings

@@ -32,10 +32,10 @@ Before the unified app, each tool had its own page. They now live under `/legacy
 | Tool | Standalone page | More information |
 | --- | --- | --- |
 | WhatsApp report (the original NCC dashboard) | [Open](https://thisisskay.github.io/bmc-ticket-tools/legacy/whatsapp/) | [How the report counts tickets](docs/whatsapp-report.md) |
-| Daily Pivot & Email Report | [Open](https://thisisskay.github.io/bmc-ticket-tools/legacy/daily-email/) | [prototype/daily-email/README.md](prototype/daily-email/README.md) |
-| Customer Survey matching | [Open](https://thisisskay.github.io/bmc-ticket-tools/legacy/customer-survey/) | [prototype/customer-survey/README.md](prototype/customer-survey/README.md) |
+| Daily Pivot & Email Report | [Open](https://thisisskay.github.io/bmc-ticket-tools/legacy/daily-email/) | [About Email Reports](prototype/daily-email/README.md) |
+| Customer Survey matching | [Open](https://thisisskay.github.io/bmc-ticket-tools/legacy/customer-survey/) | [About the Customer Survey](prototype/customer-survey/README.md) |
 
-Only these separate pages are legacy. The app's tabs run the same code: the WhatsApp Report tab is the original page's code (`src/`), and its report image is byte-identical to the original page's (checked automatically). The Email Reports and Customer Survey tabs load the `prototype/` pages inside the app. None of that code can be removed.
+Only these separate pages are legacy. The app's tabs run the same code: the WhatsApp Report tab is the original page's code (`src/`), and its report image is byte-identical to the original page's (checked automatically). The Email Reports and Customer Survey tabs load these separate pages inside the app. None of that code can be removed.
 
 ## For developers
 
