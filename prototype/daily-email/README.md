@@ -129,7 +129,7 @@ This page uses **Assigned Group/Contract** scope; the WhatsApp report uses the s
 
 **Outlook, the finished email (2026-12-28):** press **Download .eml** and open the downloaded file. It is a new, unsent message with the recipients, the subject and the report as in the preview. An outstanding or monthly report also has the Excel details attached, the same file as **Download Excel details**. Those need an age reference date and may have up to 5 MB; otherwise the email is made without them and the page says so. Check the message, then press **Send**. Open the newest file: older ones stay in your Downloads folder with the older report, and hold ticket data. Delete them when you no longer need them.
 
-- **Tried in Outlook** by the owner on the work PC, with made-up data: it worked. **Not tried:** a Bcc line; check it in the message.
+- **Tried in Outlook** by the owner, with made-up data: it worked. **Not tried:** a Bcc line; check it in the message.
 - Choose a signature in the tool: whether Outlook adds its own to such a message is not known.
 - Some versions of New Outlook are [reported](https://learn.microsoft.com/en-gb/answers/questions/2242426/new-outlook-opening-eml-file-with-x-unsent-1-remov) to lose the text or the attachment of such a file. Then use the second way.
 - Until 2026-12-28 the button was hidden for Classic Outlook, because of a note of 2026-11-10 that it can show such a file as raw code. The likely cause was the first version of the file and not Outlook: an empty Cc or Bcc left an empty line inside its headers. That was corrected on 2026-11-10, and a strict reader checks it now (`test/eml-file.test.mjs`).

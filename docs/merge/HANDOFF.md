@@ -9,8 +9,8 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 The owner asked whether the report could paste itself into Outlook, so that one click is enough. A web page may not
 paste into another program, but an email file (`.eml`, marked as unsent) opens as a finished message. Email Reports
 made such a file already and hid it for Classic Outlook. The owner got two test files with made-up data, without and with
-the Excel details, and answered after trying them in Outlook on the work PC: "eml works fine, i will advise the team to
-use EML moving forward". Which Outlook, Classic or New, was not said.
+the Excel details, was asked to open them in Outlook, and answered: "eml works fine, i will advise the team to
+use EML moving forward". Which file, which PC and which Outlook, Classic or New, was not said.
 
 - **Download .eml** is offered for Classic Outlook too and comes first; **Open in Outlook + paste report** stays as the
   second way.
