@@ -1,7 +1,7 @@
 // Proves that the privacy check notices leaks. Every "real" value here is made up, and written in
 // two pieces so that the check does not stop at this file.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,6 +88,17 @@ describe('privacy check', () => {
     for (const expected of ['name.md:1: equals a real name', 'contract.md:1: equals a real contract number', 'text.md:1: equals a real ticket text']) expect(output).toContain(expected);
     expect(output).toMatch(/commit [0-9a-f]{7}:1: equals a real name/);
     for (const secret of [NAME, CONTRACT, 'flickers']) expect(output.toLowerCase()).not.toContain(secret.toLowerCase());
+  });
+
+  it('lets the owner\'s own name stand on the card behind the B, and nowhere else', () => {
+    const card = 'src/unified/BrandMark.tsx', source = readFileSync(resolve(dirname(guard), '..', card), 'utf8');
+    const owner = /credits-name">([^<]+)</.exec(source)[1], real = folder();
+    writeFileSync(join(real, 'export.csv'), `Ticket ID,Assigned Engineer\nx,${owner}\ny,${NAME}\n`);
+    const against = (files, message) => check(project(files, message), `--against=${real}`);
+    expect(against({ [card]: source }).ok).toBe(true);
+    expect(against({ [card]: `${source}\n// ${NAME}` }).output).toMatch(/BrandMark\.tsx:\d+: equals a real name/);
+    expect(against({ [card]: source, 'notes.txt': owner }).output).toContain('notes.txt:1: equals a real name');
+    expect(against({ [card]: source }, `Card for ${owner}`).output).toMatch(/commit [0-9a-f]{7}:1: equals a real name/);
   });
 
   it('runs before a push and stops it', () => {
