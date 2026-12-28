@@ -93,6 +93,10 @@ job('outstanding, without and with a date', { reportContent: 'pending', client: 
     ok(full.html, await preview(), `the report of the preview, engineers ${engineer}`);
     ok(full.files.map((attached) => [attached.name, attached.bytes.equals(excel.bytes)]), [['BMC_Outstanding_Tickets.xlsx', true]], `the Excel file follows the tick for engineers: ${engineer}`);
   }
+  // An older date chosen on purpose: the name says the day of the report, like the subject, not the day of the download.
+  await date('2026-12-10');
+  match(await L('#previewSubject').textContent(), /2026-12-10$/, 'the subject has the chosen date');
+  ok((await file('#downloadEml')).name, 'BMC_Outstanding_Tickets_2026-12-10.eml', 'and so has the name of the file');
 });
 
 job('daily', { reportContent: 'daily', client: 'classic' }, async ({ file, preview, message }) => {
