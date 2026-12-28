@@ -16,7 +16,7 @@ The owner asked to clean up, to put everything on `main` for release and to arch
 - **Removed:** three finished one-off prompts for AI reviews (`CODEX_PROMPT.md`, `CLAUDE_REVIEW.md`,
   `CLAUDE_REVIEW_MONTHLY.md`). Everything else is used by the app, its checks or the notes. The guide scripts stay for
   when the visual guide comes back.
-- **Only `main` stays.** It holds every commit of `integration/unified-app`, so nothing is lost with that branch.
+- **`main` is the one branch to use.** It holds every commit of `integration/unified-app`, which is archived.
   To continue later, create the branch again from `main` (AGENTS.md).
 
 ## Batch 10: a second independent release review of bb4fbe0 — 2026-12-25 (Claude), published 2026-12-25

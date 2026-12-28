@@ -1,8 +1,8 @@
 # Project timeline
 
-How BMC Ticket Tools grew from one WhatsApp report page into one browser app with three tools, from the first commit on **9 September 2026** to **17 December 2026**.
+How BMC Ticket Tools grew from one WhatsApp report page into one browser app with three tools, from the first commit on **9 September 2026** to **28 December 2026**.
 
-This timeline is built from the git history (180 commits on `main`) and the project's handoff notes ([docs/merge/](docs/merge/), [prototype/daily-email/HANDOFF.md](prototype/daily-email/HANDOFF.md), [prototype/customer-survey/HANDOFF.md](prototype/customer-survey/HANDOFF.md)). Dates are commit dates. The short IDs in brackets are commits: `git show <id>` shows each one. As everywhere in this repository, no real names, tickets or customer data appear here; the one exception is the owner's own name on the card behind the B, at the owner's request.
+This timeline is built from the git history of `main` and the project's handoff notes ([docs/merge/](docs/merge/), [prototype/daily-email/HANDOFF.md](prototype/daily-email/HANDOFF.md), [prototype/customer-survey/HANDOFF.md](prototype/customer-survey/HANDOFF.md)). Dates are commit dates. The short IDs in brackets are commits: `git show <id>` shows each one. As everywhere in this repository, no real names, tickets or customer data appear here; the one exception is the owner's own name on the card behind the B, at the owner's request.
 
 ## At a glance
 
@@ -138,11 +138,11 @@ This timeline is built from the git history (180 commits on `main`) and the proj
   - Claude builds and checks (from 15 December), and Codex runs independent bug checks.
   - The owner decides, tests with real data on their own PC, and does the GitHub steps the agents cannot: renaming the repository and deleting branches.
 
-## Where things stand (25 December 2026)
+## Where things stand (28 December 2026)
 
 - **Live:** BMC Ticket Tools at https://thisisskay.github.io/bmc-ticket-tools/. The legacy pages are at `legacy/whatsapp/`, `legacy/daily-email/` and `legacy/customer-survey/`.
 - **Before every publish:** unit tests, type check, build, golden outputs and 22 browser checks on desktop and phone, then the owner's approval. GitHub repeats them, except the exact comparison of the two WhatsApp images.
-- **On GitHub:** `main` holds everything. The development branch `integration/unified-app` ended on 28 December; `main` contains all of its commits. Two rollback tags from before the merge: `pre-merge/main-1a74ff4` and `pre-merge/email-3fcc777`.
+- **On GitHub:** `main` holds everything. The development branch `integration/unified-app` ended on 28 December and is archived; `main` contains all of its commits. Two rollback tags from before the merge: `pre-merge/main-1a74ff4` and `pre-merge/email-3fcc777`.
 
 ## Still open
 

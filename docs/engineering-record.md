@@ -119,6 +119,9 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | Code that only tests use: the old layout in `renderEmail`, `pendingDiagnostics`, `availableAssignees`, `mappingFingerprint` | Tests of it look like tests of the app | Remove with their tests, one commit |
 | Very long lines in the two `app.mjs` | Changes and reviews are harder | Split when a part changes anyway |
 
+- **Privacy check, two gaps found on 2026-12-28:** a real name in a *file name* that a later commit removes, and one put
+  in while a merge is resolved and removed right after, are not reported. Current files and normal commits are.
+
 ## Waiting for the owner
 
 | Question | Why it matters | Recommendation |
