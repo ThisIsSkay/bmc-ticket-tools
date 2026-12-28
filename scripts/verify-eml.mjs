@@ -53,7 +53,7 @@ const people = ({ headers }) => [headers['x-unsent'], headers.to, headers.cc, he
 const EVERYBODY = ['1', 'team@example.com', 'lead@example.com', 'audit@example.com'];
 
 // Classic Outlook is what a new user finds selected, so nothing is saved for the client here.
-job('Classic Outlook, monthly', { reportContent: 'monthly' }, async ({ L, file, files, preview, message, F }) => {
+job('Classic Outlook, monthly', { reportContent: 'monthly' }, async ({ L, file, files, preview, message, date, F }) => {
   ok(await L('#clientChoice').inputValue(), 'classic', 'the client of a new user');
   const buttons = await F().evaluate(() => [...document.querySelectorAll('.email-toolbar button')].filter((button) => button.checkVisibility() && button.id !== 'downloadWorkbook').map((button) => [button.id, button.classList.contains('primary')]));
   ok(buttons, [['downloadEml', true], ['openOutlook', false], ['copyHtml', false], ['downloadHtml', false]], 'the email file comes first, pasting stays');
@@ -72,6 +72,9 @@ job('Classic Outlook, monthly', { reportContent: 'monthly' }, async ({ L, file, 
   await clickExport(L, '#downloadEml', { accept: false });
   match(await message(), /nothing was exported/, 'Cancel');
   ok(files.length, before, 'Cancel makes no file');
+  // Without its date a monthly report cannot leave the page at all.
+  await date('');
+  match(await L('#exportScope').innerText(), / tickets\. Choose the monthly reporting date\.$/, 'the note asks for the date of this report');
 });
 
 // An outstanding report has no age reference date until somebody chooses one, and then there are no Excel details.
