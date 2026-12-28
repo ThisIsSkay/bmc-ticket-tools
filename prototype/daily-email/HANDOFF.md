@@ -310,7 +310,7 @@ Validation: 110 prototype tests; monthly/weekly browser flow including cross-fil
 scope regression, Excel round trip and daily unchanged; header-logo browser flow
 including 1200×1200 image and storage failures. Owner authorized publishing approved
 changes through the README prototype link; no merge into main is required.
-Review request for Claude: see CLAUDE_REVIEW_MONTHLY.md in this directory.
+Claude's review: done (the request was removed on 2026-12-28).
 
 ## Header logo reliability fix — 2026-11-18
 

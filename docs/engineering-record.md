@@ -32,7 +32,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | Survey | One unsent draft, customers in BCC only, at most 500. The tool never sends | 2026-11-26 | draft checks, verify-delivery |
 | Email, Survey | Recipients and texts of a window change only through actions in that window. A note offers what another window saved | 2026-12-24 * | verify-email-windows, verify-survey-recipients |
 | WhatsApp | Engineers, rules and feedback numbers are one setup for the team: another window's change is used here at once | 2026-12-23 * | verify-whatsapp-setup |
-| Shell | Five quick clicks on the B in the bar show who started the tool and when, with the owner's full name. It saves and sends nothing and never gets into an image, an email or a file | 2026-12-26 | verify-shell |
+| Shell | Five quick clicks on the B in the bar show who started the tool and when, with the owner's full name. It saves and sends nothing and never gets into an image, an email or a file. The privacy check allows this name in that one file only | 2026-12-26 | verify-shell, check-privacy.test |
 
 \* Recommended by Claude and built in; the owner has not confirmed it yet.
 

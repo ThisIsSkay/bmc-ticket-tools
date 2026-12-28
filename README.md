@@ -51,4 +51,4 @@ npm run dev        # http://localhost:5173/ (the app) and /legacy/whatsapp/ (old
 - How the WhatsApp report counts tickets (rules, column mapping, classification, export): [docs/whatsapp-report.md](docs/whatsapp-report.md)
 - How the project got here, from the first commit to today: [TIMELINE.md](TIMELINE.md)
 - Owner decisions, repeated mistakes, known limits and open findings: [docs/engineering-record.md](docs/engineering-record.md)
-- Work in progress and the golden baseline: [docs/merge/](docs/merge/), starting with [HANDOFF.md](docs/merge/HANDOFF.md)
+- Working notes and the golden baseline: [docs/merge/](docs/merge/), starting with [HANDOFF.md](docs/merge/HANDOFF.md)

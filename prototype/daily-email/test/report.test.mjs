@@ -493,7 +493,7 @@ test('L2: an unknown stored or imported variant yields Variant A, never the lega
  assert.match(app,/\$\('emailVariant'\)\.value=normalizeVariant\(state\.settings\.emailVariant\)/);
 });
 test('L3: design docs do not reference the missing previews folder',()=>{
- for(const name of ['README.md','CODEX_PROMPT.md'])assert.doesNotMatch(designDoc(name),/previews|\.png/i,name);
+ for(const name of ['README.md'])assert.doesNotMatch(designDoc(name),/previews|\.png/i,name);
 });
 test('L4: test fixtures only use reserved example domains',()=>{
  const source=readFileSync(new URL(import.meta.url),'utf8');

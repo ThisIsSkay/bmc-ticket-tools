@@ -299,6 +299,6 @@ manual search, invalid emails, hostile text, mapping reset, XLSX sheet/header ch
 clear/reload, no local/session storage writes, and no external requests.
 Main dashboard src/ unchanged. Existing daily/monthly publishing step unchanged.
 
-Claude review: see CLAUDE_REVIEW.md. Owner will evaluate interaction after review;
+Claude review: done (the request was removed on 2026-12-28). Owner will evaluate interaction after review;
 report defects first, with concrete reproduction steps and severity. Do not send
 messages/emails or add business rules without owner direction.

@@ -6,7 +6,6 @@ Four visual variants (A–D) share one structure; pick one to implement.
 ```
 email-design/
 ├── README.md            ← this spec
-├── CODEX_PROMPT.md      ← prompt to paste into Codex
 ├── sample-data.json     ← fictional data the references were built from
 └── reference/variant-{A,B,C,D}.html   ← exact target markup (source of truth)
 ```
