@@ -298,6 +298,8 @@ function syncReportControls(){scopeStatus();
  $('pendingOptions').hidden=!isPending();$('downloadWorkbook').hidden=!isPending();$('exportScope').hidden=!isPending();
  $('dailySummary').hidden=isPending();$('pendingSummary').hidden=!isPending();
 }
+/** The box above the export buttons. */
+function updateExportScope(){const v=state.pendingView,older=olderDate();if(v)text('exportScope',(state.scopeError?state.scopeError+' ':'')+`To: ${state.settings.to||'(not configured)'} · Contract: ${v.contractFilter} · ${v.total} tickets. ${older?`The report is as at ${older}. `:''}${v.asAt?'The .eml contains the Excel details (up to 5 MB); when you copy or paste the report, attach them yourself.':isMonthly()?'Choose the monthly reporting date.':'Choose an age reference date if the .eml should contain the Excel details.'}`);}
 function updatePendingDashboard(){
  const v=state.pendingView,columns=pendingColumns(state.settings.showEngineer);
  $('pendingSummary').querySelector('h2').textContent=isMonthly()?'03 / Monthly pending tickets':'03 / Outstanding tickets';
@@ -307,19 +309,20 @@ function updatePendingDashboard(){
  $('pendingGroupTable').innerHTML=summary(v.byGroup,'Assigned group');
  $('pendingStatusTable').innerHTML=summary(v.byStatus,'Status');
  $('pendingTicketTable').innerHTML=v.total?makeTable(columns.map(c=>c.label),v.tickets.map(ticket=>pendingTicketValues(ticket,state.settings.showEngineer)),{textCols:columns.map((_,i)=>i)}):'<div class="empty">There are no outstanding tickets for this selection.</div>';
- text('exportScope',(state.scopeError?state.scopeError+' ':'')+`To: ${state.settings.to||'(not configured)'} · Contract: ${v.contractFilter} · ${v.total} tickets. ${v.asAt?'The .eml contains the Excel details (up to 5 MB); when you copy or paste the report, attach them yourself.':isMonthly()?'Choose the monthly reporting date.':'Choose an age reference date if the .eml should contain the Excel details.'}`);
+ updateExportScope();
  const contract=filters().contractFilter;
  text('customerScopeNote',!state.mapping.contract?'No Contract column was detected. Check that this export contains only the intended customer’s tickets.':state.contracts===null?'All contracts are selected. Check the customer scope before copying or downloading.':`Contract: ${contract}. Check that this selection matches the intended customer.`);
 }
 function deliverySettings(){if(isMonthly())return {...state.settings,subject:state.settings.monthlySubject||'Monthly pending tickets — {date}'};return isPending()?{...state.settings,subject:state.settings.pendingSubject==='BMC Outstanding Tickets'?PENDING_SUBJECT:state.settings.pendingSubject}:state.settings;}
 function deliveryDate(){return isPending()?state.pendingView.asAt||'current snapshot':state.report.reportDate;}
 function exportBase(){if(isMonthly())return 'BMC_Monthly_Pending_'+safeFilename(deliveryDate());return isPending()?'BMC_Outstanding_Tickets':`BMC_Daily_Report_${safeFilename(state.report.reportDate)}`;}
-/** Downloads keeps older files. Without a day every outstanding report would have one name, and the file with the plain name would be the oldest. The day is the one of the report; without a date, today. */
-function emlName(){return exportBase()+(isPending()&&!isMonthly()?'_'+(state.pendingView.asAt||dateDefault()):'')+'.eml';}
+/** Downloads keeps older files, so the name says the day of the report (today without one) and, when that is another day, the day of the file. */
+function emlName(){const today=dateDefault(),day=isPending()&&state.pendingView.asAt||today;return exportBase()+(isPending()&&!isMonthly()?'_'+day:'')+(day!==today?'_made_'+today:'')+'.eml';}
 function makeEmail(){const variant=normalizeVariant($('emailVariant')?.value||state.settings.emailVariant);return isPending()?renderPendingEmail(state.pendingView,emailSettings(),variant):renderEmail(state.report,emailSettings(),filters(),variant);}
 function groupScopeError(){const missing=missingGroups();return missing.length?`Assigned groups missing from this export: ${missing.join(', ')}. Untick them, or load an export that has them, before exporting.`:'';}
-/** B08: an older reference date stays only because someone chose it, and the page says so. */
-function updateDateNote(){const chosen=$('asAt').value,today=dateDefault(),show=dayNumber(chosen)!==null&&chosen!==today;$('asAtNote').hidden=!show;text('asAtNoteText',show?`Using ${chosen}, not today (${today}).`:'');}
+/** B08: an older reference date stays only because someone chose it, and the page says so: beside the date and above the export buttons. */
+function olderDate(){const chosen=$('asAt').value,today=dateDefault();return dayNumber(chosen)!==null&&chosen!==today?`${chosen}, not today (${today})`:'';}
+function updateDateNote(){const older=olderDate();$('asAtNote').hidden=!older;text('asAtNoteText',older&&`Using ${older}.`);updateExportScope();}
 function fileNotices(){const group=$('groupFilter').value,{resolved=0,created=0}=(!isPending()&&state.report?.missingDates)||{},some=(n,one,many)=>n===1?`1 ${one}`:`${n.toLocaleString()} ${many}`;return [state.importError,...state.dataWarnings,
  resolved?`${some(resolved,'completed ticket has','completed tickets have')} no readable Resolved Date, so ${resolved===1?'it is':'they are'} not in any Closed figure.`:'',
  created?`${some(created,'ticket has','tickets have')} no readable Submit Date, so ${created===1?'it is':'they are'} not in any Created figure.`:'',

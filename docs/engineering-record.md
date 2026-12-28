@@ -86,8 +86,8 @@ A decision changes only when the owner says so. "Checked by" names the test that
   person, a table whose address heading is unknown (Work email) is read with the columns of that line. In a workbook
   with several sheets the page names the one it uses.
 - **Addresses in Email settings:** quotes around an address ('team@example.com'), `mailto:` in front of it and characters nobody
-  sees are accepted and go into the message, where they do not arrive. The Survey refuses them. Correcting it needs care:
-  an address that is refused must be named, also when it was saved earlier.
+  sees, or a dot after it, are accepted and go into the message, which may then not arrive. The Survey refuses all of them.
+  Correcting it needs care: an address that is refused must be named, also when it was saved earlier.
 - **A long subject with a dash or an accent** (over about 45 characters) is one encoded word of more than 75 characters in the
   .eml of Email Reports and of the Survey, which the mail rules do not allow. Python and Go read it; Outlook has not been tried
   (the owner's two test files had 72).
@@ -132,6 +132,9 @@ A decision changes only when the owner says so. "Checked by" names the test that
 
 - **Privacy check, two gaps found on 2026-12-28:** a real name in a *file name* that a later commit removes, and one put
   in while a merge is resolved and removed right after, are not reported. Current files and normal commits are.
+- **`verify-email-windows` failed once, cause unknown** (2026-12-28): 1 of its 28 jobs, on a busy machine, in a reviewer's copy
+  with another mistake built in; the message was not kept. It passed in every run since, also slowly and with 24 busy programs
+  on four cores. When it happens again: keep the message first.
 
 ## Waiting for the owner
 
@@ -139,5 +142,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 |---|---|---|
 | Is a requester without the middle name of a contact (First Last for First Middle Last) only a suggestion? | One more Confirm for 1 of 391 real requesters; the other way round, another person could be confirmed in bulk | Yes, as built |
 | The four choices of batches 2 to 5 marked * above | They are live | Keep |
+| Should the names of the .eml and the Excel file contain the contract? | Reports for two customers made on one day have the same names; Windows adds (1) to the second. The recipients would see it in the name of the Excel file | Only when one contract is chosen, and first in the .eml, which nobody else sees |
+| Does Outlook add its own signature to the .eml? | The choice "No signature / use email client signature" promises it, and nobody has tried. Without it the message ends after "Best regards," | Try one file; then correct the text of the choice |
 | May Email ask the first time somebody gets the tickets of a contract? | Recipients and scope are saved separately: customer A's saved scope and customer B's address can meet at the next visit. Everybody is asked once per contract and recipient after the update | Yes, as built. The commit stands alone |
 | Should Open in Gmail stop putting the customers' addresses into the link? | They stay in the browser history of that computer | Keep on a personal computer; copy the list instead on a shared one |

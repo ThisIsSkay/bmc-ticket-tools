@@ -42,7 +42,8 @@ visible at the top of every report (daily, outstanding, monthly) in every theme:
    when wanted in the report.
 5. Review totals and ticket details. Under **04 / Email preview & export**, choose
    theme A–D and use Download .eml, Open in Outlook + paste report, copy or HTML.
-   The `.eml` has the Excel details inside when an age reference date is chosen.
+   The `.eml` has the Excel details inside when an age reference date is chosen. The date is
+   remembered; from the next day on the box above the buttons says that it is an older one.
 
 The email shows at most seven ticket types in a row: with more, the six largest have a column and the
 others are added up as **Other types**. The page and the Excel details show every type.
@@ -127,7 +128,7 @@ This page uses **Assigned Group/Contract** scope; the WhatsApp report uses the s
 
 ## Email client limitations
 
-**Outlook, the finished email (2026-12-28):** press **Download .eml** and open the downloaded file. It is a new, unsent message with the recipients, the subject and the report as in the preview. An outstanding or monthly report also has the Excel details attached, the same file as **Download Excel details**. Those need an age reference date and may have up to 5 MB; otherwise the email is made without them and the page says so. Check the message, then press **Send**. Open the newest file: older ones stay in your Downloads folder with the older report, and hold ticket data. Delete them when you no longer need them.
+**Outlook, the finished email (2026-12-28):** press **Download .eml** and open the downloaded file. It is a new, unsent message with the recipients, the subject and the report as in the preview. An outstanding or monthly report also has the Excel details attached, the same file as **Download Excel details**. Those need an age reference date and may have up to 5 MB; otherwise the email is made without them and the page says so. Check the message, then press **Send**. Open the newest file: older ones stay in your Downloads folder with the older report, and hold ticket data. Delete them when you no longer need them. The name says the day of the report; when an older reference date is chosen, also the day on which the file was made.
 
 - **Tried in Outlook** by the owner, with made-up data: it worked. **Not tried:** a Bcc line; check it in the message.
 - Choose a signature in the tool: whether Outlook adds its own to such a message is not known.
