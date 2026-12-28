@@ -28,13 +28,13 @@ const match = (text, pattern, message) => { assert.match(text, pattern, message)
 const jobs = [];
 const job = (name, settings, action) => { for (const target of ['standalone', 'app']) jobs.push([`${name} (${target})`, async () => {
   const profile = await site.profile({ storage: { [KEY]: { ...SAVED, ...settings } } });
-  const { page, L, F, errors } = await profile.open('email', target, { now: NOW });
+  const { page, L, F, errors, setNow } = await profile.open('email', target, { now: NOW });
   const files = []; page.on('download', (download) => files.push(download));
   await L('#fileInput').setInputFiles({ name: 'fictional.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
   await F().waitForFunction(() => document.getElementById('fileLabel').textContent === 'fictional.csv');
   const message = () => L('#toast').innerText();
   await action({
-    L, F, files, message,
+    L, F, files, message, setNow,
     /** Presses a button, answers the question about the customer with OK, and returns the file. */
     file: async (button) => {
       await F().evaluate(() => document.getElementById('toast').replaceChildren());
@@ -57,7 +57,7 @@ job('Classic Outlook, monthly', { reportContent: 'monthly' }, async ({ L, file, 
   ok(await L('#clientChoice').inputValue(), 'classic', 'the client of a new user');
   const buttons = await F().evaluate(() => [...document.querySelectorAll('.email-toolbar button')].filter((button) => button.checkVisibility() && button.id !== 'downloadWorkbook').map((button) => [button.id, button.classList.contains('primary')]));
   ok(buttons, [['downloadEml', true], ['openOutlook', false], ['copyHtml', false], ['downloadHtml', false]], 'the email file comes first, pasting stays');
-  match(await L('#exportScope').innerText(), /The \.eml contains the Excel details; when you copy or paste the report, attach them yourself\.$/, 'the page says what the file holds');
+  match(await L('#exportScope').innerText(), /The \.eml contains the Excel details \(up to 5 MB\); when you copy or paste the report, attach them yourself\.$/, 'the page says what the file holds');
   match(await L('#clientNote').innerText(), /^Classic Outlook: Download \.eml, then open the downloaded file/, 'and what to do with it');
   const eml = await file('#downloadEml'), said = await message(), excel = await file('#downloadWorkbook'), mail = email(eml);
   ok([eml.name, excel.name], ['BMC_Monthly_Pending_2026-12-16.eml', 'BMC_Monthly_Pending_2026-12-16.xlsx'], 'names');
@@ -83,7 +83,7 @@ job('outstanding, without and with a date', { reportContent: 'pending', client: 
   match(await L('#exportScope').innerText(), /Choose an age reference date if the \.eml should contain the Excel details\.$/, 'said before the button is pressed');
   const without = await file('#downloadEml'), mail = email(without);
   match(await message(), /^EML downloaded without the Excel details\. Choose an age reference date/, 'and after it');
-  ok([without.name, mail.type, people(mail), mail.files.length], ['BMC_Outstanding_Tickets.eml', 'multipart/related', EVERYBODY, 0], 'the email itself is complete');
+  ok([without.name, mail.type, people(mail), mail.files.length], ['BMC_Outstanding_Tickets_2026-12-16.eml', 'multipart/related', EVERYBODY, 0], 'the email itself is complete, and its file names the day');
   ok(mail.html, await preview(), 'the report of the preview');
   await date('2026-12-16');
   match(await L('#exportScope').innerText(), /The \.eml contains the Excel details/, 'after choosing the date');
@@ -102,13 +102,33 @@ job('daily', { reportContent: 'daily', client: 'classic' }, async ({ file, previ
   match(await message(), /^EML downloaded; review before sending\.$/, 'and the page does not speak of them');
 });
 
-job('every email client', { reportContent: 'monthly' }, async ({ L, F, choose }) => {
+// What the page says is true for every client and every report: the box says whether the Excel details are in the file, and the
+// note leaves that to the box. A signature is not promised either; many people have none in this tool.
+job('every email client and report', {}, async ({ L, F, choose, date, file }) => {
+  const note = () => F().evaluate(() => document.getElementById('clientNote').textContent);
   for (const [client, paste] of [['classic', true], ['new', true], ['gmail', false]]) {
     await choose('#clientChoice', client);
     ok([await L('#downloadEml').isVisible(), await L('#openOutlook').isVisible()], [true, paste], `${client}: the email file, and pasting as the other way`);
-    const note = await F().evaluate(() => document.getElementById('clientNote').textContent);
-    match(note, client === 'gmail' ? /not a Gmail draft/ : /Outlook: Download \.eml, then open the downloaded file\..* also Bcc .*press Send\. If it does not open that way, use Open in Outlook \+ paste report/, `${client}: the note`);
+    match(await note(), client === 'gmail' ? /not a Gmail draft/ : /Outlook: Download \.eml, then open the downloaded file\..* the report as in the preview\..* also Bcc, then press Send\..* use Open in Outlook \+ paste report/, `${client}: what to do`);
+    ok(/some versions of new outlook are reported to lose/i.test(await note()), client === 'new', `${client}: the caution for New Outlook`);
+    ok(/signature/.test(await note()), false, `${client}: no signature is promised`);
+    for (const [report, day, excel] of [['daily', null, 0], ['pending', '', 0], ['pending', '2026-12-16', 1], ['monthly', null, 1]]) {
+      await choose('#reportContent', report); if (day !== null) await date(day);
+      const said = await L('#exportScope').isVisible() ? await L('#exportScope').innerText() : '', mail = email(await file('#downloadEml'));
+      ok([mail.files.length, /The \.eml contains the Excel details/.test(said), /Choose an age reference date/.test(said)], [excel, excel === 1, report === 'pending' && !excel], `${client}, ${report} ${day ?? ''}: the box and the file`);
+      if (client !== 'gmail') match(await note(), /For outstanding and monthly reports, the box above says whether the Excel details are in it\./, `${client}, ${report}: the note leaves it to the box`);
+    }
   }
+});
+
+// The page stays open over night: the button makes nothing out of yesterday's report.
+job('midnight', { reportContent: 'monthly' }, async ({ L, files, message, setNow, file }) => {
+  await setNow('2026-12-17T00:00:05+08:00');
+  await L('#downloadEml').click();
+  match(await message(), /now as at 2026-12-17, today’s date\. Nothing was exported/, 'the page says that the day has changed');
+  ok([files.length, await L('#scopeDialog').isVisible()], [0, false], 'no file and no question');
+  const today = await file('#downloadEml');
+  ok([today.name, email(today).files.map((attached) => attached.name)], ['BMC_Monthly_Pending_2026-12-17.eml', ['BMC_Monthly_Pending_2026-12-17.xlsx']], 'pressed again: the report of the new day');
 });
 
 try { await inParallel(jobs); console.log(`PASS: ${checks} checks of the email file (page of its own and app)`); } finally { await site.close(); }

@@ -1,7 +1,9 @@
 // The email file that opens in Outlook as a finished, unsent message (owner, 2026-12-28), read as strictly as a mail program
 // may (scripts/lib/read-eml.mjs). Fictional data only.
 import test from 'node:test';import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';import {readFileSync} from 'node:fs';import vm from 'node:vm';
 import {renderEml} from '../lib/mail.mjs';
+import {buildWorkbook} from '../lib/workbook.mjs';
 import {readEml,reportEmail} from '../../../scripts/lib/read-eml.mjs';
 
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -42,6 +44,14 @@ test('a long list of recipients stays whole, and no line is longer than a mail p
   const {headers:sent}=readEml(renderEml('<p>x</p>',{to:list.join('; '),cc:list.join('\n'),bcc:list.join(','),subject:'S'},'2026-12-16'));
   assert.deepEqual([sent.to,sent.cc,sent.bcc],Array(3).fill(list.join(', ')),`${count} people`);
  }
+});
+
+test('Excel details above 5 MB are refused with the reason that the page shows',()=>{
+ vm.runInThisContext(readFileSync(new URL('../vendor/xlsx.mini.min.js',import.meta.url),'utf8')); // sets XLSX, as in the page
+ // Every text is random, so about 24 kB of each ticket are left after packing.
+ const view=count=>({total:count,asAt:'2026-12-16',groups:null,types:null,statuses:null,contractFilter:'All',tickets:Array.from({length:count},(_,i)=>({id:`INC90000${i}`,created:'2026-12-01',kind:'Incident',status:'Pending',priority:'Low',group:'EXAMPLE_EUC',description:randomBytes(24000).toString('base64')}))});
+ assert.ok(buildWorkbook(view(200),false,globalThis.XLSX).byteLength>4.5*1024*1024);
+ assert.throws(()=>buildWorkbook(view(230),false,globalThis.XLSX),/^Error: Workbook exceeds 5 MB\. Narrow the report scope\.$/);
 });
 
 // Outlook itself cannot run here. The owner got a file with exactly this layout, tried it in Outlook on the work PC and said
