@@ -16,7 +16,7 @@ use EML moving forward". Which Outlook, Classic or New, was not said.
   second way.
 - The `.eml` of an outstanding or monthly report has the Excel details attached: the bytes of **Download Excel details**.
   An outstanding report has none until an age reference date is chosen, and none above 5 MB. The email is made anyway, as
-  before, and the page says that they are missing, for the date also before the button is pressed.
+  before, and the page says that they are missing; the box above the buttons names both conditions beforehand.
 - The layout is the one of the second test file, byte for byte but for the names of the separators. A test keeps it:
   Outlook cannot run here, so another layout has to be tried there first.
 - **Why it was hidden:** the first version (`37c305f`, 10 November) left an empty line inside the headers when Cc or Bcc was
@@ -25,9 +25,16 @@ use EML moving forward". Which Outlook, Classic or New, was not said.
   was seen that day.
 - **Long lists:** from about 35 people on, To, Cc or Bcc was one line of more than 998 characters, which a mail program may
   cut. Each address has its own line then, as in the Survey. Shorter lists are written as before.
+- **Names:** the `.eml` of an outstanding report has the day in its name. All of them were called `BMC_Outstanding_Tickets.eml`,
+  and Downloads keeps the oldest under the plain name. The Excel file inside is called as before.
+- **An independent review** (0d0485d, CONDITIONAL GO) read 1,732 files with Python and 1,480 with Go without a relevant fault. It
+  found the names above, and notes that were not true in every state: a signature that nobody had chosen, Excel details in a daily
+  report, no caution for New Outlook any more. All corrected; `verify-eml` compares what the page says with what the file holds,
+  for every client and report. Two gaps in the tests are closed (E90, E91). Left open: two limits in docs/engineering-record.md.
 - **The Survey** has always offered its `.eml`, without a client to choose. Its label names New Outlook and Outlook on the
   web only; nothing was changed there.
-- **Not known:** whether Outlook takes over a Bcc line. The note on the page asks people to check it.
+- **Not known:** whether Outlook takes over a Bcc line and adds its own signature, and how it shows a message without a picture
+  but with an Excel file. The note on the page asks people to check everything.
 
 ## Not a preview any more — 2026-12-28 (Claude), published 2026-12-28
 

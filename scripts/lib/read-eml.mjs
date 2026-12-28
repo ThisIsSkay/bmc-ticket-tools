@@ -1,4 +1,5 @@
-// Reads an email file as strictly as a mail program may, and stops at every fault. The headers end at the FIRST empty line:
+// Reads an email file as strictly as a mail program may, and stops where one could go wrong: line ends and lengths, headers,
+// parts, base64. (Whether an address or a character set makes sense is not its business.) The headers end at the FIRST empty line:
 // on 2026-11-10 an empty Cc or Bcc left one in the middle of them, so the rest was shown as raw code. That was taken for a
 // limit of Classic Outlook, and Email Reports hid the .eml for it until 2026-12-28.
 

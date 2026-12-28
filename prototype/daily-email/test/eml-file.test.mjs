@@ -48,10 +48,10 @@ test('a long list of recipients stays whole, and no line is longer than a mail p
 
 test('Excel details above 5 MB are refused with the reason that the page shows',()=>{
  vm.runInThisContext(readFileSync(new URL('../vendor/xlsx.mini.min.js',import.meta.url),'utf8')); // sets XLSX, as in the page
- // Every text is random, so about 24 kB of each ticket are left after packing.
+ // Every text is random, so each ticket still takes about 32 kB after packing.
  const view=count=>({total:count,asAt:'2026-12-16',groups:null,types:null,statuses:null,contractFilter:'All',tickets:Array.from({length:count},(_,i)=>({id:`INC90000${i}`,created:'2026-12-01',kind:'Incident',status:'Pending',priority:'Low',group:'EXAMPLE_EUC',description:randomBytes(24000).toString('base64')}))});
- assert.ok(buildWorkbook(view(200),false,globalThis.XLSX).byteLength>4.5*1024*1024);
- assert.throws(()=>buildWorkbook(view(230),false,globalThis.XLSX),/^Error: Workbook exceeds 5 MB\. Narrow the report scope\.$/);
+ assert.ok(buildWorkbook(view(150),false,globalThis.XLSX).byteLength>4.5*1024*1024);
+ assert.throws(()=>buildWorkbook(view(170),false,globalThis.XLSX),/^Error: Workbook exceeds 5 MB\. Narrow the report scope\.$/);
 });
 
 // Outlook itself cannot run here. The owner got a file with exactly this layout, tried it in Outlook on the work PC and said
