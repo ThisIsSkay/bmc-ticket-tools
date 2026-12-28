@@ -183,7 +183,11 @@ for (const [screen, options] of [['a desktop'], ['a phone, dark', { viewport: { 
 
 job('the live tool is not called a preview', {}, async ({ profile }) => {
   // "Report preview" and "Email preview" are parts of the tool; these words would be about the tool itself.
-  const words = (page) => page.evaluate(() => { const copy = document.documentElement.cloneNode(true); copy.querySelectorAll('script, style').forEach((node) => node.remove()); return `${copy.textContent} ${document.querySelector('meta[name="description"]')?.content ?? ''}`.match(/unified preview|\bprototype\b|\bpilot\b|\bbeta\b/gi) ?? []; });
+  const words = (page) => page.evaluate(() => {
+    const copy = document.documentElement.cloneNode(true); copy.querySelectorAll('script, style').forEach((node) => node.remove());
+    const hidden = [...document.querySelectorAll('*')].flatMap((node) => ['title', 'aria-label', 'placeholder', 'alt', ...(node.matches('meta') ? ['content'] : [])].map((name) => node.getAttribute(name) ?? ''));
+    return [copy.textContent, ...hidden].join('\n').match(/unified preview|\bprototype\b|\bpilot\b|\bbeta\b|proof of concept|starter project|reference project|demo version/gi) ?? [];
+  });
   for (const target of ['app', 'standalone']) for (const section of ['whatsapp', 'email', 'survey']) {
     const { page, L, F } = await profile.open(section, target, { now: NOW });
     await L({ whatsapp: '.app-sidebar', email: '#emailFrame', survey: '#ticketFile' }[section]).waitFor({ state: 'attached' });
