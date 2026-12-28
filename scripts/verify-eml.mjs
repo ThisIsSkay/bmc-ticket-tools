@@ -93,10 +93,28 @@ job('outstanding, without and with a date', { reportContent: 'pending', client: 
     ok(full.html, await preview(), `the report of the preview, engineers ${engineer}`);
     ok(full.files.map((attached) => [attached.name, attached.bytes.equals(excel.bytes)]), [['BMC_Outstanding_Tickets.xlsx', true]], `the Excel file follows the tick for engineers: ${engineer}`);
   }
-  // An older date chosen on purpose: the name says the day of the report, like the subject, not the day of the download.
+  // An older date chosen on purpose: the name says the day of the report, like the subject, and the day of the file.
   await date('2026-12-10');
   match(await L('#previewSubject').textContent(), /2026-12-10$/, 'the subject has the chosen date');
-  ok((await file('#downloadEml')).name, 'BMC_Outstanding_Tickets_2026-12-10.eml', 'and so has the name of the file');
+  ok((await file('#downloadEml')).name, 'BMC_Outstanding_Tickets_2026-12-10_made_2026-12-16.eml', 'and the name has both');
+});
+
+// A chosen date is remembered. The box asks for one, people choose it once, and from the next day on it is an old one: the box
+// at the button says so, and the files of two days do not share a name.
+job('a date remembered from an earlier day', { reportContent: 'pending', asAt: '2026-12-14', monthlyAsAt: '2026-11-30' }, async ({ L, file, choose, setNow }) => {
+  const box = () => L('#exportScope').innerText();
+  for (const [report, day, name] of [['pending', '2026-12-14', 'BMC_Outstanding_Tickets'], ['monthly', '2026-11-30', 'BMC_Monthly_Pending']]) {
+    await choose('#reportContent', report);
+    match(await box(), new RegExp(` tickets\\. The report is as at ${day}, not today \\(2026-12-16\\)\\. The \\.eml contains`), `${report}: the box says that the date is an older one`);
+    ok((await file('#downloadEml')).name, `${name}_${day}_made_2026-12-16.eml`, `${report}: the day of the report and the day of the file`);
+    await L('#asAtToday').click();
+    ok([/not today/.test(await box()), (await file('#downloadEml')).name], [false, `${name}_2026-12-16.eml`], `${report}: today needs no remark`);
+  }
+  // The outstanding report keeps its date over midnight.
+  await choose('#reportContent', 'pending');
+  await setNow('2026-12-17T00:00:05+08:00');
+  ok((await file('#downloadEml')).name, 'BMC_Outstanding_Tickets_2026-12-16_made_2026-12-17.eml', 'after midnight it is the report of yesterday');
+  match(await box(), /The report is as at 2026-12-16, not today \(2026-12-17\)\./, 'and the box says so');
 });
 
 job('daily', { reportContent: 'daily', client: 'classic' }, async ({ file, preview, message }) => {
