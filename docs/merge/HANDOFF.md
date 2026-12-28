@@ -22,6 +22,8 @@ use EML moving forward". Which Outlook, Classic or New, was not said.
 - **Why it was hidden:** the first version (`37c305f`, 10 November) left an empty line inside the headers when Cc or Bcc was
   empty, so a mail program had to show the rest as raw code. `212c45e` corrected that 16 minutes later, and after that the
   fault was written down as a limit of Classic Outlook (`ca54ba7`). Nobody can prove today what was seen that day.
+- **Long lists:** from about 35 people on, To, Cc or Bcc was one line of more than 998 characters, which a mail program may
+  cut. Each address has its own line then, as in the Survey. Shorter lists are written as before.
 - **The Survey** has always offered its `.eml`, without a client to choose. Its label names New Outlook and Outlook on the
   web only; nothing was changed there.
 - **Not known:** whether Outlook takes over a Bcc line. The note on the page asks people to check it.

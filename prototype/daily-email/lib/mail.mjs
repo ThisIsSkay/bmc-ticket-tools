@@ -55,12 +55,14 @@ export function mailtoUrl(settings,reportDate){
  const full='mailto:'+list(settings.to)+'?'+(cc?'cc='+cc+'&':'')+(bcc?'bcc='+bcc+'&':'')+subject;
  return full.length<=MAILTO_URL_LIMIT?{url:full,recipientsInUrl:true}:{url:'mailto:?'+subject,recipientsInUrl:false};
 }
+/** The addresses of one header. In a long list each has a line of its own: a mail program may cut a line after 998 characters. */
+const addresses=text=>{const list=recipients(text),line=list.join(', ');return line.length>900?list.join(',\r\n '):line;};
 /**
  * An email file that opens as an unsent message. file ({name, bytes}) is the workbook of the Excel details; it is attached.
  * Outlook cannot run in the tests: this layout worked there for the owner on 2026-12-28, and test/eml-file.test.mjs keeps it.
  */
 export function renderEml(html,settings,reportDate,file){
- const to=recipients(settings.to).join(', '),cc=recipients(settings.cc).join(', '),bcc=recipients(settings.bcc).join(', ');
+ const to=addresses(settings.to),cc=addresses(settings.cc),bcc=addresses(settings.bcc);
  const subject=rfcHeader(buildSubject(settings.subject,reportDate));
  // Use CID-referenced multipart images instead of fragile data: URLs in .eml.
  const images=[];

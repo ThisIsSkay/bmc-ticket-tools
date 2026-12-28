@@ -266,6 +266,7 @@ breaks('E84', 'browser:eml', 'an .eml without the Excel details is said after th
 breaks('E85', 'browser:eml', 'and before it', EMAIL, "v.asAt?'The .eml contains", "true?'The .eml contains");
 breaks('E86', 'email', 'no empty line inside the headers of the .eml (2026-11-10)', 'prototype/daily-email/lib/mail.mjs', "'Subject: '+subject].filter(Boolean);", "'Subject: '+subject].filter(x=>x!==false&&x!==null);");
 breaks('E87', 'email', 'the Excel file in the .eml is whole', 'prototype/daily-email/lib/mail.mjs', 'i<bytes.length;i+=8192', 'i<bytes.length-8192||!i;i+=8192');
+breaks('E89', 'email', 'a long recipient list in the .eml is not one endless line', 'prototype/daily-email/lib/mail.mjs', "line.length>900?list.join(',\\r\\n '):line", 'line');
 breaks('E88', 'email', 'the .eml has the layout that worked in Outlook', 'prototype/daily-email/lib/mail.mjs', "'Content-Disposition: attachment; filename=", "'Content-Disposition: inline; filename=");
 breaks('E69', 'unit:reading-rules', 'the last half second of a day, and the later of two rows within a second', CORE, '<=5?second', '<=500?second');
 breaks('E70', 'scripts:readers-agree', 'a heading that stands twice counts once', 'prototype/daily-email/lib/xlsx-lite.mjs', 'TICKET_HEADINGS.filter(heading=>names.includes(heading)).length', 'names.filter(name=>TICKET_HEADINGS.includes(name)).length');
