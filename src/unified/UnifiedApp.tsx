@@ -176,7 +176,6 @@ export function UnifiedApp() {
           <BrandMark />
           <div className="min-w-0">
             <div className="brand-title">BMC Ticket Tools</div>
-            <div className="brand-subtitle">Unified preview</div>
           </div>
         </div>
         <nav className="tool-tabs" aria-label="Tools">

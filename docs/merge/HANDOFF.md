@@ -2,6 +2,14 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
+## Not a preview any more — 2026-12-28 (Claude), on `integration/unified-app`, not published
+
+The owner: the live tool is not a preview, so no name may say so. Removed "Unified preview" (bar), "prototype 0.1"
+(Email Reports, header), "Pilot implementation" (Email Reports, footer), and "prototype" and "matching preview" in the two README pages.
+The shell check now reads all three tabs and the three pages of their own (U15, U16). "Report preview" and "Email
+preview" stay: they are parts of the tool. The folder `prototype/` keeps its name: users never see it, and the build,
+the tests and the links point to it.
+
 ## Before the pause — 2026-12-28 (Claude): everything on `main`
 
 The owner asked to clean up, to put everything on `main` for release and to archive the development branch.

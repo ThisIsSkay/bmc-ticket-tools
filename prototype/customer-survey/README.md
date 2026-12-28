@@ -1,6 +1,6 @@
-# Customer Survey — matching preview
+# Customer Survey — recipient review
 
-[Open the matching preview](https://thisisskay.github.io/bmc-ticket-tools/legacy/customer-survey/) (legacy standalone page; the same page is the Customer Survey tab of [BMC Ticket Tools](https://thisisskay.github.io/bmc-ticket-tools/)).
+[Open the Customer Survey](https://thisisskay.github.io/bmc-ticket-tools/legacy/customer-survey/) (legacy standalone page; the same page is the Customer Survey tab of [BMC Ticket Tools](https://thisisskay.github.io/bmc-ticket-tools/)).
 It picks the tickets resolved on one day, matches their requesters to your
 directory for review, and prepares one unsent Outlook draft with the confirmed
 customers in BCC. It never sends email and keeps no survey history.

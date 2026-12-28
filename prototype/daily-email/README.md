@@ -1,10 +1,10 @@
-# BMC Daily Pivot & Email Report (prototype)
+# BMC Daily Pivot & Email Report
 
-A local-only starter project for the **Daily Pivot & Email Report** navigation item that will sit beneath the existing NCC **Report Dashboard** in [bmc-ticket-tools](https://github.com/ThisIsSkay/bmc-ticket-tools). This prototype is a standalone proof of concept; it does **not** change the existing report generator. Customer email design is **provisional** until the reference design is approved.
+The daily, monthly and outstanding email reports of [bmc-ticket-tools](https://github.com/ThisIsSkay/bmc-ticket-tools). It runs in the browser only and does **not** change the WhatsApp report.
 
-## Test the prototype
+## Open the tool
 
-[Open the live Daily / Monthly report prototype](https://thisisskay.github.io/bmc-ticket-tools/legacy/daily-email/) (legacy standalone page; the same page is the Email Reports tab of [BMC Ticket Tools](https://thisisskay.github.io/bmc-ticket-tools/)).
+[Open the Daily / Monthly report](https://thisisskay.github.io/bmc-ticket-tools/legacy/daily-email/) (legacy standalone page; the same page is the Email Reports tab of [BMC Ticket Tools](https://thisisskay.github.io/bmc-ticket-tools/)).
 
 Choose **Monthly pending tickets** under Report content, upload that day's raw
 export and confirm **Reporting / export date**. This includes older outstanding
@@ -115,7 +115,7 @@ In `src/App.tsx` of the original BMC generator, under **Report**, display:
 2. **Daily Pivot & Email Report** — the new feature here.
 3. **Ticket Data** — existing detail view, unchanged.
 
-Both screens should share the normalized import data and configuration. The current standalone prototype uses **Assigned Group/Contract** scope, whereas the original NCC screenshot report defines team scope through selected engineers. Before integrating, make the scope selectable and ensure the email summary totals use the same filters as its detail tables. Do not merge into the original dashboard until the customer email format and reporting rules are approved.
+Both screens should share the normalized import data and configuration. This page uses **Assigned Group/Contract** scope, whereas the original NCC screenshot report defines team scope through selected engineers. Before integrating, make the scope selectable and ensure the email summary totals use the same filters as its detail tables. Do not merge into the original dashboard until the customer email format and reporting rules are approved.
 
 ## Reporting rules
 
@@ -155,9 +155,9 @@ Both screens should share the normalized import data and configuration. The curr
 
 Read `README.md`, `lib/report-core.mjs`, `lib/mail.mjs`, `lib/xlsx-lite.mjs` and tests first. Keep existing screenshot export unchanged. Once the desired customer email sample is approved, adjust `renderEmail` to match it. Priorities: integrate as **Daily Pivot & Email Report** beneath **Report Dashboard**; preserve signed-in Outlook workflow without credentials; align team and contract rules with the parent app; test rich signature branding across email clients; test the same-day created+closed case, reopened tickets, time zones, duplicates and blank assignees. Do not include genuine BMC data in Git.
 
-## Working branch and preview
+## Where it lives
 
-This prototype is developed on `feature/daily-pivot-email-report` inside the existing repository, stored under `prototype/daily-email/`. The main NCC screenshot report remains unchanged. GitHub Pages copies the prototype into `/daily-email/` for stakeholder testing; its saved settings live separately in browser storage.
+The code is in `prototype/daily-email/`. The build copies it to `/legacy/daily-email/`, and the Email Reports tab of the app loads that page. Its saved settings live separately in browser storage.
 
 ### Rich signature images
 
