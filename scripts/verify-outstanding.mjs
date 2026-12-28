@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {clickExport} from './scope-dialog.mjs';
+import {reportEmail} from './lib/read-eml.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
 const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:1100}});
@@ -28,7 +29,7 @@ async function download(id){
  let item;try{item=await wait;}catch(error){
   const state=await page.evaluate(sel=>({button:(()=>{const b=document.querySelector(sel);return b?{hidden:b.hidden,disabled:b.disabled,visible:b.checkVisibility()}:null;})(),toast:document.getElementById('toast')?.textContent||'',client:document.getElementById('clientChoice')?.value,mode:document.getElementById('reportContent')?.value}),id).catch(e=>({evaluateFailed:e.message}));
   throw new Error(`No download after clicking ${id}: ${JSON.stringify(state)}`,{cause:error});}
- return {name:item.suggestedFilename(),content:await readFile(await item.path(),'utf8')};}
+ const bytes=await readFile(await item.path());return {name:item.suggestedFilename(),content:bytes.toString('utf8'),bytes};}
 try{
  await page.goto(process.env.BMC_PREVIEW_URL||'http://127.0.0.1:4177');
  await page.locator('#demoBtn').click();await page.locator('#result').waitFor({state:'visible'});
@@ -53,8 +54,8 @@ try{
    check(await page.evaluate(()=>window.clipboardHtml)===markup,'HTML clipboard matches preview');
    const h=await download('#downloadHtml');check(h.content===markup,'HTML download matches preview');check(h.name==='BMC_Outstanding_Tickets.html','Pending filename');
    await page.selectOption('#clientChoice','new');
-   const eml=await download('#downloadEml');const encoded=eml.content.split(/\r?\n\r?\n/).slice(1).join('\n');
-   check(Buffer.from(encoded.replace(/\s/g,''),'base64').toString('utf8')===markup,'EML matches preview');
+   const eml=reportEmail((await download('#downloadEml')).content),excel=await download('#downloadWorkbook');
+   check(eml.html===markup,'EML matches preview');check(eml.files.length===1&&eml.files[0].name===excel.name&&eml.files[0].bytes.equals(excel.bytes),'EML has the Excel details');
    check((await page.locator('#previewSubject').textContent()).includes('2026-11-18'),'Dated pending subject');
    await page.selectOption('#clientChoice','classic');
    check(await page.locator('#downloadClassic').count()===0,'No PowerShell helper (removed 2026-12-17)');check(await page.locator('#openOutlook').isVisible(),'Classic Outlook offers Open in Outlook');
