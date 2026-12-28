@@ -124,8 +124,9 @@ This timeline is built from the git history of `main` and the project's handoff 
 - **Independent reviews of the live version:** six reviewers found what the author had missed. Most serious: with two Email Reports windows open, one customer's report could open addressed to another customer. The correction of the day before had caused it.
 - **Batches 6 to 9, published on 25 December with the owner's approval** (`bb4fbe0`): about 80 corrections in all three tools and in the bar around them.
 - **Tests that are tested:** 212 rules were broken on purpose, one at a time; the tests noticed 104. The gaps have tests now, and `npm run prove` repeats this for 196 rules.
-- **A second outside review, by another tool:** 21 findings on the version that had just gone live. Seven came with batches 6 to 9 themselves, among them times rounded to the second. All were repeated first; most are corrected in batch 10, a few follow the owner's rules and stay. The deliberate errors grew to 253 by 28 December.
+- **A second outside review, by another tool:** 21 findings on the version that had just gone live. Seven came with batches 6 to 9 themselves, among them times rounded to the second. All were repeated first; most are corrected in batch 10, a few follow the owner's rules and stay. The deliberate errors grew to 263 by 28 December.
 - **A guard against real data:** every push compares the files and commits with the real exports on the machine that has them. On its first day it stopped a push: a made-up name in a test was a real one.
+- **28 Dec, a finished email in one file:** the owner tried an `.eml` with the report and the Excel details in Outlook, and it worked. Email Reports now offers it for Classic Outlook too. It had been hidden there since 10 November, most likely because of a fault in the first version of our own file.
 
 ## Who did the work
 
@@ -141,7 +142,7 @@ This timeline is built from the git history of `main` and the project's handoff 
 ## Where things stand (28 December 2026)
 
 - **Live:** BMC Ticket Tools at https://thisisskay.github.io/bmc-ticket-tools/. The legacy pages are at `legacy/whatsapp/`, `legacy/daily-email/` and `legacy/customer-survey/`.
-- **Before every publish:** unit tests, type check, build, golden outputs and 22 browser checks on desktop and phone, then the owner's approval. GitHub repeats them, except the exact comparison of the two WhatsApp images.
+- **Before every publish:** unit tests, type check, build, golden outputs and 23 browser checks on desktop and phone, then the owner's approval. GitHub repeats them, except the exact comparison of the two WhatsApp images.
 - **On GitHub:** `main` holds everything. The development branch `integration/unified-app` ended on 28 December and is archived; `main` contains all of its commits. Two rollback tags from before the merge: `pre-merge/main-1a74ff4` and `pre-merge/email-3fcc777`.
 
 ## Still open
@@ -152,4 +153,4 @@ This timeline is built from the git history of `main` and the project's handoff 
   - Phase 6 (final hardening, and retiring the legacy pages after the owner signs off) has not started.
 - **Batches 2 to 5:** the owner's review of the live version, including four choices listed in docs/merge/HANDOFF.md. One of them is P0-2: a date typed as text, such as 10/11/2026, is read day first unless the file proves otherwise.
 - **Survey ideas on hold:** a sticky send bar and a styled confirmation panel.
-- **Owner checks:** opening the drafts in New Outlook and Classic Outlook on the work PC.
+- **Owner checks:** the Survey draft (`.eml`) in Outlook on the work PC, and an email file with a Bcc line.

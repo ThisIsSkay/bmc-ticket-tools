@@ -104,7 +104,7 @@ job('every email client', { reportContent: 'monthly' }, async ({ L, F, choose })
     await choose('#clientChoice', client);
     ok([await L('#downloadEml').isVisible(), await L('#openOutlook').isVisible()], [true, paste], `${client}: the email file, and pasting as the other way`);
     const note = await F().evaluate(() => document.getElementById('clientNote').textContent);
-    match(note, client === 'gmail' ? /not a Gmail draft/ : /check it and press Send\. If it does not open that way, use Open in Outlook \+ paste report/i, `${client}: the note`);
+    match(note, client === 'gmail' ? /not a Gmail draft/ : /Outlook: Download \.eml, then open the downloaded file\..* also Bcc .*press Send\. If it does not open that way, use Open in Outlook \+ paste report/, `${client}: the note`);
   }
 });
 

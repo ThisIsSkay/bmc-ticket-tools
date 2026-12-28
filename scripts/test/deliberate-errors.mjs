@@ -233,7 +233,7 @@ breaks('E68', 'browser:email-interface', 'Email in the app: small text can be re
 breaks('E63', 'browser:email-interface', 'Email: an emptied report date keeps the last report', EMAIL, "reportDate:$('dateInput').value||state.date,", "reportDate:$('dateInput').value,");
 breaks('E64', 'browser:email-interface', 'Email: a message stays as long as it takes to read it', EMAIL, 'Math.max(ms,msg.split(/\\s+/).length/3*1000)', 'ms');
 breaks('E31', 'browser:delivery', 'a recipient list too long for the Outlook link is said', EMAIL, `toast((m.recipientsInUrl?'Report copied. A new`, `toast((true?'Report copied. A new`);
-breaks('E32', 'browser:outstanding', 'the .eml has the subject of the preview (outstanding, monthly)', EMAIL, 'eml=renderEml(html,deliverySettings(),deliveryDate());', 'eml=renderEml(html,state.settings,deliveryDate());');
+breaks('E32', 'browser:outstanding', 'the .eml has the subject of the preview (outstanding, monthly)', EMAIL, 'eml=renderEml(makeEmail(),deliverySettings(),deliveryDate(),file);', 'eml=renderEml(makeEmail(),state.settings,deliveryDate(),file);');
 breaks('E33', 'browser:unified', 'Outlook opens with the subject of the preview (outstanding, monthly)', EMAIL, 'const m=mailtoUrl(deliverySettings(),deliveryDate());', 'const m=mailtoUrl(state.settings,deliveryDate());');
 breaks('E34', 'browser:delivery', 'a copy that hangs is reported', EMAIL, 'return Promise.race([writing,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(COPY_WAITING)),COPY_LIMIT_MS);})]).finally(()=>clearTimeout(timer));', 'return writing.finally(()=>clearTimeout(timer));');
 breaks('E35', 'browser:delivery', 'Outlook opens only after the copy has worked', EMAIL, 'let copied;try{copied=await writeReport();}', 'let copied;try{copied=writeReport();}');
@@ -259,6 +259,14 @@ breaks('E55', 'browser:email-scope', 'Export settings writes the settings', EMAI
 breaks('E56', 'browser:header-logo', 'a logo that could not be saved is not called saved', EMAIL, 'if(!done)updateLogoPanel(NOT_REPLACED,true);return done;}', 'if(!done)updateLogoPanel(NOT_REPLACED,true);return true;}');
 breaks('E57', 'scripts:readers-agree', 'two columns for the same thing: WhatsApp and Email use the same one', CORE, "'closed date', 'close date', 'closure date'", "'closed date', 'closure date'");
 breaks('E60', 'browser:file-reading', 'Email names a hidden sheet', 'prototype/daily-email/lib/xlsx-lite.mjs', "book.Workbook?.Sheets?.[sheets.indexOf(selected)]?.Hidden", "false");
+// The email file for every Outlook, with the Excel details inside (owner, 2026-12-28).
+breaks('E82', 'browser:eml', 'Classic Outlook gets the .eml too', EMAIL, "$('openOutlook').hidden=c==='gmail';", "$('downloadEml').hidden=c==='classic';$('openOutlook').hidden=c==='gmail';");
+breaks('E83', 'browser:eml', 'the Excel details are in the .eml', EMAIL, 'deliverySettings(),deliveryDate(),file);', 'deliverySettings(),deliveryDate());');
+breaks('E84', 'browser:eml', 'an .eml without the Excel details is said after the download', EMAIL, "missing?'EML downloaded without the Excel details. '+missing:", '');
+breaks('E85', 'browser:eml', 'and before it', EMAIL, "v.asAt?'The .eml contains", "true?'The .eml contains");
+breaks('E86', 'email', 'no empty line inside the headers of the .eml (2026-11-10)', 'prototype/daily-email/lib/mail.mjs', "'Subject: '+subject].filter(Boolean);", "'Subject: '+subject].filter(x=>x!==false&&x!==null);");
+breaks('E87', 'email', 'the Excel file in the .eml is whole', 'prototype/daily-email/lib/mail.mjs', 'i<bytes.length;i+=8192', 'i<bytes.length-8192||!i;i+=8192');
+breaks('E88', 'email', 'the .eml has the layout that worked in Outlook', 'prototype/daily-email/lib/mail.mjs', "'Content-Disposition: attachment; filename=", "'Content-Disposition: inline; filename=");
 breaks('E69', 'unit:reading-rules', 'the last half second of a day, and the later of two rows within a second', CORE, '<=5?second', '<=500?second');
 breaks('E70', 'scripts:readers-agree', 'a heading that stands twice counts once', 'prototype/daily-email/lib/xlsx-lite.mjs', 'TICKET_HEADINGS.filter(heading=>names.includes(heading)).length', 'names.filter(name=>TICKET_HEADINGS.includes(name)).length');
 breaks('E71', 'browser:email-interface', 'a new signature name is saved while it is typed', EMAIL, "$('profileName').addEventListener('input',syncProfile);", "$('profileName').addEventListener('change',syncProfile);");

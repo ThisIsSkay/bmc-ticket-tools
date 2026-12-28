@@ -13,7 +13,7 @@ Works in Edge or Chrome, on a computer or a phone. Nothing to install.
 1. **Export from BMC:** the All Tickets report, as Excel (`.xlsx`).
 2. **Load it once:** open the app and press **Load BMC export**. All three tabs get it.
 3. **WhatsApp:** Dashboard → **Save as JPEG** or **Copy image** → post in the group.
-4. **Email:** check the date → **Open in Outlook + paste report** → <kbd>Ctrl</kbd>+<kbd>V</kbd> → Send.
+4. **Email:** check the date → **Download .eml** → open the file → check the message → Send.
 5. **Survey:** load the contact list → **Find name matches** → Confirm → **Open in Outlook** → Send.
 
 ## Privacy

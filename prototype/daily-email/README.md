@@ -24,7 +24,7 @@ visible at the top of every report (daily, outstanding, monthly) in every theme:
 - **Lists in the daily email** (2026-12-15): under Report options, tick which lists the Daily activity email includes: **Tickets created on the day** (on by default, as before), **Tickets closed/resolved on the day**, and **Outstanding (pending) tickets**. The counts and summary tables are always included. The outstanding list uses the same group, contract and EVT scope as the Outstanding count, newest submitted first, with engineer, status/priority and submitted date. The choice is remembered in this browser and applies to the preview, copy, .html, .eml and Open in Outlook.
 - First-run email settings: To, Cc, Bcc, subject template, greeting and introduction. Multiple editable rich-text signature presets with clipboard PNG/JPEG paste, logo uploads and formatted Outlook signatures; selectable per export. Stored locally in the browser; export/import as JSON.
 - **Two open windows:** the report in a window keeps the recipients, texts, signature and logo of that window. When another window saves different Email settings, a notice above the recipients says so; open Email settings and press **Save settings** to use the new ones. When that would change To, Cc or Bcc of this window's report and you did not edit that box here, a question names both and saves nothing without an OK. **Cancel** puts this report's own settings back into the boxes, except what you typed.
-- Select Classic Outlook, New Outlook or Gmail. **Classic Outlook** uses **Open in Outlook + paste report** (a new message with To, Cc, Bcc and the subject filled in; paste the copied report into the body); **New Outlook/Gmail** also offer `.eml`; every client has `.html` and rich clipboard export. The Classic Outlook `.ps1` draft helper was removed on 2026-12-17 (company PCs block downloaded scripts). No credential capture and **no automatic sending**.
+- Select Classic Outlook, New Outlook or Gmail. For Outlook, **Download .eml** gives a finished, unsent message, with the Excel details inside for outstanding and monthly reports (2026-12-28). **Open in Outlook + paste report** is the second way: a new message with To, Cc, Bcc and the subject filled in; paste the copied report into the body. Every client has `.eml`, `.html` and rich clipboard export. The Classic Outlook `.ps1` draft helper was removed on 2026-12-17 (company PCs block downloaded scripts). No credential capture and **no automatic sending**.
 - Includes fictional CSV sample data. The provided real Excel workbook is intentionally **not packaged**.
 
 - Email themes A–D (`lib/email-themes.mjs`) follow `docs/email-design/reference/variant-{A,B,C,D}.html`. The sign-off is either the selected signature profile (rich HTML and logo) or, when none is selected, the **Sender details** (name, job title, company, office phone) from Email settings; blank lines are left out and the email panel warns while they are incomplete. The introduction may use `{date}`; otherwise " for <report date>." is appended. **Copy formatted email** also puts a plain-text version of the report on the clipboard.
@@ -41,7 +41,8 @@ visible at the top of every report (daily, outstanding, monthly) in every theme:
 4. Engineer names are hidden by default. Enable **Include engineer names** only
    when wanted in the report.
 5. Review totals and ticket details. Under **04 / Email preview & export**, choose
-   theme A–D and use Open in Outlook + paste report, copy, HTML or EML.
+   theme A–D and use Download .eml, Open in Outlook + paste report, copy or HTML.
+   The `.eml` has the Excel details inside when an age reference date is chosen.
 
 The email shows at most seven ticket types in a row: with more, the six largest have a column and the
 others are added up as **Other types**. The page and the Excel details show every type.
@@ -126,13 +127,17 @@ This page uses **Assigned Group/Contract** scope; the WhatsApp report uses the s
 
 ## Email client limitations
 
-`.eml` is portable but not guaranteed to open as a ready-to-edit draft in all clients. In particular, **Classic Outlook can display the raw MIME headers/Base64 as a plain-text message rather than import an editable email**. Do not use `.eml` as the Classic Outlook primary flow.
+**Outlook, the finished email (2026-12-28):** press **Download .eml** and open the downloaded file. It is a new, unsent message with the recipients, the subject, the report and the signature. An outstanding or monthly report also has the Excel details attached, the same file as **Download Excel details**. Those need an age reference date; without one the page says, before and after the download, that they are not in the email. Check the message, then press **Send**. The files stay in your Downloads folder and hold ticket data: delete them when you no longer need them.
 
-**Classic Outlook without a script (2026-12-15):** choose Classic Outlook (or New Outlook) and click **Open in Outlook + paste report**. It copies the formatted report and, only when the copy has worked, opens a new message in your default email app with To, Cc, Bcc and the subject filled in; click in the body and press **Ctrl+V**. Attach the Excel details yourself when needed. Very long recipient lists do not fit in an Outlook link; the message then opens with the subject only.
+- **Tried in Outlook** by the owner on the work PC, with made-up data: it worked. **Not tried:** a Bcc line; check it in the message.
+- Users report that some versions of New Outlook lose the text or the attachment of such a file. Then use the second way.
+- Until 2026-12-28 the button was hidden for Classic Outlook, which had shown the first version of the file as raw code. The likely cause was that file and not Outlook: an empty Cc or Bcc left an empty line inside its headers. That was corrected on 2026-11-10, and a strict reader checks it now (`test/eml-file.test.mjs`).
 
-**Classic Outlook script removed (2026-12-17):** the **Download Classic Outlook draft (.ps1)** button is gone. Company PCs blocked the downloaded script, so it did not work where the tool is used. Use **Open in Outlook + paste report** above, or **Copy formatted email** into a new Outlook message. For outstanding and monthly reports, attach the file from **Download Excel details** yourself.
+**Outlook, the second way (2026-12-15):** click **Open in Outlook + paste report**. It copies the formatted report and, only when the copy has worked, opens a new message in your default email app with To, Cc, Bcc and the subject filled in; click in the body and press **Ctrl+V**. Attach the Excel details yourself when needed. Very long recipient lists do not fit in an Outlook link; the message then opens with the subject only.
 
-**New Outlook:** `.eml` may open but draft editability varies; use Copy formatted email when necessary. **Gmail:** use Copy formatted email into the signed-in compose window. Neither client receives automatic sign-in or sends from this static browser app. Client login credentials are neither requested nor stored.
+**Classic Outlook script removed (2026-12-17):** the **Download Classic Outlook draft (.ps1)** button is gone. Company PCs blocked the downloaded script, so it did not work where the tool is used.
+
+**Gmail:** use Copy formatted email into the signed-in compose window; Gmail does not open an `.eml` as a draft. No client receives automatic sign-in or sends from this static browser app. Client login credentials are neither requested nor stored.
 
 **Long links:** a web or mail address in the greeting, an introduction, the sender details or a signature is never changed, so it can be copied and opened. New Outlook and Gmail break it at the edge of the email. Classic Outlook may ignore that, so there a link longer than about 90 characters can still widen the message.
 

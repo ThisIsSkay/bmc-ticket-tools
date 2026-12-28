@@ -29,7 +29,8 @@ export function renderEmail(report,settings,filters={},variant='legacy') {
   // Only an omitted variant (or the explicit 'legacy') gets the legacy layout; any other value, valid or not, is a themed variant and unknown ones fall back to A.
   return variant===undefined||variant==='legacy'?renderLegacyEmail(report,settings,filters):renderThemedEmail(report,settings,filters,normalizeVariant(variant));
 }
-const utf8Base64=text=>{const bytes=new TextEncoder().encode(text);let data='';for(let i=0;i<bytes.length;i+=8192){data+=String.fromCharCode(...bytes.subarray(i,i+8192))}return btoa(data)};
+const bytesBase64=bytes=>{let data='';for(let i=0;i<bytes.length;i+=8192){data+=String.fromCharCode(...bytes.subarray(i,i+8192))}return btoa(data)};
+const utf8Base64=text=>bytesBase64(new TextEncoder().encode(text));
 const foldBase64=s=>s.match(/.{1,76}/g)?.join('\r\n')||'';
 const addressParts=text=>String(text||'').split(/[;,\n]+/).map(x=>x.trim()).filter(Boolean),isAddress=x=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x);
 export function recipients(text){return addressParts(text).filter(isAddress);}
@@ -54,7 +55,11 @@ export function mailtoUrl(settings,reportDate){
  const full='mailto:'+list(settings.to)+'?'+(cc?'cc='+cc+'&':'')+(bcc?'bcc='+bcc+'&':'')+subject;
  return full.length<=MAILTO_URL_LIMIT?{url:full,recipientsInUrl:true}:{url:'mailto:?'+subject,recipientsInUrl:false};
 }
-export function renderEml(html,settings,reportDate){
+/**
+ * An email file that opens as an unsent message. file ({name, bytes}) is the workbook of the Excel details; it is attached.
+ * Outlook cannot run in the tests: this layout worked there for the owner on 2026-12-28, and test/eml-file.test.mjs keeps it.
+ */
+export function renderEml(html,settings,reportDate,file){
  const to=recipients(settings.to).join(', '),cc=recipients(settings.cc).join(', '),bcc=recipients(settings.bcc).join(', ');
  const subject=rfcHeader(buildSubject(settings.subject,reportDate));
  // Use CID-referenced multipart images instead of fragile data: URLs in .eml.
@@ -74,13 +79,21 @@ export function renderEml(html,settings,reportDate){
  });
  const body=foldBase64(utf8Base64(htmlWithCids));
  const base=['X-Unsent: 1','MIME-Version: 1.0','Date: '+new Date().toUTCString(),'To: '+to,cc&&'Cc: '+cc,bcc&&'Bcc: '+bcc,'Subject: '+subject].filter(Boolean);
- if(!images.length)return [...base,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',body,''].join('\r\n');
- const boundary='bmc-inline-images-'+Date.now().toString(36);
- const parts=[...base,'Content-Type: multipart/related; boundary="'+boundary+'"','',
-    '--'+boundary,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',body];
- for(const [index,image] of images.entries())parts.push('--'+boundary,
+ let message=['Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',body];
+ if(images.length){
+  const boundary='bmc-inline-images-'+Date.now().toString(36);
+  message=['Content-Type: multipart/related; boundary="'+boundary+'"','','--'+boundary,...message];
+  for(const [index,image] of images.entries())message.push('--'+boundary,
     'Content-Type: image/'+image.type+'; name="signature-'+(index+1)+(image.type==='jpeg'?'.jpg"':'.png"'),
     'Content-Transfer-Encoding: base64','Content-ID: <'+image.cid+'>','Content-Disposition: inline','',foldBase64(image.data));
- return [...parts,'--'+boundary+'--',''].join('\r\n');
+  message.push('--'+boundary+'--');
+ }
+ if(file){
+  const boundary='bmc-with-details-'+Date.now().toString(36);
+  message=['Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...message,'--'+boundary,
+    'Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet; name="'+file.name+'"',
+    'Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+file.name+'"','',foldBase64(bytesBase64(new Uint8Array(file.bytes))),'--'+boundary+'--'];
+ }
+ return [...base,...message,''].join('\r\n');
 }
 

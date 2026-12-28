@@ -2,7 +2,31 @@ BATON: Claude — owner handed over all building and checking on 2026-12-15; wor
 
 # Unified app merge — handoff
 
-## Not a preview any more — 2026-12-28 (Claude), on `integration/unified-app`, not published
+## The finished email for every Outlook — 2026-12-28 (Claude)
+
+`main` is what is live; this section goes there with the owner's approval.
+
+The owner asked whether the report could paste itself into Outlook, so that one click is enough. A web page may not
+paste into another program, but an email file (`.eml`, marked as unsent) opens as a finished message. Email Reports
+made such a file already and hid it for Classic Outlook. The owner got two test files with made-up data, without and with
+the Excel details, and answered after trying them in Outlook on the work PC: "eml works fine, i will advise the team to
+use EML moving forward". Which Outlook, Classic or New, was not said.
+
+- **Download .eml** is offered for Classic Outlook too and comes first; **Open in Outlook + paste report** stays as the
+  second way.
+- The `.eml` of an outstanding or monthly report has the Excel details attached: the bytes of **Download Excel details**.
+  An outstanding report has none until an age reference date is chosen, and none above 5 MB. The email is made anyway, as
+  before, and the page says that they are missing, for the date also before the button is pressed.
+- The layout is the one of the second test file, byte for byte but for the names of the separators. A test keeps it:
+  Outlook cannot run here, so another layout has to be tried there first.
+- **Why it was hidden:** the first version (`37c305f`, 10 November) left an empty line inside the headers when Cc or Bcc was
+  empty, so a mail program had to show the rest as raw code. `212c45e` corrected that 16 minutes later, and after that the
+  fault was written down as a limit of Classic Outlook (`ca54ba7`). Nobody can prove today what was seen that day.
+- **The Survey** has always offered its `.eml`, without a client to choose. Its label names New Outlook and Outlook on the
+  web only; nothing was changed there.
+- **Not known:** whether Outlook takes over a Bcc line. The note on the page asks people to check it.
+
+## Not a preview any more — 2026-12-28 (Claude), published 2026-12-28
 
 The owner: the live tool is not a preview, so no name may say so. Removed "Unified preview" (bar), "prototype 0.1"
 (Email Reports, header), "Pilot implementation" and "Reference project" (Email Reports, footer), and in the README pages every name and
@@ -408,7 +432,7 @@ were added; PS-05 the troubleshooting text claimed more than the script could kn
   markers that already sat clear keep their place. The script now prints a WARNING when
   a marker covers visible text (text cut off with "…" does not count), instead of a note
   only above 200 px².
-- Possible later, not requested: an `.eml` that carries the Excel file as an attachment.
+- An `.eml` that carries the Excel file as an attachment: built on 2026-12-28, see above.
 
 ## New addresses and site name — 2026-12-17 (Claude)
 

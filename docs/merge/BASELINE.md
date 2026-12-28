@@ -162,6 +162,11 @@ recording the email group to a separate folder and comparing: no file added,
 every other file byte-identical, and `matrix.json` equal to the old one minus
 its `ps1` fields. Details: HANDOFF.md, "Classic Outlook .ps1 removed".
 
+**2026-12-28, no recorded file changed:** the `.eml` of an outstanding or monthly report now
+carries the Excel details (owner decision). The email group records the message without that
+attachment, and the workbook by its cells. That both are together in the downloaded file, byte
+for byte, is checked in the browser by `scripts/verify-eml.mjs`.
+
 **2026-12-23, intentional change (owner decision):** a reordered name counts as the
 same person only when the surname moved from one end to the other. In
 `survey/match.json` exactly two texts changed (`results[5]` and `results[10]`,

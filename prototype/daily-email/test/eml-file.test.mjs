@@ -36,9 +36,9 @@ test('an .eml with the Excel details is the same email with the file attached, b
  }
 });
 
-// Outlook itself cannot run here. A file with exactly this layout opened as a finished message with its logo and its Excel
-// file on the owner's PC. Another layout has to be opened there again before it is published.
-test('the layout is the one that opened in Outlook on 2026-12-28',t=>{
+// Outlook itself cannot run here. The owner got a file with exactly this layout, tried it in Outlook on the work PC and said
+// that it works. Another layout has to be tried there again before it is published.
+test('the layout is the one that worked in Outlook on 2026-12-28',t=>{
  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-16T17:30:00+08:00')});
  const eml=renderEml('<p>Hi Team</p><img src="data:image/png;base64,QUJD">',{to:'team@example.com',cc:'lead@example.com',subject:'Report {date}'},'2026-12-16',{name:'BMC_Example.xlsx',bytes:Uint8Array.of(80,75,3,4)});
  const mark=Date.now().toString(36);

@@ -23,9 +23,9 @@ const PARTS = {
   privacy: { title: 'no real data in the files', run: ['check:privacy'] },
   unit: { title: 'WhatsApp and script tests', run: ['test'], atLeast: 270, ...vitest },
   survey: { title: 'Survey tests', run: ['test:survey'], atLeast: 74, ...nodeTest },
-  email: { title: 'Email tests', run: ['test:email'], atLeast: 189, ...nodeTest },
+  email: { title: 'Email tests', run: ['test:email'], atLeast: 200, ...nodeTest },
   references: { title: 'recorded outputs and images', run: ['golden:check'], atLeast: 5, ran: (out) => (out.match(/^PASS /gm) ?? []).length, skipped: () => 0 },
-  browser: { title: 'browser checks', run: ['verify'], atLeast: 22, ran: (out) => number(out, /^All (\d+) browser checks passed/m), skipped: (out) => (process.env.SKIP_IMAGE_GOLDENS === '1' ? 1 : 0) },
+  browser: { title: 'browser checks', run: ['verify'], atLeast: 23, ran: (out) => number(out, /^All (\d+) browser checks passed/m), skipped: (out) => (process.env.SKIP_IMAGE_GOLDENS === '1' ? 1 : 0) },
 };
 
 /** Runs one script of package.json. */

@@ -269,7 +269,7 @@ function contractScopeError(){
  return missing.length?'Selected contracts are missing from this export: '+contractLabel(missing)+'. Review the contracts before exporting.':'';
 }
 function filters(){return {reportDate:$('dateInput').value||state.date,groupFilter:$('groupFilter').value,contractFilter:contractLabel(state.contracts),excludeEvents:$('eventFilter').value==='exclude'};}
-function updateClientNotes(){const c=$('clientChoice').value;const messages={classic:'Classic Outlook: Open in Outlook + paste report copies the formatted report and opens a new Outlook message with To, Cc, Bcc and the subject filled in; click in the message body and press Ctrl+V. For outstanding and monthly reports, attach the downloaded Excel details yourself.',new:'New Outlook: Open in Outlook + paste report opens a new message with the recipients and subject (when New Outlook is your default email app); press Ctrl+V in the body. .eml can be opened, but editable draft behaviour may vary.',gmail:'Gmail: use Copy formatted email to paste into a signed-in compose window. .eml is an archive-compatible output, not a Gmail draft.'};$('downloadEml').hidden=c==='classic';$('openOutlook').hidden=c==='gmail';text('clientNote',messages[c]||'');}
+function updateClientNotes(){const c=$('clientChoice').value;const outlook=name=>`${name} Outlook: Download .eml, then open the downloaded file. It is a new message with the recipients, the subject, the report and your signature, and with the Excel details of an outstanding or monthly report. Check it, also Bcc if you use it, then press Send. If it does not open that way, use Open in Outlook + paste report: it copies the report and opens a new message in your default email app; press Ctrl+V in the message body and attach the downloaded Excel details yourself.`;const messages={classic:outlook('Classic'),new:outlook('New'),gmail:'Gmail: use Copy formatted email to paste into a signed-in compose window. .eml is an archive-compatible output, not a Gmail draft.'};$('openOutlook').hidden=c==='gmail';text('clientNote',messages[c]||'');}
 function emailSettings(){return {...state.settings,...(isMonthly()?{pendingIntro:state.settings.monthlyIntro||'Please find below the monthly pending ticket report as at {date}.',reportContent:'monthly'}:{}),signatureId:$('signatureChoice').value,signatures:state.settings.signatures.map(p=>({...p,html:sanitizeSignatureHtml(p.html??plainToSignatureHtml(p.content))}))};}
 function updateSenderWarning(){const message=senderWarning({...state.settings,signatureId:$('signatureChoice').value});$('senderWarning').hidden=!message;text('senderWarning',message);}
 const isPending=()=>['pending','monthly'].includes(state.settings.reportContent);
@@ -306,7 +306,7 @@ function updatePendingDashboard(){
  $('pendingGroupTable').innerHTML=summary(v.byGroup,'Assigned group');
  $('pendingStatusTable').innerHTML=summary(v.byStatus,'Status');
  $('pendingTicketTable').innerHTML=v.total?makeTable(columns.map(c=>c.label),v.tickets.map(ticket=>pendingTicketValues(ticket,state.settings.showEngineer)),{textCols:columns.map((_,i)=>i)}):'<div class="empty">There are no outstanding tickets for this selection.</div>';
- text('exportScope',(state.scopeError?state.scopeError+' ':'')+`To: ${state.settings.to||'(not configured)'} · Contract: ${v.contractFilter} · ${v.total} tickets. Excel details must be attached manually when copying email or using EML.`);
+ text('exportScope',(state.scopeError?state.scopeError+' ':'')+`To: ${state.settings.to||'(not configured)'} · Contract: ${v.contractFilter} · ${v.total} tickets. ${v.asAt?'The .eml contains the Excel details; when you copy or paste the report, attach them yourself.':'Choose an age reference date if the .eml should contain the Excel details.'}`);
  const contract=filters().contractFilter;
  text('customerScopeNote',!state.mapping.contract?'No Contract column was detected. Check that this export contains only the intended customer’s tickets.':state.contracts===null?'All contracts are selected. Check the customer scope before copying or downloading.':`Contract: ${contract}. Check that this selection matches the intended customer.`);
 }
@@ -399,6 +399,8 @@ async function scopeConfirmed(){
  const yes=await askScope(guard.confirm);if(yes&&one)confirmed.confirm(state.contracts,people);return yes;
 }
 function workbookBytes(){if(dayNumber($('asAt').value)===null)throw Error('Choose an age reference date before exporting Excel.');return buildWorkbook(state.pendingView,state.settings.showEngineer,globalThis.XLSX);}
+/** The Excel details for the email file, or why they are not in it: the email itself is complete without them. */
+function emlDetails(){if(!isPending())return {};try{return {file:{name:exportBase()+'.xlsx',bytes:workbookBytes()}};}catch(e){return {missing:e.message};}}
 function init(){
  state.sourceInfo=$('sourceMeta').textContent;
  // B05: the page shows the saved scope before a file is loaded, so nothing can save an empty page over it.
@@ -483,7 +485,8 @@ function init(){
  $('clientChoice').addEventListener('change',e=>{state.settings.client=e.target.value;storeSettings();updateClientNotes()});
  $('emailVariant').addEventListener('change',e=>{state.settings.emailVariant=normalizeVariant(e.target.value);storeSettings();refreshReport()});
  $('signatureChoice').addEventListener('change',e=>{state.settings.signatureId=e.target.value;storeSettings();refreshReport()});
- $('downloadEml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;const html=makeEmail(), eml=renderEml(html,deliverySettings(),deliveryDate());fileDownload(eml,`${exportBase()}.eml`,'message/rfc822');toast('EML downloaded; review before sending. For Classic Outlook, use Open in Outlook + paste report.')});
+ $('downloadEml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;const {file,missing}=emlDetails(),eml=renderEml(makeEmail(),deliverySettings(),deliveryDate(),file);fileDownload(eml,`${exportBase()}.eml`,'message/rfc822');
+  toast(missing?'EML downloaded without the Excel details. '+missing:`EML downloaded${file?' with the Excel details attached':''}; review before sending.`,missing?12000:4000);});
  $('downloadHtml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;fileDownload(makeEmail(),`${exportBase()}.html`,'text/html;charset=utf-8')});
  $('copyHtml').addEventListener('click',copyEmail);
  // detail 2 is the second half of a double-click on the export button, not an answer.

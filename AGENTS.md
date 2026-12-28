@@ -65,6 +65,7 @@ proven, your own corrections, risks, what is not verified, what remains, and the
 | Only `main` is published | deploy.yml, `deploy` job. When: the owner decides (judgement) |
 | Nothing leaves the browser, no customer data is stored | verify-unified, verify-survey |
 | Email HTML is safe for Classic Outlook | prototype/daily-email/test/report.test.mjs, all themes and modes |
+| The .eml has the layout that worked in Outlook | prototype/daily-email/test/eml-file.test.mjs, verify-eml. Another layout is tried there by the owner first (judgement) |
 | Customers only in BCC, only after confirming | Survey tests, verify-survey, verify-delivery (reads the .eml) |
 
 ### Commands

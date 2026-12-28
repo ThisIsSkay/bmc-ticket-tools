@@ -26,6 +26,7 @@ A decision changes only when the owner says so. "Checked by" names the test that
 | Email | Outstanding lists are newest first, optionally grouped by assigned group | 2026-11-27 | verify-pending-order |
 | Email | Outstanding = every status except Closed, Resolved and Cancelled, as at the export | 2026-11-18 | report tests |
 | Email, Survey | No Classic Outlook .ps1: company PCs block downloaded scripts | 2026-12-17 | verify-export-scope, verify-survey |
+| Email | The .eml is the first way into Outlook, Classic and New; outstanding and monthly reports carry the Excel details in it. Pasting stays as the second way | 2026-12-28 | verify-eml, eml-file tests |
 | Survey | Status exactly Resolved, Resolved date on one day, only ticked EUC groups | 2026-11-26, 2026-12-14 | scope checks |
 | Survey | Names only. A reordered name matches by itself only when the surname moved as a whole; if the surname is not known, three or more words need a check | 2026-12-23 | survey checks, verify-delivery |
 | Survey | A name without its middle part (First Last for First Middle Last) needs a check | 2026-12-24 * | recipients checks |
@@ -67,11 +68,15 @@ A decision changes only when the owner says so. "Checked by" names the test that
 - **Deliberate errors** in a throwaway copy: a check that stays green is not a check.
 - **A slow computer:** `npm run verify:slow`.
 - **Reviewers who did not write the code**, with the requirement but without the explanation.
+- **Our own file first.** Before a limit of another program is written down, read what it got as strictly as it may, and try
+  again with a corrected file. The .eml was hidden for Classic Outlook for seven weeks; the likely cause was an empty line
+  inside its headers, corrected on the first day without anybody noticing what it had done.
 
 ## Known limits
 
 - **Not tested here:** real Outlook, Edge on Windows, Firefox, Safari, Gmail and WhatsApp themselves, real
   phones, screen readers. The checks read the links, the clipboard and the .eml byte by byte in Chromium.
+  The owner tried the .eml of Email Reports in Outlook on 2026-12-28 and it worked. Nobody has tried one with a Bcc line.
 - **Which customer a contract belongs to** is not known to the app. It shows the recipients and the scope;
   the person checks that they fit.
 - **Contact list:** one sheet is used. The page says how many addresses stand only on other sheets. When a person has to
