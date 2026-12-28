@@ -181,5 +181,16 @@ for (const [screen, options] of [['a desktop'], ['a phone, dark', { viewport: { 
   same([await state(), requests], [before, []], 'the tab, the file and everything saved are as before, and nothing was requested');
 });
 
+job('the live tool is not called a preview', {}, async ({ profile }) => {
+  // "Report preview" and "Email preview" are parts of the tool; these words would be about the tool itself.
+  const words = (page) => page.evaluate(() => { const copy = document.documentElement.cloneNode(true); copy.querySelectorAll('script, style').forEach((node) => node.remove()); return `${copy.textContent} ${document.querySelector('meta[name="description"]')?.content ?? ''}`.match(/unified preview|\bprototype\b|\bpilot\b|\bbeta\b/gi) ?? []; });
+  for (const target of ['app', 'standalone']) for (const section of ['whatsapp', 'email', 'survey']) {
+    const { page, L, F } = await profile.open(section, target, { now: NOW });
+    await L({ whatsapp: '.app-sidebar', email: '#emailFrame', survey: '#ticketFile' }[section]).waitFor({ state: 'attached' });
+    same([await words(page), await words(F())], [[], []], `${target}: ${section}`);
+    if (target === 'app') same(/preview/i.test(await page.locator('.tool-bar').textContent()), false, `${section}: nor in the bar`);
+  }
+});
+
 try { await inParallel(jobs, 4); } finally { await site.close(); }
 console.log(`PASS: ${checks} checks of the bar and the frame around the tools`);
