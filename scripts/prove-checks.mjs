@@ -70,7 +70,7 @@ try {
     const broken = text.replace(error.find, () => error.replace);
     // A style sheet with an open bracket would lose every rule after it, and any check would notice that.
     if (path.endsWith('.css')) { if (broken.split('{').length !== broken.split('}').length) return tell('OUTDATED', `${title}: the brackets do not match`); }
-    else try { await transformWithOxc(broken, path); } catch (problem) { return tell('OUTDATED', `${title}: the error is not valid code`, problem.message); }
+    else if (!path.endsWith('.html')) try { await transformWithOxc(broken, path); } catch (problem) { return tell('OUTDATED', `${title}: the error is not valid code`, problem.message); }
     writeFileSync(path, broken);
     try {
       const result = await check(copy, error.check);
