@@ -25,7 +25,7 @@ use EML moving forward". Which Outlook, Classic or New, was not said.
   was seen that day.
 - **Long lists:** from about 35 people on, To, Cc or Bcc was one line of more than 998 characters, which a mail program may
   cut. Each address has its own line then, as in the Survey. Shorter lists are written as before.
-- **Names:** the `.eml` of an outstanding report has the day in its name. All of them were called `BMC_Outstanding_Tickets.eml`,
+- **Names:** the `.eml` of an outstanding report has its day in the name: the age reference date, or today without one. All of them were called `BMC_Outstanding_Tickets.eml`,
   and Downloads keeps the oldest under the plain name. The Excel file inside is called as before.
 - **An independent review** (0d0485d, CONDITIONAL GO) read 1,732 files with Python and 1,480 with Go without a relevant fault. It
   found the names above, and notes that were not true in every state: a signature that nobody had chosen, Excel details in a daily

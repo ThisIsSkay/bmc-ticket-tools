@@ -314,8 +314,8 @@ function updatePendingDashboard(){
 function deliverySettings(){if(isMonthly())return {...state.settings,subject:state.settings.monthlySubject||'Monthly pending tickets — {date}'};return isPending()?{...state.settings,subject:state.settings.pendingSubject==='BMC Outstanding Tickets'?PENDING_SUBJECT:state.settings.pendingSubject}:state.settings;}
 function deliveryDate(){return isPending()?state.pendingView.asAt||'current snapshot':state.report.reportDate;}
 function exportBase(){if(isMonthly())return 'BMC_Monthly_Pending_'+safeFilename(deliveryDate());return isPending()?'BMC_Outstanding_Tickets':`BMC_Daily_Report_${safeFilename(state.report.reportDate)}`;}
-/** Downloads keeps older files. Without a day every outstanding report would have one name, and the file with the plain name would be the oldest. */
-function emlName(){return exportBase()+(isPending()&&!isMonthly()?'_'+dateDefault():'')+'.eml';}
+/** Downloads keeps older files. Without a day every outstanding report would have one name, and the file with the plain name would be the oldest. The day is the one of the report; without a date, today. */
+function emlName(){return exportBase()+(isPending()&&!isMonthly()?'_'+(state.pendingView.asAt||dateDefault()):'')+'.eml';}
 function makeEmail(){const variant=normalizeVariant($('emailVariant')?.value||state.settings.emailVariant);return isPending()?renderPendingEmail(state.pendingView,emailSettings(),variant):renderEmail(state.report,emailSettings(),filters(),variant);}
 function groupScopeError(){const missing=missingGroups();return missing.length?`Assigned groups missing from this export: ${missing.join(', ')}. Untick them, or load an export that has them, before exporting.`:'';}
 /** B08: an older reference date stays only because someone chose it, and the page says so. */

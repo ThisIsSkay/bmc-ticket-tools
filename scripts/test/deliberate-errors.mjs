@@ -268,7 +268,8 @@ breaks('E86', 'email', 'no empty line inside the headers of the .eml (2026-11-10
 breaks('E87', 'email', 'the Excel file in the .eml is whole', 'prototype/daily-email/lib/mail.mjs', 'i<bytes.length;i+=8192', 'i<bytes.length-8192||!i;i+=8192');
 breaks('E90', 'browser:eml', 'the .eml button after midnight', EMAIL, "$('downloadEml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;", "$('downloadEml').addEventListener('click',async()=>{if(!state.report||!await scopeConfirmed())return;");
 breaks('E91', 'email', 'an Excel file above 5 MB is refused', 'prototype/daily-email/lib/workbook.mjs', "if(bytes.byteLength>5*1024*1024)throw Error('Workbook exceeds 5 MB. Narrow the report scope.');");
-breaks('E92', 'browser:eml', 'the .eml of an outstanding report names its day', EMAIL, "(isPending()&&!isMonthly()?'_'+dateDefault():'')", "''");
+breaks('E92', 'browser:eml', 'the .eml of an outstanding report names its day', EMAIL, "(isPending()&&!isMonthly()?'_'+(state.pendingView.asAt||dateDefault()):'')", "''");
+breaks('E93', 'browser:eml', 'and it is the day of the report', EMAIL, "(state.pendingView.asAt||dateDefault())", 'dateDefault()');
 breaks('E89', 'email', 'a long recipient list in the .eml is not one endless line', 'prototype/daily-email/lib/mail.mjs', "line.length>900?list.join(',\\r\\n '):line", 'line');
 breaks('E88', 'email', 'the .eml has the layout that worked in Outlook', 'prototype/daily-email/lib/mail.mjs', "'Content-Disposition: attachment; filename=", "'Content-Disposition: inline; filename=");
 breaks('E69', 'unit:reading-rules', 'the last half second of a day, and the later of two rows within a second', CORE, '<=5?second', '<=500?second');
