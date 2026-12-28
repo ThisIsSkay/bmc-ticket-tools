@@ -20,8 +20,9 @@ use EML moving forward". Which Outlook, Classic or New, was not said.
 - The layout is the one of the second test file, byte for byte but for the names of the separators. A test keeps it:
   Outlook cannot run here, so another layout has to be tried there first.
 - **Why it was hidden:** the first version (`37c305f`, 10 November) left an empty line inside the headers when Cc or Bcc was
-  empty, so a mail program had to show the rest as raw code. `212c45e` corrected that 16 minutes later, and after that the
-  fault was written down as a limit of Classic Outlook (`ca54ba7`). Nobody can prove today what was seen that day.
+  empty, so a mail program had to show the rest as raw code. `212c45e` corrected that 16 minutes later, but the button
+  was hidden (`2a8f265`) and the fault written down as a limit of Classic Outlook (`bb8267a`). Nobody can prove today what
+  was seen that day.
 - **Long lists:** from about 35 people on, To, Cc or Bcc was one line of more than 998 characters, which a mail program may
   cut. Each address has its own line then, as in the Survey. Shorter lists are written as before.
 - **The Survey** has always offered its `.eml`, without a client to choose. Its label names New Outlook and Outlook on the
