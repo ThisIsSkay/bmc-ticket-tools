@@ -25,16 +25,17 @@ use EML moving forward". Which file, which PC and which Outlook, Classic or New,
   was seen that day.
 - **Long lists:** from about 35 people on, To, Cc or Bcc was one line of more than 998 characters, which a mail program may
   cut. Each address has its own line then, as in the Survey. Shorter lists are written as before.
-- **Names:** the `.eml` says the day of the report, today when it has none, and also the day of the file when that is another one:
-  `BMC_Outstanding_Tickets_2026-12-14_made_2026-12-16.eml`. All outstanding reports were called `BMC_Outstanding_Tickets.eml`,
+- **Names:** the `.eml` of an outstanding or monthly report says the day of the report, today when it has none, and also the day
+  of the file when that is another one: `BMC_Outstanding_Tickets_2026-12-14_made_2026-12-16.eml`. Daily reports are called as before. All outstanding reports were called `BMC_Outstanding_Tickets.eml`,
   and Downloads keeps the oldest under the plain name. The Excel file inside is called as before.
 - **An older date is said at the button.** The box asks for a reference date so that the Excel details come along; it is remembered
   and is an old one from the next day on. The box now says so too, not only the hint beside the date, far above.
-- **Independent review, two rounds.** The first (`0d0485d`, CONDITIONAL GO) read 1,732 files with Python and 1,480 with Go without a
+- **Independent review, three rounds.** The first (`0d0485d`, CONDITIONAL GO) read 1,732 files with Python and 1,480 with Go without a
   relevant fault. It found the names, and notes that were not true in every state: a signature that nobody had chosen, Excel
   details in a daily report, no caution for New Outlook any more. The second (`a0eb7f8`, CONDITIONAL GO) found those corrected in 108
-  states, but the names of several days still the same with a remembered date; that led to the two points above. `verify-eml`
-  compares what the page says with what the file holds, for every client and report.
+  states, but the names of several days still the same with a remembered date; that led to the two points above. The third
+  (`0a6e246`) said GO: in 54 cases only the box and the name differ, and only with another date. `verify-eml` compares what the
+  page says with what the file holds, for every client and report.
 - **Left open:** two limits in docs/engineering-record.md (odd addresses, long subjects) and two questions for the owner there
   (contract in the names, signature of Outlook).
 - **The Survey** has always offered its `.eml`, without a client to choose. Its label names New Outlook and Outlook on the

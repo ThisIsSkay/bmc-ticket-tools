@@ -54,8 +54,8 @@ test('Excel details above 5 MB are refused with the reason that the page shows',
  assert.throws(()=>buildWorkbook(view(170),false,globalThis.XLSX),/^Error: Workbook exceeds 5 MB\. Narrow the report scope\.$/);
 });
 
-// Outlook itself cannot run here. The owner got a file with exactly this layout, tried it in Outlook on the work PC and said
-// that it works. Another layout has to be tried there again before it is published.
+// Outlook itself cannot run here. The owner got a file with exactly this layout (and one without the Excel file), was asked to
+// open them in Outlook, and answered that the .eml works. Another layout has to be tried there again before it is published.
 test('the layout is the one that worked in Outlook on 2026-12-28',t=>{
  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-16T17:30:00+08:00')});
  const eml=renderEml('<p>Hi Team</p><img src="data:image/png;base64,QUJD">',{to:'team@example.com',cc:'lead@example.com',subject:'Report {date}'},'2026-12-16',{name:'BMC_Example.xlsx',bytes:Uint8Array.of(80,75,3,4)});
