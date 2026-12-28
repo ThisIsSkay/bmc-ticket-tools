@@ -269,6 +269,9 @@ breaks('E87', 'email', 'the Excel file in the .eml is whole', 'prototype/daily-e
 breaks('E90', 'browser:eml', 'the .eml button after midnight', EMAIL, "$('downloadEml').addEventListener('click',async()=>{if(!state.report||!await confirmScope())return;", "$('downloadEml').addEventListener('click',async()=>{if(!state.report||!await scopeConfirmed())return;");
 breaks('E91', 'email', 'an Excel file above 5 MB is refused', 'prototype/daily-email/lib/workbook.mjs', "if(bytes.byteLength>5*1024*1024)throw Error('Workbook exceeds 5 MB. Narrow the report scope.');");
 breaks('E92', 'browser:eml', 'the .eml of an outstanding report names its day', EMAIL, "(isPending()&&!isMonthly()?'_'+(state.pendingView.asAt||dateDefault()):'')", "''");
+breaks('E94', 'browser:eml', 'the day in Singapore, not in London', EMAIL, "(state.pendingView.asAt||dateDefault())", '(state.pendingView.asAt||new Date().toISOString().slice(0,10))');
+breaks('E95', 'browser:eml', 'a daily report has no Excel details to attach', EMAIL, 'press Ctrl+V in the message body and, for outstanding and monthly reports, attach', 'press Ctrl+V in the message body and attach');
+breaks('E96', 'browser:eml', 'why the Excel details are missing above 5 MB', EMAIL, 'catch(e){return {missing:e.message};}}', 'catch(e){return /5 MB/.test(e.message)?{}:{missing:e.message};}}');
 breaks('E93', 'browser:eml', 'and it is the day of the report', EMAIL, "(state.pendingView.asAt||dateDefault())", 'dateDefault()');
 breaks('E89', 'email', 'a long recipient list in the .eml is not one endless line', 'prototype/daily-email/lib/mail.mjs', "line.length>900?list.join(',\\r\\n '):line", 'line');
 breaks('E88', 'email', 'the .eml has the layout that worked in Outlook', 'prototype/daily-email/lib/mail.mjs', "'Content-Disposition: attachment; filename=", "'Content-Disposition: inline; filename=");

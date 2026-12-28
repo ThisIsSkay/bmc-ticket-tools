@@ -113,7 +113,7 @@ job('every email client and report', {}, async ({ L, F, choose, date, file }) =>
   for (const [client, paste] of [['classic', true], ['new', true], ['gmail', false]]) {
     await choose('#clientChoice', client);
     ok([await L('#downloadEml').isVisible(), await L('#openOutlook').isVisible()], [true, paste], `${client}: the email file, and pasting as the other way`);
-    match(await note(), client === 'gmail' ? /not a Gmail draft/ : /Outlook: Download \.eml, then open the downloaded file\..* the report as in the preview\..* also Bcc, then press Send\..* use Open in Outlook \+ paste report/, `${client}: what to do`);
+    match(await note(), client === 'gmail' ? /not a Gmail draft/ : /Outlook: Download \.eml, then open the downloaded file\..* the report as in the preview\..* also Bcc, then press Send\..* use Open in Outlook \+ paste report: .* and, for outstanding and monthly reports, attach the downloaded Excel details yourself\.$/, `${client}: what to do`);
     ok(/some versions of new outlook are reported to lose/i.test(await note()), client === 'new', `${client}: the caution for New Outlook`);
     ok(/signature/.test(await note()), false, `${client}: no signature is promised`);
     for (const [report, day, excel] of [['daily', null, 0], ['pending', '', 0], ['pending', '2026-12-16', 1], ['monthly', null, 1]]) {
@@ -126,13 +126,24 @@ job('every email client and report', {}, async ({ L, F, choose, date, file }) =>
 });
 
 // The page stays open over night: the button makes nothing out of yesterday's report.
-job('midnight', { reportContent: 'monthly' }, async ({ L, files, message, setNow, file }) => {
+job('midnight', { reportContent: 'monthly' }, async ({ L, files, message, setNow, file, choose }) => {
   await setNow('2026-12-17T00:00:05+08:00');
   await L('#downloadEml').click();
   match(await message(), /now as at 2026-12-17, today’s date\. Nothing was exported/, 'the page says that the day has changed');
   ok([files.length, await L('#scopeDialog').isVisible()], [0, false], 'no file and no question');
   const today = await file('#downloadEml');
   ok([today.name, email(today).files.map((attached) => attached.name)], ['BMC_Monthly_Pending_2026-12-17.eml', ['BMC_Monthly_Pending_2026-12-17.xlsx']], 'pressed again: the report of the new day');
+  await choose('#reportContent', 'pending');
+  ok((await file('#downloadEml')).name, 'BMC_Outstanding_Tickets_2026-12-17.eml', 'a report without a date: the day in Singapore, also while it is still yesterday in London');
+});
+
+// It takes more than 30,000 outstanding tickets to get there, so the page is handed a file that is too large.
+job('Excel details above 5 MB', { reportContent: 'monthly' }, async ({ F, file, preview, message }) => {
+  await F().evaluate(() => { XLSX.write = () => new ArrayBuffer(5 * 1024 * 1024 + 1); });
+  const mail = email(await file('#downloadEml'));
+  ok([mail.type, people(mail), mail.files.length], ['multipart/related', EVERYBODY, 0], 'the email itself is complete');
+  ok(mail.html, await preview(), 'with the report of the preview');
+  match(await message(), /^EML downloaded without the Excel details\. Workbook exceeds 5 MB\. Narrow the report scope\.$/, 'and the page says what is missing and why');
 });
 
 try { await inParallel(jobs); console.log(`PASS: ${checks} checks of the email file (page of its own and app)`); } finally { await site.close(); }
