@@ -36,6 +36,14 @@ test('an .eml with the Excel details is the same email with the file attached, b
  }
 });
 
+test('a long list of recipients stays whole, and no line is longer than a mail program must read (998)',()=>{
+ for(const count of [1,2,29,30,31,34,35,36,100,500]){
+  const list=Array.from({length:count},(_,i)=>`person.number${i}@example.com`);
+  const {headers:sent}=readEml(renderEml('<p>x</p>',{to:list.join('; '),cc:list.join('\n'),bcc:list.join(','),subject:'S'},'2026-12-16'));
+  assert.deepEqual([sent.to,sent.cc,sent.bcc],Array(3).fill(list.join(', ')),`${count} people`);
+ }
+});
+
 // Outlook itself cannot run here. The owner got a file with exactly this layout, tried it in Outlook on the work PC and said
 // that it works. Another layout has to be tried there again before it is published.
 test('the layout is the one that worked in Outlook on 2026-12-28',t=>{
