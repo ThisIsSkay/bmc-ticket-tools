@@ -4,6 +4,7 @@
 //                                                      compares every tracked file, and everything in commits
 //                                                      that are not on origin/main yet, with those exports
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
@@ -31,6 +32,9 @@ const MADE_UP_TICKET = /000\d*$/;
 const DESIGN_SAMPLE = new Set(['412871', '412886', '412902', '412915', '412927']); // docs/email-design/sample-data.json, checked against real exports
 const NRIC = /\b[STFGM]\d{7}[A-Z]\b/; // Singapore identity numbers
 const PHONE = /(?:\+65[ -]?|\b)[3689]\d{3}[ -]\d{4}\b/g, MADE_UP_PHONE = /0{4}$/;
+// The owner asked for their own name on this card (2026-12-26). Only this name, as a hash, and only in this file.
+const OWN_NAME = { file: 'src/unified/BrandMark.tsx', sha256: 'b14a82af24ddec6205ca88ba4a2897bb9d4e51c8fe2625ac6e3eaca224dcac44' };
+const isOwnName = (file, value) => file === OWN_NAME.file && createHash('sha256').update(value ?? '').digest('hex') === OWN_NAME.sha256;
 // Test accounts and group labels in a real contact list ("Network 1") are not people.
 const EVERYDAY = /^(\d+|[a-z]|test|e?mail|user|admin|system|network|application|support|service|help|desk|team|group|it|euc|nccs?|office|general|enquiry)$/;
 
@@ -72,7 +76,7 @@ if (args.against !== undefined) {
   const real = realValues(folder);
   const commits = git('log', '--format=%H%n%B%x00', ...unpublished);
   const messages = commits.split('\0').filter((c) => c.trim()).map((c) => { const [sha, ...body] = c.trim().split('\n'); return [`commit ${sha.slice(0, 7)}`, body.join('\n')]; });
-  for (const [file, text] of [...texts, ...removed, ...messages, ['file names', files.join('\n')]]) for (const [line, kind] of findReal(text, real)) report(`${file}:${line}`, `equals a real ${kind}`);
+  for (const [file, text] of [...texts, ...removed, ...messages, ['file names', files.join('\n')]]) for (const [line, kind, value] of findReal(text, real)) if (!isOwnName(file, value)) report(`${file}:${line}`, `equals a real ${kind}`);
   compared = ` Compared with ${real.phrases.size + real.tokens.size} different values from ${real.files} real files.`;
   if (!real.files) problems.push(`${folder}: no .xlsx, .xls or .csv file found, so nothing was compared`);
 }
@@ -113,7 +117,7 @@ function realValues(folder) {
   return real;
 }
 
-/** [line, kind] of every real value in a text. */
+/** [line, kind, words of a phrase] of every real value in a text. */
 function* findReal(text, real) {
   const byFirst = real.byFirst ??= [...real.phrases].reduce((map, [key, kind]) => { const list = key.split(' '); (map.get(list[0]) ?? map.set(list[0], []).get(list[0])).push([list, kind]); return map; }, new Map());
   const lines = text.split('\n');
@@ -121,6 +125,6 @@ function* findReal(text, real) {
     for (const [token] of lines[n].toLowerCase().matchAll(/[^\s"'<>()[\]{},;|]+/g)) { const kind = real.tokens.get(token.replace(/[.:]+$/, '')); if (kind) yield [n + 1, kind]; }
     // A value may continue on the next line of a wrapped text.
     const own = words(lines[n]), all = own.concat(words(lines.slice(n + 1, n + 4).join(' ')));
-    for (let i = 0; i < own.length; i++) for (const [list, kind] of byFirst.get(own[i]) ?? []) if (list.every((word, k) => all[i + k] === word)) yield [n + 1, kind];
+    for (let i = 0; i < own.length; i++) for (const [list, kind] of byFirst.get(own[i]) ?? []) if (list.every((word, k) => all[i + k] === word)) yield [n + 1, kind, list.join(' ')];
   }
 }
