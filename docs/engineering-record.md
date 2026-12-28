@@ -89,7 +89,8 @@ A decision changes only when the owner says so. "Checked by" names the test that
   sees are accepted and go into the message, where they do not arrive. The Survey refuses them. Correcting it needs care:
   an address that is refused must be named, also when it was saved earlier.
 - **A long subject with a dash or an accent** (over about 45 characters) is one encoded word of more than 75 characters in the
-  .eml, which the mail rules do not allow. Python and Go read it; Outlook has not been tried.
+  .eml of Email Reports and of the Survey, which the mail rules do not allow. Python and Go read it; Outlook has not been tried
+  (the owner's two test files had 72).
 - **People on a hidden sheet** are not found by themselves when a visible sheet has addresses under an Email heading
   (desks), or in its first line. The page then finds no match, and the sheet can be chosen.
 - **Tickets:** a file with a title line above headings that cannot be used takes the tickets in use away, as before.
