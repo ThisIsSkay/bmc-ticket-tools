@@ -306,7 +306,7 @@ function updatePendingDashboard(){
  $('pendingGroupTable').innerHTML=summary(v.byGroup,'Assigned group');
  $('pendingStatusTable').innerHTML=summary(v.byStatus,'Status');
  $('pendingTicketTable').innerHTML=v.total?makeTable(columns.map(c=>c.label),v.tickets.map(ticket=>pendingTicketValues(ticket,state.settings.showEngineer)),{textCols:columns.map((_,i)=>i)}):'<div class="empty">There are no outstanding tickets for this selection.</div>';
- text('exportScope',(state.scopeError?state.scopeError+' ':'')+`To: ${state.settings.to||'(not configured)'} · Contract: ${v.contractFilter} · ${v.total} tickets. ${v.asAt?'The .eml contains the Excel details; when you copy or paste the report, attach them yourself.':'Choose an age reference date if the .eml should contain the Excel details.'}`);
+ text('exportScope',(state.scopeError?state.scopeError+' ':'')+`To: ${state.settings.to||'(not configured)'} · Contract: ${v.contractFilter} · ${v.total} tickets. ${v.asAt?'The .eml contains the Excel details; when you copy or paste the report, attach them yourself.':isMonthly()?'Choose the monthly reporting date.':'Choose an age reference date if the .eml should contain the Excel details.'}`);
  const contract=filters().contractFilter;
  text('customerScopeNote',!state.mapping.contract?'No Contract column was detected. Check that this export contains only the intended customer’s tickets.':state.contracts===null?'All contracts are selected. Check the customer scope before copying or downloading.':`Contract: ${contract}. Check that this selection matches the intended customer.`);
 }
